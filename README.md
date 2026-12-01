@@ -19,8 +19,10 @@ Run `/setup` as a member with Manage Server permission. Use the dropdowns to cho
 
 Selections are saved in `data/config.json` on the host. The bot needs access to the selected channels/category/roles. Give it Manage Channels, View Channels, Send Messages, Embed Links, Read Message History, and Manage Roles if using auto-role. Place the bot's role above the auto-role target.
 
-## Commands
-- `/setup` — interactive server settings dashboard.
+## Owner/staff text shortcuts\nEnable the **Message Content Intent** in the Discord Developer Portal (Bot → Privileged Gateway Intents). Then the server owner, administrators, or configured Staff role can use `!setup`, `!help`, `!ping`, `!ticketpanel`, `!applicationpanel`, `!announce <message>`, and `!clear <1-100>` without slash commands. The `!` prefix prevents normal chat from accidentally triggering commands.\n\n## Commands
+- `/setup` — public interactive server settings dashboard; only the server owner, administrators, or configured staff can change its selections.
+- `/botprofile name value:<name>`, `/botprofile avatar url:<https-url>`, `/botprofile banner url:<https-url>` — update the bot account profile. Only the server owner can run these. Images must be HTTPS PNG/JPG/WEBP/GIF files under 8 MB. Discord may apply its own username/profile restrictions.
+- `/replymode mode:public|private` — choose the default visibility of command replies for this server (defaults to private).
 - `/ticketpanel` — post the current ticket category buttons (default: General Support, Bug Report, Report a Player).
 - `/ticketcategory action:add name:<name> emoji:<optional>` — add a category; `/ticketcategory action:remove name:<name>` removes one. Up to five categories can appear on the panel; run `/ticketpanel` again to publish changes.
 - `/ticketadd member:<user>` and `/ticketremove member:<user>` — staff-only commands used inside a ticket to grant/revoke access.
