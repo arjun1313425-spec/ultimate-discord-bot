@@ -1,230 +1,71 @@
-const {
-  Client, GatewayIntentBits, Partials, REST, Routes,
-  SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder
-} = require("discord.js");
-
-const token = process.env.DISCORD_TOKEN;
-const guildId = process.env.GUILD_ID;
-
-if (!token) {
-  console.error("Missing DISCORD_TOKEN. Add it in FadeHost → bot → Environment variables.");
-  process.exit(1);
+const {Client,GatewayIntentBits,Partials,REST,Routes,SlashCommandBuilder,PermissionFlagsBits,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelType,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags} = require("discord.js");
+const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
+if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
+const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers],partials:[Partials.GuildMember,Partials.User]});
+const commands=[
+new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
+new SlashCommandBuilder().setName("help").setDescription("Show bot commands."),
+new SlashCommandBuilder().setName("serverinfo").setDescription("Show server information."),
+new SlashCommandBuilder().setName("userinfo").setDescription("Show member information.").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(false)),
+new SlashCommandBuilder().setName("avatar").setDescription("Show a member avatar.").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(false)),
+new SlashCommandBuilder().setName("embed").setDescription("Send a custom purple embed.").addStringOption(o=>o.setName("title").setDescription("Title").setRequired(true).setMaxLength(256)).addStringOption(o=>o.setName("description").setDescription("Text").setRequired(true).setMaxLength(4000)).setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+new SlashCommandBuilder().setName("announce").setDescription("Post an announcement.").addStringOption(o=>o.setName("message").setDescription("Message").setRequired(true).setMaxLength(1900)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("dm").setDescription("DM a member.").addUserOption(o=>o.setName("member").setDescription("Recipient").setRequired(true)).addStringOption(o=>o.setName("message").setDescription("Message").setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+new SlashCommandBuilder().setName("ticketpanel").setDescription("Post the NOTKING support panel.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("applicationpanel").setDescription("Post the staff application panel.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("changelog").setDescription("Post a changelog.").addStringOption(o=>o.setName("title").setDescription("Title").setRequired(true).setMaxLength(200)).addStringOption(o=>o.setName("details").setDescription("Details").setRequired(true).setMaxLength(3500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("kick").setDescription("Kick a member.").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400)).setDefaultMemberPermissions(PermissionFlagsBits.KickMembers),
+new SlashCommandBuilder().setName("ban").setDescription("Ban a member.").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400)).setDefaultMemberPermissions(PermissionFlagsBits.BanMembers),
+new SlashCommandBuilder().setName("timeout").setDescription("Timeout a member.").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addIntegerOption(o=>o.setName("minutes").setDescription("Minutes 1-10080").setRequired(true).setMinValue(1).setMaxValue(10080)).addStringOption(o=>o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400)).setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
+new SlashCommandBuilder().setName("clear").setDescription("Delete recent messages.").addIntegerOption(o=>o.setName("amount").setDescription("1-100").setRequired(true).setMinValue(1).setMaxValue(100)).setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+].map(c=>c.toJSON());
+const staff=m=>Boolean(m?.permissions?.has(PermissionFlagsBits.ManageChannels)||(process.env.STAFF_ROLE_ID&&m?.roles?.cache?.has(process.env.STAFF_ROLE_ID)));
+const panel=()=>({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("🎟️ "+BRAND+" SUPPORT CENTER").setDescription("Need help from our staff team? Choose the button that best matches your issue to open a private ticket.").addFields({name:"🚨 Before opening a ticket",value:"Explain your issue clearly and attach screenshots or video proof when relevant. Please do not open duplicate tickets."}).setFooter({text:BRAND+" • Support Team"})],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:general").setLabel("General Support").setEmoji("🌿").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket:bug").setLabel("Bug Report").setEmoji("🐝").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket:player").setLabel("Report a Player").setEmoji("👮").setStyle(ButtonStyle.Primary))]});
+const appPanel=()=>({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("👑 "+BRAND+" STAFF APPLICATION").setDescription("We seek mature, active, respectful and dedicated members who genuinely want to help our community.").addFields({name:"Requirements",value:"• Be at least 13 years old.\n• Give detailed answers.\n• Be active and respectful.\n• Apply to help the community, not for ranks or permissions.\n• Treat everyone professionally."},{name:"Before applying",value:"Please answer honestly. Low-effort applications may be declined."}).setFooter({text:BRAND+" • Staff Recruitment"})],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:open").setLabel(BRAND+" Staff Application!").setEmoji("👑").setStyle(ButtonStyle.Primary))]});
+async function openTicket(i,type){
+const g=i.guild, old=g.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.topic?.includes("ticket-owner:"+i.user.id)&&c.topic?.includes("ticket-type:"+type));
+if(old)return i.reply({content:"You already have an open ticket: "+old,flags:MessageFlags.Ephemeral});
+const names={general:"general-support",bug:"bug-report",player:"player-report"}, role=process.env.STAFF_ROLE_ID;
+const perms=[{id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},{id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}];
+if(role&&g.roles.cache.has(role))perms.push({id:role,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]});
+const ch=await g.channels.create({name:names[type]+"-"+i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,12),type:ChannelType.GuildText,topic:"ticket-owner:"+i.user.id+";ticket-type:"+type,parent:process.env.TICKET_CATEGORY_ID||undefined,permissionOverwrites:perms});
+const title={general:"General Support",bug:"Bug Report",player:"Player Report"}[type];
+await ch.send({content:i.user.toString()+" "+(role?"<@&"+role+">":""),embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("🎟️ "+title).setDescription("Hello "+i.user+"! Please describe your issue clearly. A staff member will assist you soon.").setFooter({text:BRAND+" • Support"}).setTimestamp()],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:claim").setLabel("Claim").setEmoji("🙋").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("ticket:close").setLabel("Close Ticket").setEmoji("🔒").setStyle(ButtonStyle.Danger))]});
+return i.reply({content:"Your private ticket is ready: "+ch,flags:MessageFlags.Ephemeral});
 }
-
-const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
-  partials: [Partials.GuildMember, Partials.User]
-});
-
-const commands = [
-  new SlashCommandBuilder().setName("ping").setDescription("Check whether the bot is online."),
-  new SlashCommandBuilder().setName("help").setDescription("Show the available bot commands."),
-  new SlashCommandBuilder().setName("serverinfo").setDescription("Show information about this server."),
-  new SlashCommandBuilder().setName("userinfo").setDescription("Show information about a member.")
-    .addUserOption(o => o.setName("member").setDescription("Member to inspect").setRequired(false)),
-  new SlashCommandBuilder().setName("avatar").setDescription("Show a member's avatar.")
-    .addUserOption(o => o.setName("member").setDescription("Member").setRequired(false)),
-  new SlashCommandBuilder().setName("embed").setDescription("Send a simple custom embed.")
-    .addStringOption(o => o.setName("title").setDescription("Embed title").setRequired(true).setMaxLength(256))
-    .addStringOption(o => o.setName("description").setDescription("Embed text").setRequired(true).setMaxLength(4000))
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
-  new SlashCommandBuilder().setName("announce").setDescription("Post an announcement.")
-    .addStringOption(o => o.setName("message").setDescription("Announcement text").setRequired(true).setMaxLength(1900))
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-  new SlashCommandBuilder().setName("dm").setDescription("Send a direct message to a member.")
-    .addUserOption(o => o.setName("member").setDescription("Recipient").setRequired(true))
-    .addStringOption(o => o.setName("message").setDescription("Message").setRequired(true).setMaxLength(1800))
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
-  new SlashCommandBuilder().setName("kick").setDescription("Kick a member.")
-    .addUserOption(o => o.setName("member").setDescription("Member to kick").setRequired(true))
-    .addStringOption(o => o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400))
-    .setDefaultMemberPermissions(PermissionFlagsBits.KickMembers),
-  new SlashCommandBuilder().setName("ban").setDescription("Ban a member.")
-    .addUserOption(o => o.setName("member").setDescription("Member to ban").setRequired(true))
-    .addStringOption(o => o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400))
-    .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers),
-  new SlashCommandBuilder().setName("timeout").setDescription("Timeout a member.")
-    .addUserOption(o => o.setName("member").setDescription("Member to timeout").setRequired(true))
-    .addIntegerOption(o => o.setName("minutes").setDescription("Duration in minutes (1–10080)").setRequired(true).setMinValue(1).setMaxValue(10080))
-    .addStringOption(o => o.setName("reason").setDescription("Reason").setRequired(false).setMaxLength(400))
-    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
-  new SlashCommandBuilder().setName("clear").setDescription("Delete recent messages.")
-    .addIntegerOption(o => o.setName("amount").setDescription("Number of messages (1–100)").setRequired(true).setMinValue(1).setMaxValue(100))
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
-].map(command => command.toJSON());
-
-async function registerCommands() {
-  const rest = new REST({ version: "10" }).setToken(token);
-  const route = guildId
-    ? Routes.applicationGuildCommands(client.application.id, guildId)
-    : Routes.applicationCommands(client.application.id);
-  await rest.put(route, { body: commands });
-  console.log(`Registered ${commands.length} slash commands.`);
+async function closeTicket(i){
+const ch=i.channel, match=ch.topic?.match(/ticket-owner:(\d+)/);if(!match)return i.reply({content:"This is not a ticket channel.",flags:MessageFlags.Ephemeral});
+if(i.user.id!==match[1]&&!staff(i.member))return i.reply({content:"Only the ticket owner or staff can close this ticket.",flags:MessageFlags.Ephemeral});
+await i.reply("🔒 Ticket closing in 5 seconds.");
+const logId=process.env.TICKET_LOG_CHANNEL_ID;
+if(logId){const log=await i.guild.channels.fetch(logId).catch(()=>null);if(log?.isTextBased()){const ms=await ch.messages.fetch({limit:100}).catch(()=>null);const transcript=ms?[...ms.values()].reverse().map(m=>"["+m.createdAt.toISOString()+"] "+m.author.tag+": "+(m.content||"[attachment/embed]")).join("\n"):"Transcript unavailable";await log.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+match[1]+">\nClosed by: "+i.user+"\n\nLatest messages:\n"+transcript.slice(-3000)).setTimestamp()]}).catch(console.error);}}
+setTimeout(()=>ch.delete("Ticket closed").catch(()=>{}),5000);
 }
-
-client.once("ready", async () => {
-  console.log(`Logged in as ${client.user.tag}`);
-  try {
-    await registerCommands();
-  } catch (error) {
-    console.error("Slash-command registration failed:", error);
-  }
-});
-
-client.on("guildMemberAdd", async member => {
-  try {
-    const roleId = process.env.AUTO_ROLE_ID;
-    if (roleId) {
-      const role = member.guild.roles.cache.get(roleId);
-      if (role) await member.roles.add(role, "Configured automatic role");
-    }
-    const channelId = process.env.WELCOME_CHANNEL_ID;
-    const channel = channelId && member.guild.channels.cache.get(channelId);
-    if (channel && channel.isTextBased()) {
-      const embed = new EmbedBuilder()
-        .setColor(0x5865F2)
-        .setTitle("Welcome!")
-        .setDescription(`Welcome ${member} to **${member.guild.name}**!`)
-        .setThumbnail(member.user.displayAvatarURL())
-        .setTimestamp();
-      await channel.send({ embeds: [embed] });
-    }
-  } catch (error) {
-    console.error("Welcome/auto-role handler error:", error);
-  }
-});
-
-client.on("guildMemberRemove", async member => {
-  try {
-    const channelId = process.env.GOODBYE_CHANNEL_ID;
-    const channel = channelId && member.guild.channels.cache.get(channelId);
-    if (channel && channel.isTextBased()) {
-      await channel.send({
-        embeds: [new EmbedBuilder()
-          .setColor(0xED4245)
-          .setTitle("Goodbye")
-          .setDescription(`**${member.user.username}** has left the server.`)
-          .setTimestamp()]
-      });
-    }
-  } catch (error) {
-    console.error("Goodbye handler error:", error);
-  }
-});
-
-client.on("interactionCreate", async interaction => {
-  if (!interaction.isChatInputCommand()) return;
-
-  try {
-    const { commandName } = interaction;
-
-    if (commandName === "ping") {
-      return interaction.reply({ content: `Pong! WebSocket: ${client.ws.ping}ms`, ephemeral: true });
-    }
-
-    if (commandName === "help") {
-      const embed = new EmbedBuilder()
-        .setColor(0x5865F2)
-        .setTitle("Ultimate Bot — Starter Commands")
-        .setDescription([
-          "`/ping` — check latency",
-          "`/serverinfo` — server details",
-          "`/userinfo` — member details",
-          "`/avatar` — view an avatar",
-          "`/embed` — send an embed (Manage Messages)",
-          "`/announce` — post an announcement (Manage Server)",
-          "`/dm` — DM a member (Manage Messages)",
-          "`/kick`, `/ban`, `/timeout` — moderation",
-          "`/clear` — bulk-delete recent messages"
-        ].join("\n"))
-        .setFooter({ text: "More modules will be added in later updates." });
-      return interaction.reply({ embeds: [embed], ephemeral: true });
-    }
-
-    if (commandName === "serverinfo") {
-      const g = interaction.guild;
-      const embed = new EmbedBuilder().setColor(0x5865F2)
-        .setTitle(g.name).setThumbnail(g.iconURL())
-        .addFields(
-          { name: "Members", value: String(g.memberCount), inline: true },
-          { name: "Created", value: `<t:${Math.floor(g.createdTimestamp / 1000)}:D>`, inline: true },
-          { name: "Server ID", value: g.id }
-        );
-      return interaction.reply({ embeds: [embed] });
-    }
-
-    if (commandName === "userinfo") {
-      const user = interaction.options.getUser("member") || interaction.user;
-      const member = await interaction.guild.members.fetch(user.id).catch(() => null);
-      const embed = new EmbedBuilder().setColor(0x5865F2)
-        .setTitle(user.tag).setThumbnail(user.displayAvatarURL())
-        .addFields(
-          { name: "User ID", value: user.id },
-          { name: "Account created", value: `<t:${Math.floor(user.createdTimestamp / 1000)}:F>` },
-          { name: "Joined server", value: member?.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:F>` : "Unknown" }
-        );
-      return interaction.reply({ embeds: [embed] });
-    }
-
-    if (commandName === "avatar") {
-      const user = interaction.options.getUser("member") || interaction.user;
-      return interaction.reply({ content: user.displayAvatarURL({ size: 1024 }) });
-    }
-
-    if (commandName === "embed") {
-      const embed = new EmbedBuilder().setColor(0x5865F2)
-        .setTitle(interaction.options.getString("title"))
-        .setDescription(interaction.options.getString("description"))
-        .setFooter({ text: `Sent by ${interaction.user.tag}` })
-        .setTimestamp();
-      return interaction.reply({ embeds: [embed] });
-    }
-
-    if (commandName === "announce") {
-      await interaction.channel.send({
-        embeds: [new EmbedBuilder().setColor(0xFEE75C)
-          .setTitle("Announcement")
-          .setDescription(interaction.options.getString("message"))
-          .setFooter({ text: `Posted by ${interaction.user.tag}` })
-          .setTimestamp()]
-      });
-      return interaction.reply({ content: "Announcement posted.", ephemeral: true });
-    }
-
-    if (commandName === "dm") {
-      const user = interaction.options.getUser("member");
-      const message = interaction.options.getString("message");
-      await user.send(message);
-      return interaction.reply({ content: `DM sent to ${user.tag}.`, ephemeral: true });
-    }
-
-    if (["kick", "ban", "timeout"].includes(commandName)) {
-      const user = interaction.options.getUser("member");
-      const reason = interaction.options.getString("reason") || `Action by ${interaction.user.tag}`;
-      const member = await interaction.guild.members.fetch(user.id);
-      if (!member.moderatable && commandName === "timeout") {
-        return interaction.reply({ content: "I cannot moderate that member. Check my role position and permissions.", ephemeral: true });
-      }
-      if (commandName === "kick") await member.kick(reason);
-      if (commandName === "ban") await interaction.guild.members.ban(user.id, { reason });
-      if (commandName === "timeout") {
-        const minutes = interaction.options.getInteger("minutes");
-        await member.timeout(minutes * 60 * 1000, reason);
-      }
-      return interaction.reply({ content: `Successfully applied **${commandName}** to ${user.tag}. Reason: ${reason}`, ephemeral: true });
-    }
-
-    if (commandName === "clear") {
-      const amount = interaction.options.getInteger("amount");
-      const deleted = await interaction.channel.bulkDelete(amount, true);
-      return interaction.reply({ content: `Deleted ${deleted.size} messages. Messages older than 14 days cannot be bulk-deleted.`, ephemeral: true });
-    }
-  } catch (error) {
-    console.error(`Command error (${interaction.commandName}):`, error);
-    const response = { content: "That action failed. Check the bot's permissions and the FadeHost console.", ephemeral: true };
-    if (interaction.deferred || interaction.replied) await interaction.followUp(response).catch(() => {});
-    else await interaction.reply(response).catch(() => {});
-  }
-});
-
+client.once("ready",async()=>{console.log("Logged in as "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(token);await rest.put(guildId?Routes.applicationGuildCommands(client.application.id,guildId):Routes.applicationCommands(client.application.id),{body:commands});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}});
+client.on("guildMemberAdd",async m=>{try{const rid=process.env.AUTO_ROLE_ID;if(rid){const r=m.guild.roles.cache.get(rid);if(r)await m.roles.add(r,"Automatic role");}const c=process.env.WELCOME_CHANNEL_ID&&m.guild.channels.cache.get(process.env.WELCOME_CHANNEL_ID);if(c?.isTextBased())await c.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("👑 Welcome to "+BRAND+"!").setDescription("Welcome "+m+" to **"+m.guild.name+"**!").setThumbnail(m.user.displayAvatarURL()).setImage(process.env.WELCOME_BANNER_URL||null).setFooter({text:BRAND+" • Member #"+m.guild.memberCount}).setTimestamp()]});}catch(e){console.error("Welcome error:",e);}});
+client.on("guildMemberRemove",async m=>{try{const c=process.env.GOODBYE_CHANNEL_ID&&m.guild.channels.cache.get(process.env.GOODBYE_CHANNEL_ID);if(c?.isTextBased())await c.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("A member has left").setDescription("**"+m.user.username+"** has left **"+m.guild.name+"**.").setThumbnail(m.user.displayAvatarURL()).setTimestamp()]});}catch(e){console.error("Goodbye error:",e);}});
+client.on("interactionCreate",async i=>{try{
+if(i.isButton()){
+if(["general","bug","player"].includes(i.customId.split(":")[1])&&i.customId.startsWith("ticket:"))return openTicket(i,i.customId.split(":")[1]);
+if(i.customId==="ticket:claim"){if(!staff(i.member))return i.reply({content:"Only staff can claim tickets.",flags:MessageFlags.Ephemeral});return i.reply({content:"🙋 Ticket claimed by "+i.user+"."});}
+if(i.customId==="ticket:close")return closeTicket(i);
+if(i.customId==="application:open"){const modal=new ModalBuilder().setCustomId("application:submit").setTitle(BRAND+" Staff Application");const qs=[["age","Your age","Short answer",TextInputStyle.Short],["activity","How active are you daily?","Include your timezone",TextInputStyle.Short],["experience","Previous staff experience","Explain your experience, or say none",TextInputStyle.Paragraph],["motivation","Why do you want to join staff?","Give a detailed answer",TextInputStyle.Paragraph],["scenario","How would you handle a rule-breaker?","Describe your approach",TextInputStyle.Paragraph]];modal.addComponents(...qs.map(q=>new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId(q[0]).setLabel(q[1]).setPlaceholder(q[2]).setStyle(q[3]).setRequired(true).setMaxLength(1000))));return i.showModal(modal);}
+if(i.customId.startsWith("application:decision:")){if(!staff(i.member))return i.reply({content:"Only staff can review applications.",flags:MessageFlags.Ephemeral});const decision=i.customId.split(":")[2], id=i.message.embeds[0]?.footer?.text?.match(/Applicant ID: (\d+)/)?.[1];await i.update({content:"Application "+decision+" by "+i.user+".",components:[]});if(id){const u=await client.users.fetch(id).catch(()=>null);if(u)await u.send("Your "+BRAND+" staff application has been "+decision+".").catch(()=>{});}return;}
+}
+if(i.isModalSubmit()&&i.customId==="application:submit"){const dest=process.env.APPLICATION_CHANNEL_ID&&await i.guild.channels.fetch(process.env.APPLICATION_CHANNEL_ID).catch(()=>null);if(!dest?.isTextBased())return i.reply({content:"Applications are not configured. Ask an admin to set APPLICATION_CHANNEL_ID.",flags:MessageFlags.Ephemeral});const qs=[["Age","age"],["Activity","activity"],["Experience","experience"],["Motivation","motivation"],["Scenario","scenario"]];const e=new EmbedBuilder().setColor(PURPLE).setTitle("👑 New "+BRAND+" Staff Application").setDescription("Applicant: "+i.user+" ("+i.user.tag+")").addFields(qs.map(q=>({name:q[0],value:i.fields.getTextInputValue(q[1]).slice(0,1024)}))).setFooter({text:"Applicant ID: "+i.user.id}).setTimestamp();const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:decision:accepted").setLabel("Accept").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("application:decision:rejected").setLabel("Reject").setStyle(ButtonStyle.Danger));await dest.send({embeds:[e],components:[row]});return i.reply({content:"Your application has been submitted. Thank you!",flags:MessageFlags.Ephemeral});}
+if(!i.isChatInputCommand())return;const n=i.commandName;
+if(n==="ping")return i.reply({content:"Pong! WebSocket: "+client.ws.ping+"ms",flags:MessageFlags.Ephemeral});
+if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle(BRAND+" • Commands").setDescription(["/ping /help /serverinfo /userinfo /avatar","/ticketpanel — post support buttons","/applicationpanel — post staff application","/changelog — post updates","/embed /announce /dm","/kick /ban /timeout /clear"].join("\n"))],flags:MessageFlags.Ephemeral});
+if(n==="ticketpanel"){await i.channel.send(panel());return i.reply({content:"Ticket panel posted.",flags:MessageFlags.Ephemeral});}
+if(n==="applicationpanel"){await i.channel.send(appPanel());return i.reply({content:"Application panel posted.",flags:MessageFlags.Ephemeral});}
+if(n==="changelog"){await i.channel.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("📢 "+BRAND+" • "+i.options.getString("title")).setDescription(i.options.getString("details")).setFooter({text:"Server Updates"}).setTimestamp()]});return i.reply({content:"Changelog posted.",flags:MessageFlags.Ephemeral});}
+if(n==="serverinfo"){const g=i.guild;return i.reply({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle(g.name).setThumbnail(g.iconURL()).addFields({name:"Members",value:String(g.memberCount),inline:true},{name:"Created",value:"<t:"+Math.floor(g.createdTimestamp/1000)+":D>",inline:true},{name:"Server ID",value:g.id})]});}
+if(n==="userinfo"){const u=i.options.getUser("member")||i.user,m=await i.guild.members.fetch(u.id).catch(()=>null);return i.reply({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle(u.tag).setThumbnail(u.displayAvatarURL()).addFields({name:"User ID",value:u.id},{name:"Account created",value:"<t:"+Math.floor(u.createdTimestamp/1000)+":F>"},{name:"Joined server",value:m?.joinedTimestamp?"<t:"+Math.floor(m.joinedTimestamp/1000)+":F>":"Unknown"})]});}
+if(n==="avatar"){const u=i.options.getUser("member")||i.user;return i.reply({content:u.displayAvatarURL({size:1024})});}
+if(n==="embed"){return i.reply({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle(i.options.getString("title")).setDescription(i.options.getString("description")).setFooter({text:"Sent by "+i.user.tag}).setTimestamp()]});}
+if(n==="announce"){await i.channel.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("Announcement").setDescription(i.options.getString("message")).setTimestamp()]});return i.reply({content:"Announcement posted.",flags:MessageFlags.Ephemeral});}
+if(n==="dm"){const u=i.options.getUser("member");await u.send(i.options.getString("message"));return i.reply({content:"DM sent to "+u.tag+".",flags:MessageFlags.Ephemeral});}
+if(["kick","ban","timeout"].includes(n)){const u=i.options.getUser("member"),r=i.options.getString("reason")||"Action by "+i.user.tag,m=await i.guild.members.fetch(u.id);if(n==="kick")await m.kick(r);if(n==="ban")await i.guild.members.ban(u.id,{reason:r});if(n==="timeout")await m.timeout(i.options.getInteger("minutes")*60000,r);return i.reply({content:"Successfully applied "+n+" to "+u.tag+". Reason: "+r,flags:MessageFlags.Ephemeral});}
+if(n==="clear"){const d=await i.channel.bulkDelete(i.options.getInteger("amount"),true);return i.reply({content:"Deleted "+d.size+" messages. Messages older than 14 days cannot be bulk-deleted.",flags:MessageFlags.Ephemeral});}
+}catch(e){console.error("Interaction error:",e);const r={content:"That action failed. Check bot permissions, configuration and FadeHost console.",flags:MessageFlags.Ephemeral};if(i.deferred||i.replied)await i.followUp(r).catch(()=>{});else if(i.isRepliable())await i.reply(r).catch(()=>{});}});
 client.login(token);
