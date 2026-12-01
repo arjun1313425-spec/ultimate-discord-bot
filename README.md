@@ -49,3 +49,16 @@ This is a feature release, not the complete original wishlist. Leveling, giveawa
 - `/invites member:<optional user>` shows tracked invite uses. The bot needs the **Manage Server** permission to fetch invite usage reliably.
 
 Enable **Message Content Intent** in the Discord Developer Portal for auto-responses, sticky messages, auto-reactions, leveling, and message-content logs. For deleted-message logging, Discord only provides content when the deleted message was cached before deletion. Give the bot View Channel, Read Message History, Send Messages, Manage Messages (for sticky/clear), Manage Roles where needed, and Manage Server for invite tracking. 
+
+
+## Premium upgrade
+
+- Premium-styled command center, setup dashboard, ticket panel and application panel.
+- Per-server \`/brandemoji emoji:<emoji>\` setting. Animated custom emoji syntax such as \`<a:emoji_name:123456789012345678>\` is supported when the bot has permission to use that emoji; use a Unicode emoji as a fallback.
+- \`/slowmode seconds:<0-21600>\` changes the current channel slowmode; 0 disables it.
+- \`/warn member reason\` records a warning case and attempts to DM the member.
+- \`/warnings member\` shows the latest warning cases and total count.
+- \`/unwarn member case\` removes a warning by case ID.
+- \`/suggest idea\` posts a community suggestion with 👍 and 👎 reactions.
+
+Warning records are stored in \`data/state.json\`. Keep the FadeHost data directory persistent and back it up before replacing or clearing host files. The new commands still enforce staff or Discord permission checks at runtime.
