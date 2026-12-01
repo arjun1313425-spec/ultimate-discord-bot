@@ -21,11 +21,13 @@ Selections are saved in `data/config.json` on the host. The bot needs access to 
 
 ## Commands
 - `/setup` — interactive server settings dashboard.
-- `/ticketpanel` — post General Support, Bug Report, Report a Player buttons.
+- `/ticketpanel` — post the current ticket category buttons (default: General Support, Bug Report, Report a Player).
+- `/ticketcategory action:add name:<name> emoji:<optional>` — add a category; `/ticketcategory action:remove name:<name>` removes one. Up to five categories can appear on the panel; run `/ticketpanel` again to publish changes.
+- `/ticketadd member:<user>` and `/ticketremove member:<user>` — staff-only commands used inside a ticket to grant/revoke access.
 - `/applicationpanel` — post the five-question staff application form.
 - `/changelog title details` — post a purple update embed.
 - `/ping`, `/help`, `/serverinfo`, `/userinfo`, `/avatar`, `/embed`, `/announce`, `/dm`, `/kick`, `/ban`, `/timeout`, `/clear`.
 
-Ticket channels are private to the opener, bot and configured staff role. Staff can claim; opener or staff can close. If a transcript channel is selected, the latest 100 messages are copied before deletion. Applications are sent to the selected application channel with staff-only Accept/Reject buttons.
+Ticket channels are private to the opener, bot and configured staff role. Only the configured Staff role (or a server Administrator) can claim or close tickets. Claim/close actions identify the staff member with a real Discord mention. The opening greeting also mentions the ticket owner. Staff can use `/ticketadd` and `/ticketremove` inside a ticket to manage additional participants. If a transcript channel is selected, the latest 100 messages are copied before deletion. Applications are sent to the selected application channel with staff-only Accept/Reject buttons.
 
 This is a feature release, not the complete original wishlist. Leveling, giveaways, invite tracking, YouTube alerts, sticky messages, auto-replies, Minecraft status and music remain future modules. Free hosting has limits; uninterrupted 24/7 uptime and resource-heavy music cannot be guaranteed.
