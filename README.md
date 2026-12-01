@@ -33,3 +33,19 @@ Selections are saved in `data/config.json` on the host. The bot needs access to 
 Ticket channels are private to the opener, bot and configured staff role. Only the configured Staff role (or a server Administrator) can claim or close tickets. Claim/close actions identify the staff member with a real Discord mention. The opening greeting also mentions the ticket owner. Staff can use `/ticketadd` and `/ticketremove` inside a ticket to manage additional participants. If a transcript channel is selected, the latest 100 messages are copied before deletion. Applications are sent to the selected application channel with staff-only Accept/Reject buttons.
 
 This is a feature release, not the complete original wishlist. Leveling, giveaways, invite tracking, YouTube alerts, sticky messages, auto-replies, Minecraft status and music remain future modules. Free hosting has limits; uninterrupted 24/7 uptime and resource-heavy music cannot be guaranteed.
+
+
+## Community, security and utility features
+
+- `/autoresponse action:add trigger:<phrase> response:<text>` and `action:remove` manage exact-match automatic replies.
+- `/setlog type:<type> channel:<channel>` sets deleted, edited, member, role, or combined logs. The public `/setup` panel also has a Logs page with channel selectors.
+- `/security enabled:<true|false> days:<0-365>` enables anti-new-account protection. Accounts younger than the selected age are kicked.
+- `/welcomeconfig channel:<channel> message:<text>` sets a welcome template. Supported placeholders: `{user}`, `{server}`, `{count}`.
+- `/autolevel channel:<channel>` sets level-up announcements. Members earn XP from chat with a per-minute cooldown.
+- `/sticky action:set message:<text>` or `action:remove` manages the current channel sticky.
+- `/autoreact action:add trigger:<phrase> emoji:<emoji>` or `action:remove` manages automatic reactions.
+- `/poll question:<text> option1:<text> option2:<text>` creates a reaction poll (up to five options).
+- `/mcstatus host:<address> port:<optional>` checks a Minecraft Java server.
+- `/invites member:<optional user>` shows tracked invite uses. The bot needs the **Manage Server** permission to fetch invite usage reliably.
+
+Enable **Message Content Intent** in the Discord Developer Portal for auto-responses, sticky messages, auto-reactions, leveling, and message-content logs. For deleted-message logging, Discord only provides content when the deleted message was cached before deletion. Give the bot View Channel, Read Message History, Send Messages, Manage Messages (for sticky/clear), Manage Roles where needed, and Manage Server for invite tracking. 
