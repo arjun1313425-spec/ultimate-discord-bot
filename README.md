@@ -1,46 +1,31 @@
-# Ultimate Discord Bot
+# NOTKING__ Discord Bot
 
-A modular all-in-one Discord bot built with Node.js and discord.js v14.
+Node.js + discord.js v14 bot with purple/black embeds.
 
-## Deploy on FadeHost
+## FadeHost deployment
+Add the environment variables below, then press **Redeploy (pull latest)**. On the free plan a GitHub push does not automatically deploy. Keep start command as `npm start`. Never put your real bot token in GitHub or chat.
 
-1. In FadeHost, choose **Bots → Host a bot → From your own code → GitHub repository**.
-2. Enter: `https://github.com/arjun1313425-spec/ultimate-discord-bot`
-3. Keep Language on **Auto-detect** and the start command on `npm start`.
-4. Add `DISCORD_TOKEN` in FadeHost's Environment Variables. Optionally add `GUILD_ID` for fast command updates while testing.
-5. Deploy.
-
-Never put your real Discord token in GitHub, chat, screenshots, or source files.
-
-## Discord Developer Portal
-
-Create an application and bot at https://discord.com/developers/applications. Under **Bot**, enable the **Server Members Intent** for welcome, goodbye, and automatic-role events. Invite the bot with the `bot` and `applications.commands` scopes and the permissions it needs (Send Messages, Embed Links, View Channels, Manage Messages, Kick Members, Ban Members, Moderate Members, Manage Roles as applicable).
+## Discord setup
+Enable **Server Members Intent** in the Developer Portal. Invite the bot with `bot` and `applications.commands` scopes. It needs View Channels, Send Messages, Embed Links, Read Message History, Manage Channels, and any moderation permissions used. Enable Manage Roles and place the bot role above the auto-role target if using auto-role.
 
 ## Environment variables
+- `DISCORD_TOKEN` — required; store only in FadeHost.
+- `GUILD_ID` — optional test server ID for faster command updates.
+- `BOT_BRAND` — embed branding; defaults to NOTKING__.
+- `STAFF_ROLE_ID` — staff role allowed to claim tickets and review applications.
+- `TICKET_CATEGORY_ID` — optional parent category for created tickets.
+- `TICKET_LOG_CHANNEL_ID` — optional channel for ticket transcripts.
+- `APPLICATION_CHANNEL_ID` — channel receiving staff applications.
+- `WELCOME_CHANNEL_ID`, `GOODBYE_CHANNEL_ID` — welcome/goodbye channels.
+- `AUTO_ROLE_ID` — optional role assigned to new members.
+- `WELCOME_BANNER_URL` — optional direct image URL for welcome embed.
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `DISCORD_TOKEN` | Yes | Bot token; store only in FadeHost |
-| `GUILD_ID` | No | Test server ID; registers commands to one server for faster testing |
-| `WELCOME_CHANNEL_ID` | No | Channel for welcome embeds |
-| `GOODBYE_CHANNEL_ID` | No | Channel for goodbye messages |
-| `AUTO_ROLE_ID` | No | Role automatically assigned to new members |
+## Commands
+- `/ticketpanel` — post General Support, Bug Report, Report a Player buttons.
+- `/applicationpanel` — post the five-question staff application form.
+- `/changelog title details` — post a purple update embed.
+- Existing: `/ping`, `/help`, `/serverinfo`, `/userinfo`, `/avatar`, `/embed`, `/announce`, `/dm`, `/kick`, `/ban`, `/timeout`, `/clear`.
 
-## Included in this first foundation
+Ticket channels are private to the opener, bot and configured staff role. Staff can claim; opener or staff can close. If a transcript channel is configured, the latest 100 messages are copied before deletion. Applications are sent to the configured application channel with staff-only Accept/Reject buttons.
 
-- Slash commands: ping, help, server info, user info, avatar
-- Moderation: kick, ban, timeout, clear
-- Utilities: embed, announcement, member DM
-- Welcome and goodbye embeds
-- Optional automatic role
-
-This is the starter foundation, not the complete feature list yet. Tickets, applications, giveaways, persistent storage, anti-raid/anti-spam, invite tracking, leveling, sticky messages, auto-replies, YouTube alerts, Minecraft status and music will be added in later modules and tested individually.
-
-## Local development
-
-Requires Node.js 20 or newer.
-
-```bash
-npm install
-DISCORD_TOKEN=your_token npm start
-```
+This is the first feature release, not the complete original wishlist. Leveling, giveaways, invite tracking, YouTube alerts, sticky messages, auto-replies, Minecraft status and music remain future modules. Free hosting has limits; uninterrupted 24/7 uptime and resource-heavy music cannot be guaranteed.
