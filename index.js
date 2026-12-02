@@ -16,8 +16,8 @@ function setupPanel(guildId,page=0,channelId=null){
 const c=getCfg(guildId),pages=["Channels","Roles","Logs","Moderation","Tickets","Community","Automation","Branding"];
 page=Math.max(0,Math.min(pages.length-1,Number(page)||0));
 const rows=[],summary=[];
-const channel=(key,label,type=ChannelType.GuildText)=>rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("setup:channel:"+key).setPlaceholder(label).setChannelTypes(type).setMinValues(0).setMaxValues(1)));
-const role=(key,label)=>rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("setup:role:"+key).setPlaceholder(label).setMinValues(0).setMaxValues(1)));
+const channel=(key,label,type=ChannelType.GuildText)=>rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("setup:channel:"+page+":"+key).setPlaceholder(label).setChannelTypes(type).setMinValues(0).setMaxValues(1)));
+const role=(key,label)=>rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("setup:role:"+page+":"+key).setPlaceholder(label).setMinValues(0).setMaxValues(1)));
 const choice=(key,label,options)=>rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("setup:setting:"+key).setPlaceholder(label).addOptions(options)));
 const edit=(key,label)=>new ButtonBuilder().setCustomId("setup:edit:"+key).setLabel(label).setStyle(ButtonStyle.Primary);
 const show=(label,value)=>summary.push("**"+label+":** "+value);
@@ -164,7 +164,7 @@ if(i.isStringSelectMenu()&&i.customId==="setup:navigate"){if(!staff(i.member,i.g
 if(i.isStringSelectMenu()&&i.customId.startsWith("setup:setting:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});const key=i.customId.slice("setup:setting:".length),value=i.values[0];if(key.startsWith("automod.")){const field=key.split(".")[1],a={enabled:false,blockInvites:true,blockLinks:false,badWords:[],...(getCfg(i.guild.id).automod||{})};a[field]=value==="true";setCfg(i.guild.id,"automod",a);}else if(key==="minAccountAgeDays")setCfg(i.guild.id,key,Number(value));else if(key==="replyMode")setCfg(i.guild.id,key,value);return i.update(setupPanel(i.guild.id,key.startsWith("automod.")||key==="minAccountAgeDays"?3:6,i.channelId));}
 if(i.isChannelSelectMenu()||i.isRoleSelectMenu()){
 if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});
-const [,kind,key]=i.customId.split(":");if(key.startsWith("log")){const map={...getCfg(i.guild.id).logChannels};map[key.replace("log","").toLowerCase()]=i.values[0]||null;setCfg(i.guild.id,"logChannels",map);}else setCfg(i.guild.id,key,i.values[0]||null);return i.update(setupPanel(i.guild.id,key.startsWith("log")?2:(kind==="role"?1:0)));
+const [,kind,pageText,key]=i.customId.split(":");if(key.startsWith("log")){const map={...getCfg(i.guild.id).logChannels};map[key.replace("log","").toLowerCase()]=i.values[0]||null;setCfg(i.guild.id,"logChannels",map);}else setCfg(i.guild.id,key,i.values[0]||null);return i.update(setupPanel(i.guild.id,Number(pageText)||0,i.channelId));
 }
 if(i.isButton()){
 if(i.customId.startsWith("setup:page:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can use setup.",flags:replyFlags(i.guild?.id)});return i.update(setupPanel(i.guild.id,Number(i.customId.split(":")[2])));}
