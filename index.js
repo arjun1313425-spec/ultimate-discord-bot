@@ -213,7 +213,7 @@ if(i.isButton()){
   const member=await dest.members.fetch(i.user.id).catch(()=>null);
   if(!member||!member.permissions.has(PermissionFlagsBits.ManageGuild))return i.editReply("You must be a member with **Manage Server** permission in the destination server.");
   const me=await dest.members.fetchMe().catch(()=>null);
-  if(!me?.permissions.has(PermissionFlagsBits.ManageEmojisAndStickers))return i.editReply("NOTKING needs **Manage Expressions** permission in the destination server.");
+  if(!me?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))return i.editReply("NOTKING needs **Manage Expressions** permission in the destination server.");
   const copied=[],failed=[];
   for(const id of entry.selectedEmojis){
    const asset=entry.emojis.find(x=>x.id===id);if(!asset)continue;
