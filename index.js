@@ -115,11 +115,22 @@ function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE
 async function resolveMusicTrack(query,requesterId){
  if(!lavalinkReady)throw new Error("The Lavalink node is not connected yet.");
  const node=shoukaku.getIdealNode();if(!node)throw new Error("No available Lavalink node.");
- const identifier=/^https?:\/\//i.test(query)?query:"ytsearch:"+query;
- const result=await node.rest.resolve(identifier);
- if(!result?.tracks?.length)return null;
- const found=result.tracks[0],info=found.info||{};
- return {encoded:found.encoded,title:info.title||"Unknown title",url:info.uri||query,duration:info.isStream?0:Math.floor((info.length||0)/1000),requesterId,thumbnail:info.artworkUrl||null};
+ const isUrl=/^https?:\/\//i.test(query);
+ const identifiers=isUrl?[query]:["ytsearch:"+query,"ytmsearch:"+query,"scsearch:"+query];
+ for(const identifier of identifiers){
+  try{
+   const result=await node.rest.resolve(identifier);
+   const tracks=Array.isArray(result?.tracks)?result.tracks:[];
+   console.log("[music] Resolve",identifier.startsWith("http")?"direct URL":identifier.split(":")[0],"loadType:",result?.loadType||"unknown","tracks:",tracks.length);
+   const found=tracks.find(track=>track?.encoded);
+   if(!found)continue;
+   const info=found.info||{};
+   return {encoded:found.encoded,title:info.title||"Unknown title",url:info.uri||query,duration:info.isStream?0:Math.floor((info.length||0)/1000),requesterId,thumbnail:info.artworkUrl||null};
+  }catch(error){
+   console.warn("[music] Source lookup failed for",identifier.startsWith("http")?"direct URL":identifier.split(":")[0],"-",error.message);
+  }
+ }
+ return null;
 }
 function musicPanelPayload(session){
  const track=session.current,paused=Boolean(session.player?.paused);
