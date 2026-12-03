@@ -302,20 +302,21 @@ if(i.isButton()&&i.customId.startsWith("music:")){
  const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
  if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's voice channel to use the music controls.",flags:MessageFlags.Ephemeral});
  const action=i.customId.slice(6);
- if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
+ if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
  await i.deferUpdate();
  if(action==="pause"){if(session.player.state.status==="paused")session.player.unpause();else if(session.player.state.status==="playing")session.player.pause();}
  else if(action==="skip"){if(session.current){session.skipCurrent=true;session.player.stop(true);}}
  else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(!session.persistent){session.connection.destroy();musicSessions.delete(i.guild.id);}}
  else if(action==="loop"){session.loopMode=session.loopMode==="off"?"track":session.loopMode==="track"?"queue":"off";}
  else if(action==="replay"){if(session.current){session.loading=true;try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Replay failed:",e);}}}
- else if(["back","forward","previous"].includes(action)){
-  if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});
+ else if(action==="previous"){if(session.history?.length){if(session.current)session.queue.unshift(session.current);session.current=session.history.pop();session.loading=true;try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Previous track failed:",e);}}else return i.followUp({content:"There is no previous track in this session yet.",flags:MessageFlags.Ephemeral});}
+ else if(action==="back"||action==="forward"){
+  if(!session.current)return refreshMusicPanel(session);
   const elapsed=(session.seekOffset||0)+(session.startedAt?Math.max(0,(Date.now()-session.startedAt)/1000):0);
-  const target=action==="back"?Math.max(0,elapsed-10):action==="forward"?Math.min(Math.max(0,session.current.duration-1),elapsed+10):0;
+  const target=action==="back"?Math.max(0,elapsed-10):Math.min(Math.max(0,session.current.duration-1),elapsed+10);
   session.loading=true;try{await startMusicTrack(session,target);}catch(e){session.loading=false;console.error("Music seek failed:",e);return i.followUp({content:"This track could not seek on YouTube. Try Replay instead.",flags:MessageFlags.Ephemeral});}
  }
- await i.deferUpdate();await refreshMusicPanel(session);return;
+ await refreshMusicPanel(session);return;
 }
 if(i.isUserSelectMenu()&&i.customId.startsWith("ticket:member:")){const owner=ticketOwner(i.channel);if(!owner)return i.reply({content:"This is not a ticket channel.",flags:MessageFlags.Ephemeral});if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only configured staff can manage ticket members.",flags:MessageFlags.Ephemeral});const action=i.customId.split(":")[2],userId=i.values[0];if(action==="remove"&&userId===owner)return i.reply({content:"You cannot remove the ticket owner.",flags:MessageFlags.Ephemeral});try{await i.channel.permissionOverwrites.edit(userId,action==="add"?{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,AttachFiles:true}:{ViewChannel:false,SendMessages:false,ReadMessageHistory:false},"Ticket member "+action+" by "+i.user.tag);return i.update({content:(action==="add"?"Added <@":"Removed <@")+userId+"> "+(action==="add"?"to":"from")+" this ticket.",components:[],allowedMentions:{users:[userId]}});}catch(e){console.error("Ticket member update failed:",e);return i.update({content:"I couldn't update that member's ticket access. Check my Manage Channels permission.",components:[]});}}
 
