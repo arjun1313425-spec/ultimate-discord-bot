@@ -75,12 +75,40 @@ const play=require("play-dl");
 const musicSessions=new Map();
 function musicDuration(seconds){if(!Number.isFinite(seconds)||seconds<=0)return "Live/unknown";const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=Math.floor(seconds%60);return h?[h,m,s].map((v,i)=>i?String(v).padStart(2,"0"):String(v)).join(":"):[m,s].map(v=>String(v).padStart(2,"0")).join(":");}
 function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({text:"NOTKING Music"}).setTimestamp();}
+function musicPanelPayload(session){
+ const track=session.current,paused=session.player.state.status==="paused";
+ const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎵 NOTKING • MUSIC PLAYER").setDescription(track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play.")
+ .setFooter({text:"NOTKING Music • Use the buttons to control playback"});
+ if(track?.thumbnail)embed.setThumbnail(track.thumbnail);
+ const rows=[
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:pause").setLabel(paused?"Resume":"Pause").setEmoji(paused?"▶️":"⏸️").setStyle(ButtonStyle.Primary).setDisabled(!track),new ButtonBuilder().setCustomId("music:skip").setLabel("Skip").setEmoji("⏭️").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:stop").setLabel("Stop").setEmoji("⏹️").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("music:loop").setLabel("Loop: "+(session.loopMode||"off")).setEmoji("🔁").setStyle(ButtonStyle.Secondary)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:back").setLabel("10 sec").setEmoji("⏪").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:previous").setLabel("Previous").setEmoji("⏮️").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:forward").setLabel("10 sec").setEmoji("⏩").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:replay").setLabel("Replay").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:queue").setLabel("Queue").setEmoji("📜").setStyle(ButtonStyle.Success))
+ ];
+ return {embeds:[embed],components:rows};
+}
+async function refreshMusicPanel(session){
+ if(!session?.textChannel?.isTextBased())return;
+ const payload=musicPanelPayload(session);
+ if(session.panelMessage)await session.panelMessage.edit(payload).catch(()=>{session.panelMessage=null;});
+ if(!session.panelMessage)session.panelMessage=await session.textChannel.send(payload).catch(()=>null);
+}
+async function startMusicTrack(session,seekSeconds=0){
+ const track=session.current;if(!track)return;
+ const audio=await play.stream(track.url,seekSeconds>0?{seek:seekSeconds}:undefined);
+ const resource=createAudioResource(audio.stream,{inputType:audio.type,metadata:track});
+ session.player.play(resource);session.seekOffset=seekSeconds;session.startedAt=Date.now();session.loading=false;
+ await refreshMusicPanel(session);
+}
 async function musicPlayNext(guildId){
  const session=musicSessions.get(guildId);if(!session||session.loading)return;
+ if(session.current&&session.loopMode==="track"){session.loading=true;try{return await startMusicTrack(session,0);}catch(e){console.error("Music replay failed:",e);session.loading=false;}}
+ if(session.current&&session.loopMode==="queue")session.queue.push(session.current);
  const track=session.queue.shift();
- if(!track){session.current=null;if(!session.persistent){session.connection.destroy();musicSessions.delete(guildId);}return;}
+ if(!track){session.current=null;if(!session.persistent){session.connection.destroy();musicSessions.delete(guildId);}else await refreshMusicPanel(session);return;}
  session.current=track;session.loading=true;
- try{const audio=await play.stream(track.url);const resource=createAudioResource(audio.stream,{inputType:audio.type,metadata:track});session.player.play(resource);session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({embeds:[musicEmbed("🎶 Now Playing","**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**")]}).catch(()=>{});}
+ try{await startMusicTrack(session,0);}
  catch(error){console.error("Music stream failed:",error);session.current=null;session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Unable to stream **"+track.title+"**. Skipping to the next song."}).catch(()=>{});return musicPlayNext(guildId);}
 }
 function musicSessionFor(guildId){return musicSessions.get(guildId)||null;}
@@ -94,7 +122,7 @@ async function createMusicSession(guild,channel,persistent=false){
  await entersState(connection,VoiceConnectionStatus.Ready,20000);
  const player=createAudioPlayer({behaviors:{noSubscriber:NoSubscriberBehavior.Pause}});connection.subscribe(player);
  const session={connection,player,queue:[],current:null,loading:false,voiceChannelId:channel.id,textChannel:null,persistent};musicSessions.set(guild.id,session);
- player.on(AudioPlayerStatus.Idle,()=>{if(!session.loading&&session.current){session.current=null;musicPlayNext(guild.id).catch(e=>console.error("Music queue error:",e));}});
+ player.on(AudioPlayerStatus.Idle,()=>{if(!session.loading&&session.current){if(session.loopMode==="track"){musicPlayNext(guild.id).catch(e=>console.error("Music loop error:",e));return;}session.current=null;musicPlayNext(guild.id).catch(e=>console.error("Music queue error:",e));}});
  player.on("error",error=>{console.error("Music player error:",error);session.current=null;session.loading=false;musicPlayNext(guild.id).catch(e=>console.error("Music recovery error:",e));});
  connection.on(VoiceConnectionStatus.Disconnected,()=>{if(!session.persistent&&musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);session.player.stop(true);}});
  return session;
@@ -270,6 +298,24 @@ function stealPanelPayload(entry){
 
 client.on("interactionCreate",async i=>{try{
 if(!i.inGuild())return i.isRepliable()?i.reply({content:"This command or interaction can only be used inside a server.",flags:MessageFlags.Ephemeral}).catch(()=>{}):undefined;
+if(i.isButton()&&i.customId.startsWith("music:")){
+ const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
+ if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's voice channel to use the music controls.",flags:MessageFlags.Ephemeral});
+ const action=i.customId.slice(6);
+ if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
+ if(action==="pause"){if(session.player.state.status==="paused")session.player.unpause();else if(session.player.state.status==="playing")session.player.pause();}
+ else if(action==="skip"){if(session.current)session.player.stop(true);}
+ else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(!session.persistent){session.connection.destroy();musicSessions.delete(i.guild.id);}}
+ else if(action==="loop"){session.loopMode=session.loopMode==="off"?"track":session.loopMode==="track"?"queue":"off";}
+ else if(action==="replay"){if(session.current){session.loading=true;try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Replay failed:",e);}}}
+ else if(["back","forward","previous"].includes(action)){
+  if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});
+  const elapsed=(session.seekOffset||0)+(session.startedAt?Math.max(0,(Date.now()-session.startedAt)/1000):0);
+  const target=action==="back"?Math.max(0,elapsed-10):action==="forward"?Math.min(Math.max(0,session.current.duration-1),elapsed+10):0;
+  session.loading=true;try{await startMusicTrack(session,target);}catch(e){session.loading=false;console.error("Music seek failed:",e);return i.reply({content:"This track could not seek on YouTube. Try Replay instead.",flags:MessageFlags.Ephemeral});}
+ }
+ await i.deferUpdate();await refreshMusicPanel(session);return;
+}
 if(i.isUserSelectMenu()&&i.customId.startsWith("ticket:member:")){const owner=ticketOwner(i.channel);if(!owner)return i.reply({content:"This is not a ticket channel.",flags:MessageFlags.Ephemeral});if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only configured staff can manage ticket members.",flags:MessageFlags.Ephemeral});const action=i.customId.split(":")[2],userId=i.values[0];if(action==="remove"&&userId===owner)return i.reply({content:"You cannot remove the ticket owner.",flags:MessageFlags.Ephemeral});try{await i.channel.permissionOverwrites.edit(userId,action==="add"?{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,AttachFiles:true}:{ViewChannel:false,SendMessages:false,ReadMessageHistory:false},"Ticket member "+action+" by "+i.user.tag);return i.update({content:(action==="add"?"Added <@":"Removed <@")+userId+"> "+(action==="add"?"to":"from")+" this ticket.",components:[],allowedMentions:{users:[userId]}});}catch(e){console.error("Ticket member update failed:",e);return i.update({content:"I couldn't update that member's ticket access. Check my Manage Channels permission.",components:[]});}}
 
  if(i.isStringSelectMenu()&&i.customId.startsWith("steal:")){
@@ -364,19 +410,19 @@ if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
   await i.deferReply({flags:MessageFlags.Ephemeral});
   try{
    const query=i.options.getString("song",true).trim();let track;
-   if(query.startsWith("http")){const hostname=new URL(query).hostname.toLowerCase();if(!hostname.includes("youtube.com")&&!hostname.includes("youtu.be"))return i.editReply("Please use a YouTube video URL or search by song name.");const info=await play.video_info(query);const v=info.video_details;track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};}
-   else{const results=await play.search(query,{limit:1});const v=results?.[0];if(!v)return i.editReply("No matching YouTube song was found. Try another title or URL.");track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};}
+   if(query.startsWith("http")){const hostname=new URL(query).hostname.toLowerCase();if(!hostname.includes("youtube.com")&&!hostname.includes("youtu.be"))return i.editReply("Please use a YouTube video URL or search by song name.");const info=await play.video_info(query);const v=info.video_details;track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id,thumbnail:v.thumbnails?.[0]?.url||v.thumbnail?.url||null};}
+   else{const results=await play.search(query,{limit:1});const v=results?.[0];if(!v)return i.editReply("No matching YouTube song was found. Try another title or URL.");track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id,thumbnail:v.thumbnails?.[0]?.url||v.thumbnail?.url||null};}
    let active=musicSessions.get(i.guild.id);if(!active)active=await createMusicSession(i.guild,targetChannel,Boolean(configuredChannelId));
    active.textChannel=i.channel;active.queue.push(track);if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Music start error:",e));
-   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now."));
+   await refreshMusicPanel(active);return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now.")+" Music controls are in the player panel below.");
   }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check Connect/Speak permissions and try another YouTube song or link.");}
  }
  if(!session)return i.reply({content:"There is no music playing or active 24/7 connection. Use /play or /247 to connect.",flags:MessageFlags.Ephemeral});
  if(n!=="queue"&&n!=="nowplaying"&&i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join the same voice channel as NOTKING to control music.",flags:MessageFlags.Ephemeral});
- if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.player.stop(true);return i.reply({content:"Skipped the current song.",flags:MessageFlags.Ephemeral});}
+ if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.player.stop(true);await refreshMusicPanel(session);return i.reply({content:"Skipped the current song.",flags:MessageFlags.Ephemeral});}
  if(n==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(session.persistent)return i.reply({content:"Music stopped. NOTKING will remain connected because 24/7 mode is enabled.",flags:MessageFlags.Ephemeral});session.connection.destroy();musicSessions.delete(i.guild.id);return i.reply({content:"Music stopped and I left the voice channel.",flags:MessageFlags.Ephemeral});}
- if(n==="pause"){if(!session.player.pause())return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});return i.reply({content:"Music paused.",flags:MessageFlags.Ephemeral});}
- if(n==="resume"){if(!session.player.unpause())return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});return i.reply({content:"Music resumed.",flags:MessageFlags.Ephemeral});}
+ if(n==="pause"){if(!session.player.pause())return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});await refreshMusicPanel(session);return i.reply({content:"Music paused.",flags:MessageFlags.Ephemeral});}
+ if(n==="resume"){if(!session.player.unpause())return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});await refreshMusicPanel(session);return i.reply({content:"Music resumed.",flags:MessageFlags.Ephemeral});}
  if(n==="nowplaying"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});return i.reply({embeds:[musicEmbed("Now Playing","**["+session.current.title+"]("+session.current.url+")**\nRequested by <@"+session.current.requesterId+">\nDuration: **"+musicDuration(session.current.duration)+"**")],flags:MessageFlags.Ephemeral});}
  if(n==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.slice(0,10).forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));if(session.queue.length>10)lines.push("…and "+(session.queue.length-10)+" more.");return i.reply({embeds:[musicEmbed("Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
 }
