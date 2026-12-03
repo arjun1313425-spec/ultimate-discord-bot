@@ -188,7 +188,7 @@ async function resolveMusicTrack(query,requesterId){
  for(const identifier of identifiers){
   try{
    const result=await node.rest.resolve(identifier);
-   const tracks=Array.isArray(result?.tracks)?result.tracks:[];
+   const tracks=Array.isArray(result?.data)?result.data:Array.isArray(result?.data?.tracks)?result.data.tracks:result?.data?.encoded?[result.data]:Array.isArray(result?.tracks)?result.tracks:[];
    console.log("[music] Resolve",identifier.startsWith("http")?"direct URL":identifier.split(":")[0],"loadType:",result?.loadType||"unknown","tracks:",tracks.length);
    const found=tracks.find(track=>track?.encoded);
    if(!found)continue;
