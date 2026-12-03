@@ -10,6 +10,9 @@
     "node": ">=20"
   },
   "dependencies": {
-    "discord.js": "^14.25.1"
+    "discord.js": "^14.25.1",
+    "@discordjs/voice": "^0.18.0",
+    "play-dl": "^1.9.7",
+    "opusscript": "^0.1.1"
   }
 }
