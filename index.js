@@ -334,7 +334,7 @@ return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu),ne
 
 function mentionPanel(guildId,userId,view="home"){
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
-let title="MORTALSHADE NETWORK";
+let title=guildId&&client.guilds.cache.get(guildId)?.name||"NOTKING";
 let description="💜 **Hey <@"+userId+">!**\n\n> ➤ **Prefix For This Server:** `!`\n\n*Type `!help` for more information.*";
 if(view==="developer"){title="NOTKING • DEVELOPER";description="👑 **NOTKING Developer**\n\n**Bot Owner:** <@"+BOT_OWNER_ID+">\n\nThanks for using NOTKING!";}
 else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING link**\n\n• [Invite NOTKING to a server]("+invite+")\n\nUse the buttons below to return to the home panel or view developer information.";}
