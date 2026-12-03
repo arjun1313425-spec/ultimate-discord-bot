@@ -167,17 +167,20 @@ client.on("guildMemberRemove",async m=>{try{const cfg=getCfg(m.guild.id),c=cfg.g
 
 const stealPanels=new Map();
 function stealPanelPayload(entry){
- const guildChoices=entry.destinations.map(g=>({label:g.name.slice(0,100),value:g.id,description:("Server ID: "+g.id).slice(0,100),default:entry.destinationId===g.id}));
- const emojiOptions=entry.emojis.slice(0,25).map(e=>({label:(":"+e.name+":").slice(0,100),value:e.id,description:(e.animated?"Animated emoji":"Emoji")+" • "+e.id,default:entry.selectedEmojis.includes(e.id)}));
- const stickerOptions=entry.stickers.slice(0,25).map(st=>({label:st.name.slice(0,100),value:st.id,description:("Sticker • "+st.format).slice(0,100),default:entry.selectedStickers.includes(st.id)}));
+ const guildChoices=entry.destinations.slice(0,25).map(g=>({label:g.name.slice(0,100),value:g.id,description:("Server ID: "+g.id).slice(0,100),default:entry.destinationId===g.id}));
+ const emojiPages=Math.max(1,Math.ceil(entry.emojis.length/25)),stickerPages=Math.max(1,Math.ceil(entry.stickers.length/25));
+ entry.emojiPage=Math.max(0,Math.min(entry.emojiPage||0,emojiPages-1));entry.stickerPage=Math.max(0,Math.min(entry.stickerPage||0,stickerPages-1));
+ const emojiStart=entry.emojiPage*25,stickerStart=entry.stickerPage*25;
+ const emojiOptions=entry.emojis.slice(emojiStart,emojiStart+25).map(e=>({label:(":"+e.name+":").slice(0,100),value:e.id,description:(e.animated?"Animated emoji":"Emoji")+" • "+e.id,default:entry.selectedEmojis.includes(e.id)}));
+ const stickerOptions=entry.stickers.slice(stickerStart,stickerStart+25).map(st=>({label:st.name.slice(0,100),value:st.id,description:("Sticker • "+st.format).slice(0,100),default:entry.selectedStickers.includes(st.id)}));
  const rows=[];
  if(guildChoices.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("steal:dest").setPlaceholder("1. Choose destination server").addOptions(guildChoices)));
- if(emojiOptions.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("steal:emoji").setPlaceholder("2. Select emojis (up to 10)").setMinValues(0).setMaxValues(Math.min(10,emojiOptions.length)).addOptions(emojiOptions)));
- if(stickerOptions.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("steal:sticker").setPlaceholder("3. Select stickers (up to 10)").setMinValues(0).setMaxValues(Math.min(10,stickerOptions.length)).addOptions(stickerOptions)));
- rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("steal:copy").setLabel("Copy selected assets").setEmoji("📥").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("steal:cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary)));
- const embed=new EmbedBuilder().setColor(PURPLE).setTitle("👑 NOTKING • ASSET COPIER").setDescription("**Source:** "+entry.sourceName+"\n**Destination:** "+(entry.destinationId?(entry.destinations.find(g=>g.id===entry.destinationId)?.name||"Selected server"):"Not selected")+"\n\nChoose the destination, then select up to 10 emojis and 10 stickers. Only servers where NOTKING is installed are listed.").addFields({name:"Selected",value:"😀 Emojis: **"+entry.selectedEmojis.length+"**\n🎟️ Stickers: **"+entry.selectedStickers.length+"**",inline:true},{name:"Available",value:"😀 Emojis: **"+entry.emojis.length+"**\n🎟️ Stickers: **"+entry.stickers.length+"**",inline:true}).setFooter({text:"Requires your Manage Server permission and NOTKING's Manage Expressions permission in destination."});
- if(entry.emojis.length>25||entry.stickers.length>25)embed.addFields({name:"Asset list limit",value:"Only the first 25 assets of each type are shown in this panel."});
- if(entry.destinations.length>25)embed.addFields({name:"Server list limit",value:"Only the first 25 servers NOTKING is in are shown."});
+ if(emojiOptions.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("steal:emoji").setPlaceholder("Select emojis — page "+(entry.emojiPage+1)+"/"+emojiPages).setMinValues(0).setMaxValues(emojiOptions.length).addOptions(emojiOptions)));
+ if(stickerOptions.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("steal:sticker").setPlaceholder("Select stickers — page "+(entry.stickerPage+1)+"/"+stickerPages).setMinValues(0).setMaxValues(stickerOptions.length).addOptions(stickerOptions)));
+ rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("steal:eprev").setLabel("Emoji ◀").setStyle(ButtonStyle.Secondary).setDisabled(entry.emojiPage===0),new ButtonBuilder().setCustomId("steal:enext").setLabel("Emoji ▶").setStyle(ButtonStyle.Secondary).setDisabled(entry.emojiPage>=emojiPages-1),new ButtonBuilder().setCustomId("steal:sprev").setLabel("Sticker ◀").setStyle(ButtonStyle.Secondary).setDisabled(entry.stickerPage===0),new ButtonBuilder().setCustomId("steal:snext").setLabel("Sticker ▶").setStyle(ButtonStyle.Secondary).setDisabled(entry.stickerPage>=stickerPages-1)));
+ rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("steal:copy").setLabel("Copy all selected assets").setEmoji("📥").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("steal:cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary)));
+ const embed=new EmbedBuilder().setColor(PURPLE).setTitle("👑 NOTKING • ASSET COPIER").setDescription("**Source:** "+entry.sourceName+"\n**Destination:** "+(entry.destinationId?(entry.destinations.find(g=>g.id===entry.destinationId)?.name||"Selected server"):"Not selected")+"\n\nBrowse every page and select as many emojis and stickers as you want. Your selections stay saved when you change pages. Only servers where NOTKING is installed are listed.").addFields({name:"Selected",value:"😀 Emojis: **"+entry.selectedEmojis.length+"**\n🎟️ Stickers: **"+entry.selectedStickers.length+"**",inline:true},{name:"Available",value:"😀 Emojis: **"+entry.emojis.length+"**\n🎟️ Stickers: **"+entry.stickers.length+"**",inline:true},{name:"Pages",value:"😀 Emojis: **"+(entry.emojiPage+1)+"/"+emojiPages+"**\n🎟️ Stickers: **"+(entry.stickerPage+1)+"/"+stickerPages+"**",inline:true}).setFooter({text:"Requires Manage Server for you and Manage Expressions for NOTKING in destination. Discord's server asset limits still apply."});
+ if(entry.destinations.length>25)embed.addFields({name:"Destination list limit",value:"Only the first 25 servers NOTKING is in are shown."});
  return {embeds:[embed],components:rows};
 }
 
@@ -188,8 +191,8 @@ if(i.isUserSelectMenu()&&i.customId.startsWith("ticket:member:")){const owner=ti
  if(i.isStringSelectMenu()&&i.customId.startsWith("steal:")){
   const entry=stealPanels.get(i.message.id);if(!entry)return i.reply({content:"This asset-copy panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
   if(i.customId==="steal:dest")entry.destinationId=i.values[0];
-  else if(i.customId==="steal:emoji")entry.selectedEmojis=i.values;
-  else if(i.customId==="steal:sticker")entry.selectedStickers=i.values;
+  else if(i.customId==="steal:emoji"){const pageIds=entry.emojis.slice((entry.emojiPage||0)*25,(entry.emojiPage||0)*25+25).map(x=>x.id);entry.selectedEmojis=[...entry.selectedEmojis.filter(id=>!pageIds.includes(id)),...i.values];}
+  else if(i.customId==="steal:sticker"){const pageIds=entry.stickers.slice((entry.stickerPage||0)*25,(entry.stickerPage||0)*25+25).map(x=>x.id);entry.selectedStickers=[...entry.selectedStickers.filter(id=>!pageIds.includes(id)),...i.values];}
   return i.update(stealPanelPayload(entry));
  }
  if(i.isStringSelectMenu()&&i.customId==="help:category")return i.update(helpPanel(i.guild.id,i.values[0]));
@@ -202,6 +205,15 @@ const [,kind,pageText,key]=i.customId.split(":");if(key.startsWith("log")){const
 if(i.isButton()){
 
 
+ const stealEntry=stealPanels.get(i.message.id);
+ if(i.customId.startsWith("steal:")&&["steal:eprev","steal:enext","steal:sprev","steal:snext"].includes(i.customId)){
+  if(!stealEntry)return i.reply({content:"This asset-copy panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
+  if(i.customId==="steal:eprev")stealEntry.emojiPage=Math.max(0,(stealEntry.emojiPage||0)-1);
+  if(i.customId==="steal:enext")stealEntry.emojiPage=Math.min(Math.ceil(stealEntry.emojis.length/25)-1,(stealEntry.emojiPage||0)+1);
+  if(i.customId==="steal:sprev")stealEntry.stickerPage=Math.max(0,(stealEntry.stickerPage||0)-1);
+  if(i.customId==="steal:snext")stealEntry.stickerPage=Math.min(Math.ceil(stealEntry.stickers.length/25)-1,(stealEntry.stickerPage||0)+1);
+  return i.update(stealPanelPayload(stealEntry));
+ }
  if(i.customId==="steal:cancel"){stealPanels.delete(i.message.id);return i.update({content:"Asset-copy session cancelled.",embeds:[],components:[]});}
  if(i.customId==="steal:copy"){
   const entry=stealPanels.get(i.message.id);if(!entry)return i.reply({content:"This panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
@@ -249,7 +261,7 @@ if(!i.isChatInputCommand())return;const n=i.commandName;
   try{
    const emojis=await source.emojis.fetch(),stickers=await source.stickers.fetch();
    const destinations=[...client.guilds.cache.values()].slice(0,25).map(g=>({id:g.id,name:g.name}));
-   const entry={sourceId:source.id,sourceName:source.name,emojis:[...emojis.values()].map(e=>({id:e.id,name:e.name,animated:e.animated,url:e.imageURL({extension:e.animated?"gif":"png",size:1024})})),stickers:[...stickers.values()].map(st=>({id:st.id,name:st.name,format:st.format?.toString?.()||"sticker",url:st.url,tags:st.tags})),destinations, destinationId:null,selectedEmojis:[],selectedStickers:[]};
+   const entry={sourceId:source.id,sourceName:source.name,emojis:[...emojis.values()].map(e=>({id:e.id,name:e.name,animated:e.animated,url:e.imageURL({extension:e.animated?"gif":"png",size:1024})})),stickers:[...stickers.values()].map(st=>({id:st.id,name:st.name,format:st.format?.toString?.()||"sticker",url:st.url,tags:st.tags})),destinations, destinationId:null,selectedEmojis:[],selectedStickers:[],emojiPage:0,stickerPage:0};
    if(!entry.emojis.length&&!entry.stickers.length)return i.editReply("This server has no custom emojis or stickers available to copy.");
    if(!destinations.length)return i.editReply("NOTKING is not installed in any destination server.");
    const msg=await i.editReply(stealPanelPayload(entry));
