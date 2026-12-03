@@ -78,21 +78,38 @@ function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE
 async function musicPlayNext(guildId){
  const session=musicSessions.get(guildId);if(!session||session.loading)return;
  const track=session.queue.shift();
- if(!track){session.current=null;session.connection.destroy();musicSessions.delete(guildId);return;}
+ if(!track){session.current=null;if(!session.persistent){session.connection.destroy();musicSessions.delete(guildId);}return;}
  session.current=track;session.loading=true;
- try{
-  const audio=await play.stream(track.url);
-  const resource=createAudioResource(audio.stream,{inputType:audio.type,metadata:track});
-  session.player.play(resource);
-  session.loading=false;
-  if(session.textChannel?.isTextBased())await session.textChannel.send({embeds:[musicEmbed("🎶 Now Playing","**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+ "**")]}).catch(()=>{});
- }catch(error){
-  console.error("Music stream failed:",error);session.current=null;session.loading=false;
-  if(session.textChannel?.isTextBased())await session.textChannel.send({content:"I couldn't stream **"+track.title+"**. Skipping to the next song."}).catch(()=>{});
-  return musicPlayNext(guildId);
- }
+ try{const audio=await play.stream(track.url);const resource=createAudioResource(audio.stream,{inputType:audio.type,metadata:track});session.player.play(resource);session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({embeds:[musicEmbed("🎶 Now Playing","**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**")]}).catch(()=>{});}
+ catch(error){console.error("Music stream failed:",error);session.current=null;session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Unable to stream **"+track.title+"**. Skipping to the next song."}).catch(()=>{});return musicPlayNext(guildId);}
 }
 function musicSessionFor(guildId){return musicSessions.get(guildId)||null;}
+async function createMusicSession(guild,channel,persistent=false){
+ const old=musicSessions.get(guild.id);
+ if(old&&old.voiceChannelId===channel.id&&old.connection.state.status!==VoiceConnectionStatus.Destroyed){old.persistent=old.persistent||persistent;return old;}
+ if(old){old.player.stop(true);old.connection.destroy();musicSessions.delete(guild.id);}
+ const me=guild.members.me||await guild.members.fetchMe();const perms=channel.permissionsFor(me);
+ if(!perms?.has(PermissionFlagsBits.Connect)||!perms?.has(PermissionFlagsBits.Speak))throw new Error("NOTKING needs Connect and Speak permissions.");
+ const connection=joinVoiceChannel({channelId:channel.id,guildId:guild.id,adapterCreator:guild.voiceAdapterCreator,selfDeaf:true});
+ await entersState(connection,VoiceConnectionStatus.Ready,20000);
+ const player=createAudioPlayer({behaviors:{noSubscriber:NoSubscriberBehavior.Pause}});connection.subscribe(player);
+ const session={connection,player,queue:[],current:null,loading:false,voiceChannelId:channel.id,textChannel:null,persistent};musicSessions.set(guild.id,session);
+ player.on(AudioPlayerStatus.Idle,()=>{if(!session.loading&&session.current){session.current=null;musicPlayNext(guild.id).catch(e=>console.error("Music queue error:",e));}});
+ player.on("error",error=>{console.error("Music player error:",error);session.current=null;session.loading=false;musicPlayNext(guild.id).catch(e=>console.error("Music recovery error:",e));});
+ connection.on(VoiceConnectionStatus.Disconnected,()=>{if(!session.persistent&&musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);session.player.stop(true);}});
+ return session;
+}
+async function maintain247Connections(){
+ for(const guild of client.guilds.cache.values()){
+  const channelId=getCfg(guild.id).music247Channel;if(!channelId)continue;
+  try{const channel=await guild.channels.fetch(channelId).catch(()=>null);
+   if(!channel?.isVoiceBased?.()){console.warn("Saved 24/7 music channel is missing in "+guild.name);continue;}
+   const session=musicSessions.get(guild.id);
+   if(!session||session.voiceChannelId!==channel.id||session.connection.state.status===VoiceConnectionStatus.Destroyed){await createMusicSession(guild,channel,true);console.log("24/7 music connection restored in "+guild.name);}
+   else session.persistent=true;
+  }catch(error){console.error("24/7 music reconnect failed in "+guild.name+":",error.message);}
+ }
+}
 
 const commands=[
 new SlashCommandBuilder().setName("extraowner").setDescription("Manage trusted extra owners for this server.").addStringOption(o=>o.setName("action").setDescription("Add, remove or list").setRequired(true).addChoices({name:"Add",value:"add"},{name:"Remove",value:"remove"},{name:"List",value:"list"})).addUserOption(o=>o.setName("user").setDescription("User to add or remove").setRequired(false)),
@@ -159,6 +176,7 @@ new SlashCommandBuilder().setName("pause").setDescription("Pause the current son
 new SlashCommandBuilder().setName("resume").setDescription("Resume the paused song."),
 new SlashCommandBuilder().setName("queue").setDescription("Show the music queue."),
 new SlashCommandBuilder().setName("nowplaying").setDescription("Show the song currently playing."),
+new SlashCommandBuilder().setName("247").setDescription("Keep NOTKING connected to a selected voice channel 24/7.").addStringOption(o=>o.setName("action").setDescription("Enable, disable or check status").setRequired(true).addChoices({name:"Enable 24/7",value:"enable"},{name:"Disable 24/7",value:"disable"},{name:"Status",value:"status"})).addChannelOption(o=>o.setName("channel").setDescription("Voice channel to stay in (required to enable)").setRequired(false).addChannelTypes(ChannelType.GuildVoice,ChannelType.GuildStageVoice)),
 
 
 ].map(c=>c.toJSON());
@@ -208,7 +226,7 @@ const logId=getCfg(i.guild.id).ticketLogChannel;
 if(logId){const log=await i.guild.channels.fetch(logId).catch(()=>null);if(log?.isTextBased()){const ms=await ch.messages.fetch({limit:100}).catch(()=>null);const transcript=ms?[...ms.values()].reverse().map(m=>"["+m.createdAt.toISOString()+"] "+m.author.tag+": "+(m.content||"[attachment/embed]")).join("\n"):"Transcript unavailable";await log.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\n\nLatest messages:\n"+transcript.slice(-3000)).setTimestamp()]}).catch(console.error);}}
 setTimeout(async()=>{await ch.delete("Ticket closed").catch(()=>{});delete state.tickets[ch.id];saveState();},5000);
 }
-client.once("ready",async()=>{console.log("Logged in as "+client.user.tag);for(const g of client.guilds.cache.values()){try{inviteCache.set(g.id,await g.invites.fetch());}catch{}}try{const rest=new REST({version:"10"}).setToken(token);await rest.put(guildId?Routes.applicationGuildCommands(client.application.id,guildId):Routes.applicationCommands(client.application.id),{body:commands});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}let mcUpdateBusy=false;setInterval(async()=>{if(mcUpdateBusy)return;mcUpdateBusy=true;try{for(const [messageId,entry] of Object.entries(state.mcPanels||{})){try{const channel=await client.channels.fetch(entry.channelId).catch(()=>null);if(!channel?.isTextBased()){delete state.mcPanels[messageId];saveState();continue;}const message=await channel.messages.fetch(messageId).catch(()=>null);if(!message){delete state.mcPanels[messageId];saveState();continue;}await updateMcPanel(message,entry);}catch(e){console.error("Minecraft auto-update failed for panel "+messageId+":",e);}}}finally{mcUpdateBusy=false;}},10000);let ytPollBusy=false;setInterval(async()=>{if(ytPollBusy)return;ytPollBusy=true;try{await pollYouTubeSubscriptions();}catch(e){console.error("YouTube poll failed:",e);}finally{ytPollBusy=false;}},60000);setTimeout(()=>pollYouTubeSubscriptions().catch(e=>console.error("Initial YouTube poll failed:",e)),15000);});
+client.once("ready",async()=>{console.log("Logged in as "+client.user.tag);setTimeout(()=>maintain247Connections().catch(e=>console.error("24/7 restore failed:",e)),5000);setInterval(()=>maintain247Connections().catch(e=>console.error("24/7 reconnect check failed:",e)),30000);for(const g of client.guilds.cache.values()){try{inviteCache.set(g.id,await g.invites.fetch());}catch{}}try{const rest=new REST({version:"10"}).setToken(token);await rest.put(guildId?Routes.applicationGuildCommands(client.application.id,guildId):Routes.applicationCommands(client.application.id),{body:commands});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}let mcUpdateBusy=false;setInterval(async()=>{if(mcUpdateBusy)return;mcUpdateBusy=true;try{for(const [messageId,entry] of Object.entries(state.mcPanels||{})){try{const channel=await client.channels.fetch(entry.channelId).catch(()=>null);if(!channel?.isTextBased()){delete state.mcPanels[messageId];saveState();continue;}const message=await channel.messages.fetch(messageId).catch(()=>null);if(!message){delete state.mcPanels[messageId];saveState();continue;}await updateMcPanel(message,entry);}catch(e){console.error("Minecraft auto-update failed for panel "+messageId+":",e);}}}finally{mcUpdateBusy=false;}},10000);let ytPollBusy=false;setInterval(async()=>{if(ytPollBusy)return;ytPollBusy=true;try{await pollYouTubeSubscriptions();}catch(e){console.error("YouTube poll failed:",e);}finally{ytPollBusy=false;}},60000);setTimeout(()=>pollYouTubeSubscriptions().catch(e=>console.error("Initial YouTube poll failed:",e)),15000);});
 client.on("messageCreate",async m=>{try{if(!m.guild||m.author.bot)return;const cfg=getCfg(m.guild.id),afkKey=xpKey(m.guild.id,m.author.id);if(state.afk[afkKey]){delete state.afk[afkKey];saveState();await m.reply("Welcome back! Your AFK status was cleared.").catch(()=>{});}for(const user of m.mentions.users.values()){const afk=state.afk[xpKey(m.guild.id,user.id)];if(afk)await m.reply({content:"💤 "+user.username+" is AFK: "+afk.reason,allowedMentions:{repliedUser:false}}).catch(()=>{});}const guard=cfg.guard||{};if(guard.spam&&!staff(m.member,m.guild.id,m.guild.ownerId)){const key="spam_"+xpKey(m.guild.id,m.author.id),now=Date.now(),hits=(state[key]||[]).filter(t=>now-(typeof t==="number"?t:t.at)<10000);hits.push({at:now,content:(m.content||"").toLowerCase()});state[key]=hits;const repeated=hits.filter(t=>typeof t!=="number"&&t.content===String(m.content||"").toLowerCase()).length,linkCount=hits.filter(t=>typeof t!=="number"&&(t.content.includes("http://")||t.content.includes("https://")||t.content.includes("www."))).length;if(hits.length>=7||repeated>=4||linkCount>=3){await m.delete().catch(()=>{});await sendLog(m.guild,"all",premiumEmbed(m.guild.id,"SMART ANTI-SPAM","Removed repeated messages from "+m.author+" in "+m.channel+"."));recordMod(m.guild.id,"Anti-spam","Repeated messages from "+m.author.tag);return;}}const custom=cfg.customCommands||{},word=(m.content||"").trim().split(/\\s+/)[0]?.replace(/^!/,"").toLowerCase();if((m.content||"").startsWith("!")&&custom[word]){await m.reply({content:custom[word],allowedMentions:{parse:[]}});return;}if(client.user&&m.mentions.users.has(client.user.id))return m.reply({content:"👋 Hey <@"+m.author.id+">! I am **NOTKING** — your server assistant. Need a hand? Here is my command center. 👑",...helpPanel(m.guild.id),allowedMentions:{users:[m.author.id],repliedUser:false}});const am={enabled:false,blockInvites:true,blockLinks:false,badWords:[],...(getCfg(m.guild.id).automod||{})};if(am.enabled&&!staff(m.member,m.guild?.id,m.guild?.ownerId)&&!isBotOwner(m.author)){const raw=m.content||"",lower=raw.toLowerCase();const invite=/\b(discord\.gg\/|discord(app)?\.com\/invite\/)/i.test(raw);const url=/(https?:\/\/|www\.)\S+/i.test(raw);const bad=am.badWords.find(w=>w&&lower.includes(w));const reason=bad?"blocked word":invite&&am.blockInvites?"Discord invite link":url&&am.blockLinks?"external link":null;if(reason){await m.delete().catch(()=>{});const logId=getCfg(m.guild.id).logChannels?.all||getCfg(m.guild.id).logChannels?.deleted,log=logId&&m.guild.channels.cache.get(logId);if(log?.isTextBased())await log.send({embeds:[premiumEmbed(m.guild.id,"AUTOMOD ACTION","Deleted a message from "+m.author+" in "+m.channel+"\n**Reason:** "+reason+"\n**Content:** "+raw.slice(0,700))]}).catch(()=>{});return;}}const content=(m.content||"").trim();const hasPrefix=content.startsWith("!");const first=(hasPrefix?content.slice(1):content).trim().split(/\s+/)[0]?.toLowerCase();const bareAllowed=["help","ping","serverinfo","membercount"];if(!hasPrefix&&!bareAllowed.includes(first))return;const parts=(hasPrefix?content.slice(1):content).trim().split(/\s+/),cmd=(parts.shift()||"").toLowerCase();if(!cmd)return;if(cmd==="help"){const q=(parts[0]||"").replace(/^\//,"").toLowerCase();if(q){const found=commands.find(c=>c.name===q);return m.reply(found?{embeds:[premiumEmbed(m.guild.id,"📘 /"+found.name,found.description||"Command details unavailable.")]}:"I could not find that command. Type `!help` to browse all categories.");}return m.reply(helpPanel(m.guild.id));}if(cmd==="ping")return m.reply("Pong! WebSocket: "+client.ws.ping+"ms");if(cmd==="serverinfo"&&!hasPrefix)return m.reply({embeds:[premiumEmbed(m.guild.id,m.guild.name,"**Members:** "+m.guild.memberCount+"\n**Created:** <t:"+Math.floor(m.guild.createdTimestamp/1000)+":D>\n**Server ID:** "+m.guild.id)]});if(cmd==="membercount"&&!hasPrefix)return m.reply({embeds:[premiumEmbed(m.guild.id,"MEMBER COUNT","This server has **"+m.guild.memberCount.toLocaleString()+"** members.")]});if(!hasPrefix)return;if(!staff(m.member,m.guild?.id,m.guild?.ownerId))return m.reply("Only the server owner, administrators, or configured staff can use this shortcut.");if(cmd==="setup")return m.reply(setupPanel(m.guild.id,0));if(cmd==="ticketpanel"){return m.channel.send(panel(m.guild.id));}if(cmd==="applicationpanel")return m.channel.send(appPanel(m.guild.id));if(cmd==="announce"){const text=parts.join(" ");if(!text)return m.reply("Usage: !announce <message>");return m.channel.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("📢 Announcement").setDescription(text).setTimestamp()]});}if(cmd==="clear"){if(!m.member.permissions.has(PermissionFlagsBits.ManageMessages))return m.reply("You need the Manage Messages permission to use !clear.");const amount=Number(parts[0]);if(!Number.isInteger(amount)||amount<1||amount>100)return m.reply("Usage: !clear <1-100>");const deleted=await m.channel.bulkDelete(amount,true);return m.reply("Deleted "+deleted.size+" messages (messages older than 14 days are skipped).");}return m.reply("Unknown text command. Type `!help` to see available shortcuts.");}catch(e){console.error("Prefix command error:",e);m.reply("That shortcut failed. Check my permissions and FadeHost console.").catch(()=>{});}});
 
 client.on("messageCreate",async m=>{try{if(!m.guild||m.author.bot)return;const cfg=getCfg(m.guild.id),content=m.content||"",lower=content.toLowerCase();
@@ -326,52 +344,41 @@ if(i.isModalSubmit()&&i.customId.startsWith("ticket:submit:")){return createTick
 if(i.isModalSubmit()&&i.customId==="application:submit"){const dest=getCfg(i.guild.id).applicationChannel&&await i.guild.channels.fetch(getCfg(i.guild.id).applicationChannel).catch(()=>null);if(!dest?.isTextBased())return i.reply({content:"Applications are not configured. Ask an admin to set APPLICATION_CHANNEL_ID.",flags:replyFlags(i.guild?.id)});const qs=[["Age","age"],["Activity","activity"],["Experience","experience"],["Motivation","motivation"],["Scenario","scenario"]];const e=new EmbedBuilder().setColor(PURPLE).setTitle("👑 New "+BRAND+" Staff Application").setDescription("Applicant: "+i.user+" ("+i.user.tag+")").addFields(qs.map(q=>({name:q[0],value:i.fields.getTextInputValue(q[1]).slice(0,1024)}))).setFooter({text:"Applicant ID: "+i.user.id}).setTimestamp();const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:decision:accepted").setLabel("Accept").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("application:decision:rejected").setLabel("Reject").setStyle(ButtonStyle.Danger));await dest.send({embeds:[e],components:[row]});return i.reply({content:"Your application has been submitted. Thank you!",flags:replyFlags(i.guild?.id)});}
 
 if(!i.isChatInputCommand())return;const n=i.commandName;
+if(n==="247"){
+ if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators or configured staff can set the 24/7 music channel.",flags:MessageFlags.Ephemeral});
+ const action=i.options.getString("action",true),selected=i.options.getChannel("channel"),saved=getCfg(i.guild.id).music247Channel;
+ if(action==="status")return i.reply({content:saved?"24/7 mode is enabled in <#"+saved+">.":"24/7 mode is disabled. Use /247 with action Enable and select a voice channel.",flags:MessageFlags.Ephemeral});
+ if(action==="disable"){setCfg(i.guild.id,"music247Channel",null);const active=musicSessions.get(i.guild.id);if(active){active.queue=[];active.current=null;active.loading=false;active.player.stop(true);active.connection.destroy();musicSessions.delete(i.guild.id);}return i.reply({content:"24/7 mode disabled. NOTKING has left the voice channel.",flags:MessageFlags.Ephemeral});}
+ if(!selected||!selected.isVoiceBased?.())return i.reply({content:"Select a voice channel with the channel option to enable 24/7 mode.",flags:MessageFlags.Ephemeral});
+ await i.deferReply({flags:MessageFlags.Ephemeral});
+ try{const session=await createMusicSession(i.guild,selected,true);session.textChannel=i.channel;setCfg(i.guild.id,"music247Channel",selected.id);return i.editReply("24/7 mode enabled. NOTKING will stay in <#"+selected.id+">, remain there when the queue is empty, and try to rejoin if disconnected.");}
+ catch(error){console.error("24/7 setup failed:",error);return i.editReply("I could not join that channel. Check Connect and Speak permissions, then try again.");}
+}
 if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
- const voice=i.member?.voice?.channel;
- const session=musicSessionFor(i.guild.id);
+ const configuredChannelId=getCfg(i.guild.id).music247Channel;const voice=i.member?.voice?.channel;const session=musicSessionFor(i.guild.id);
  if(n==="play"){
-  if(!voice)return i.reply({content:"Join a voice channel first, then use /play.",flags:MessageFlags.Ephemeral});
-  const me=i.guild.members.me;
-  const perms=voice.permissionsFor(me);
-  if(!perms?.has(PermissionFlagsBits.Connect)||!perms?.has(PermissionFlagsBits.Speak))return i.reply({content:"I need **Connect** and **Speak** permissions in your voice channel.",flags:MessageFlags.Ephemeral});
+  const targetChannel=configuredChannelId?await i.guild.channels.fetch(configuredChannelId).catch(()=>null):voice;
+  if(!targetChannel?.isVoiceBased?.())return i.reply({content:configuredChannelId?"The saved 24/7 voice channel is missing. Reconfigure it with /247.":"Join a voice channel first, then use /play.",flags:MessageFlags.Ephemeral});
+  if(!configuredChannelId&&!voice)return i.reply({content:"Join a voice channel first, then use /play.",flags:MessageFlags.Ephemeral});
+  if(session&&session.voiceChannelId!==targetChannel.id)return i.reply({content:"NOTKING is already connected to a different voice channel in this server.",flags:MessageFlags.Ephemeral});
   await i.deferReply({flags:MessageFlags.Ephemeral});
   try{
    const query=i.options.getString("song",true).trim();let track;
-   if(/^https?:\/\//i.test(query)){
-    if(!/(youtube\.com|youtu\.be)/i.test(new URL(query).hostname))return i.editReply("Please use a YouTube video URL or search by song name.");
-    const info=await play.video_info(query);const v=info.video_details;
-    track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};
-   }else{
-    const results=await play.search(query,{limit:1});const v=results?.[0];
-    if(!v)return i.editReply("I couldn't find that song on YouTube. Try another title or a YouTube URL.");
-    track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};
-   }
-   let active=musicSessions.get(i.guild.id);
-   if(active&&active.voiceChannelId!==voice.id)return i.editReply("Music is already playing in another voice channel in this server.");
-   if(!active){
-    const connection=joinVoiceChannel({channelId:voice.id,guildId:i.guild.id,adapterCreator:i.guild.voiceAdapterCreator,selfDeaf:true});
-    await entersState(connection,VoiceConnectionStatus.Ready,20000);
-    const player=createAudioPlayer({behaviors:{noSubscriber:NoSubscriberBehavior.Pause}});
-    connection.subscribe(player);
-    active={connection,player,queue:[],current:null,loading:false,voiceChannelId:voice.id,textChannel:i.channel};
-    musicSessions.set(i.guild.id,active);
-    player.on(AudioPlayerStatus.Idle,()=>{if(!active.loading&&active.current){active.current=null;musicPlayNext(i.guild.id).catch(e=>console.error("Music queue error:",e));}});
-    player.on("error",error=>{console.error("Music player error:",error);active.current=null;active.loading=false;musicPlayNext(i.guild.id).catch(e=>console.error("Music recovery error:",e));});
-    connection.on(VoiceConnectionStatus.Disconnected,()=>{if(musicSessions.get(i.guild.id)===active){musicSessions.delete(i.guild.id);active.player.stop(true);}});
-   }
-   active.queue.push(track);
-   if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Music start error:",e));
-   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+(active.queue.length)+"**.":"Starting playback now."));
-  }catch(error){console.error("Play command failed:",error);return i.editReply("I couldn't start music. Check that the bot has Connect/Speak permissions and try another YouTube song or link.");}
+   if(query.startsWith("http")){const hostname=new URL(query).hostname.toLowerCase();if(!hostname.includes("youtube.com")&&!hostname.includes("youtu.be"))return i.editReply("Please use a YouTube video URL or search by song name.");const info=await play.video_info(query);const v=info.video_details;track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};}
+   else{const results=await play.search(query,{limit:1});const v=results?.[0];if(!v)return i.editReply("No matching YouTube song was found. Try another title or URL.");track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id};}
+   let active=musicSessions.get(i.guild.id);if(!active)active=await createMusicSession(i.guild,targetChannel,Boolean(configuredChannelId));
+   active.textChannel=i.channel;active.queue.push(track);if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Music start error:",e));
+   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now."));
+  }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check Connect/Speak permissions and try another YouTube song or link.");}
  }
- if(!session)return i.reply({content:"There is no music playing in this server. Use /play to start.",flags:MessageFlags.Ephemeral});
+ if(!session)return i.reply({content:"There is no music playing or active 24/7 connection. Use /play or /247 to connect.",flags:MessageFlags.Ephemeral});
  if(n!=="queue"&&n!=="nowplaying"&&i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join the same voice channel as NOTKING to control music.",flags:MessageFlags.Ephemeral});
- if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.player.stop(true);return i.reply({content:"⏭️ Skipped the current song.",flags:MessageFlags.Ephemeral});}
- if(n==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);session.connection.destroy();musicSessions.delete(i.guild.id);return i.reply({content:"⏹️ Music stopped and I left the voice channel.",flags:MessageFlags.Ephemeral});}
- if(n==="pause"){if(!session.player.pause())return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});return i.reply({content:"⏸️ Music paused.",flags:MessageFlags.Ephemeral});}
- if(n==="resume"){if(!session.player.unpause())return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});return i.reply({content:"▶️ Music resumed.",flags:MessageFlags.Ephemeral});}
- if(n==="nowplaying"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});return i.reply({embeds:[musicEmbed("🎶 Now Playing","**["+session.current.title+"]("+session.current.url+")**\nRequested by <@"+session.current.requesterId+">\nDuration: **"+musicDuration(session.current.duration)+"**")] ,flags:MessageFlags.Ephemeral});}
- if(n==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.slice(0,10).forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));if(session.queue.length>10)lines.push("…and "+(session.queue.length-10)+" more.");return i.reply({embeds:[musicEmbed("🎵 Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
+ if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.player.stop(true);return i.reply({content:"Skipped the current song.",flags:MessageFlags.Ephemeral});}
+ if(n==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(session.persistent)return i.reply({content:"Music stopped. NOTKING will remain connected because 24/7 mode is enabled.",flags:MessageFlags.Ephemeral});session.connection.destroy();musicSessions.delete(i.guild.id);return i.reply({content:"Music stopped and I left the voice channel.",flags:MessageFlags.Ephemeral});}
+ if(n==="pause"){if(!session.player.pause())return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});return i.reply({content:"Music paused.",flags:MessageFlags.Ephemeral});}
+ if(n==="resume"){if(!session.player.unpause())return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});return i.reply({content:"Music resumed.",flags:MessageFlags.Ephemeral});}
+ if(n==="nowplaying"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});return i.reply({embeds:[musicEmbed("Now Playing","**["+session.current.title+"]("+session.current.url+")**\nRequested by <@"+session.current.requesterId+">\nDuration: **"+musicDuration(session.current.duration)+"**")],flags:MessageFlags.Ephemeral});}
+ if(n==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.slice(0,10).forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));if(session.queue.length>10)lines.push("…and "+(session.queue.length-10)+" more.");return i.reply({embeds:[musicEmbed("Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
 }
 
 
