@@ -333,12 +333,11 @@ return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu),ne
 }
 
 function mentionPanel(guildId,userId,view="home"){
-const repo="https://github.com/arjun1313425-spec/ultimate-discord-bot";
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
 let title="MORTALSHADE NETWORK";
 let description="💜 **Hey <@"+userId+">!**\n\n> ➤ **Prefix For This Server:** `!`\n\n*Type `!help` for more information.*";
-if(view==="developer"){title="NOTKING • DEVELOPER";description="👑 **NOTKING Developer Information**\n\n**Bot Owner:** <@"+BOT_OWNER_ID+">\n**Project:** [View the GitHub repository]("+repo+")\n\nThanks for using NOTKING!";}
-else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING links**\n\n• [GitHub Repository]("+repo+")\n• [Invite NOTKING to a server]("+invite+")\n\nUse the buttons below to return to the home panel or view developer information.";}
+if(view==="developer"){title="NOTKING • DEVELOPER";description="👑 **NOTKING Developer**\n\n**Bot Owner:** <@"+BOT_OWNER_ID+">\n\nThanks for using NOTKING!";}
+else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING link**\n\n• [Invite NOTKING to a server]("+invite+")\n\nUse the buttons below to return to the home panel or view developer information.";}
 const embed=premiumEmbed(guildId,title,description).setFooter({text:"NOTKING • Mention panel"});
 const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("mention:home").setLabel("Home").setEmoji("🏠").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("mention:developer").setLabel("Developer").setEmoji("👑").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("mention:links").setLabel("Links").setEmoji("🔗").setStyle(ButtonStyle.Secondary));
 return {embeds:[embed],components:[row]};
