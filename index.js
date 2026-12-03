@@ -70,8 +70,7 @@ const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=proce
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
 
-const {joinVoiceChannel,createAudioPlayer,createAudioResource,AudioPlayerStatus,VoiceConnectionStatus,NoSubscriberBehavior,entersState}=require("@discordjs/voice");
-const play=require("play-dl");
+const {Shoukaku,Connectors}=require("shoukaku");
 const gamePrompts={
  truth:["What is the most embarrassing song in your playlist?","What is one thing you have never told this server?","Who was your first crush?","What is the funniest lie you have ever told?","What is one habit you wish you could stop?","What is the weirdest dream you remember?","What is something you pretend to understand but don't?","What is your biggest harmless fear?","What is the last thing you searched online?","What is one thing you would change about your past week?"],
  dare:["Send the group chat your best terrible joke.","Talk like a robot for your next three messages.","Change your status to 'I lost a fight with a potato' for 10 minutes.","Type one message using only emojis.","Let the next person choose a harmless nickname for you for 5 minutes.","Send a voice note singing one line of any song.","Describe your day using only movie titles.","Write a compliment to the person above you.","Speak in rhyme for your next three messages.","Share your most-used emoji and explain why."]
@@ -99,11 +98,31 @@ const akinatorSessions=new Map();
 function gameUser(guildId,userId){const key=guildId+":"+userId;state.games[key] ||= {coins:0,creatures:{},lastHunt:0,lastDaily:0,lastBattle:0};return state.games[key];}
 function akinatorQuestion(session){const remaining=akinatorQuestions.filter(q=>!session.asked.includes(q[0]));if(!remaining.length)return null;const pool=session.candidates.filter(c=>!session.eliminated.includes(c.name));let best=remaining[0],bestScore=Infinity;for(const q of remaining){const yes=pool.filter(c=>c.traits[q[0]]).length,score=Math.abs(pool.length/2-yes);if(score<bestScore){best=q;bestScore=score;}}return best;}
 function akinatorPayload(session){if(session.phase==="guess"){const pool=session.candidates.filter(c=>!session.eliminated.includes(c.name)).sort((a,b)=>(session.scores[b.name]||0)-(session.scores[a.name]||0));const guess=pool[0];session.currentGuess=guess?.name||null;const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(guess?"I'm thinking of **"+guess.name+"**. Did I get it right?":"I couldn't narrow it down this time!");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:correct").setLabel("Yes, correct!").setStyle(ButtonStyle.Success).setDisabled(!guess),new ButtonBuilder().setCustomId("akinator:wrong").setLabel("No, guess again").setStyle(ButtonStyle.Danger).setDisabled(!guess));return {embeds:[embed],components:[row]};}const q=akinatorQuestion(session);if(!q){session.phase="guess";return akinatorPayload(session);}session.currentQuestion=q[0];const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription("Think of an animal. I'll try to guess it!\n\n**Question "+(session.asked.length+1)+"/7:** "+q[1]);const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:yes").setLabel("Yes").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("akinator:probably").setLabel("Probably").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("akinator:no").setLabel("No").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("akinator:unknown").setLabel("Not sure").setStyle(ButtonStyle.Secondary));return {embeds:[embed],components:[row]};}
+
 const musicSessions=new Map();
+const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
+const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
+const LAVALINK_PASSWORD=process.env.LAVALINK_PASSWORD||"free";
+const LAVALINK_SECURE=String(process.env.LAVALINK_SECURE??"true").toLowerCase()==="true";
+const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),[{name:"TriniumHost-V4",url:LAVALINK_HOST+":"+LAVALINK_PORT,auth:LAVALINK_PASSWORD,secure:LAVALINK_SECURE}],{resume:true,resumeTimeout:60,reconnectTries:5,reconnectInterval:10,restTimeout:30,voiceConnectionTimeout:20});
+let lavalinkReady=false;
+shoukaku.on("ready",(name)=>{lavalinkReady=true;console.log("Lavalink node "+name+" connected.");});
+shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",error));
+shoukaku.on("close",(name,code,reason)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason"));});
+shoukaku.on("disconnect",(name,players)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" disconnected; affected players: "+players);});
 function musicDuration(seconds){if(!Number.isFinite(seconds)||seconds<=0)return "Live/unknown";const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=Math.floor(seconds%60);return h?[h,m,s].map((v,i)=>i?String(v).padStart(2,"0"):String(v)).join(":"):[m,s].map(v=>String(v).padStart(2,"0")).join(":");}
 function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({text:"NOTKING Music"}).setTimestamp();}
+async function resolveMusicTrack(query,requesterId){
+ if(!lavalinkReady)throw new Error("The Lavalink node is not connected yet.");
+ const node=shoukaku.getIdealNode();if(!node)throw new Error("No available Lavalink node.");
+ const identifier=/^https?:\/\//i.test(query)?query:"ytsearch:"+query;
+ const result=await node.rest.resolve(identifier);
+ if(!result?.tracks?.length)return null;
+ const found=result.tracks[0],info=found.info||{};
+ return {encoded:found.encoded,title:info.title||"Unknown title",url:info.uri||query,duration:info.isStream?0:Math.floor((info.length||0)/1000),requesterId,thumbnail:info.artworkUrl||null};
+}
 function musicPanelPayload(session){
- const track=session.current,paused=session.player.state.status==="paused";
+ const track=session.current,paused=Boolean(session.player?.paused);
  const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎵 NOTKING • MUSIC PLAYER").setDescription(track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play.")
  .setFooter({text:"NOTKING Music • Use the buttons to control playback"});
  if(track?.thumbnail)embed.setThumbnail(track.thumbnail);
@@ -122,47 +141,74 @@ async function refreshMusicPanel(session){
  if(!session.panelMessage)session.panelMessage=await session.textChannel.send(payload).catch(()=>null);
 }
 async function startMusicTrack(session,seekSeconds=0){
- const track=session.current;if(!track)return;
- const audio=await play.stream(track.url,seekSeconds>0?{seek:seekSeconds}:undefined);
- const resource=createAudioResource(audio.stream,{inputType:audio.type,metadata:track});
- session.player.play(resource);session.seekOffset=seekSeconds;session.startedAt=Date.now();session.loading=false;
+ const track=session.current;if(!track?.encoded)throw new Error("This queued track has no Lavalink track data.");
+ session.loading=true;
+ await session.player.playTrack({track:{encoded:track.encoded},position:Math.max(0,Math.floor(seekSeconds*1000))});
+ session.seekOffset=seekSeconds;session.startedAt=Date.now();session.loading=false;
  await refreshMusicPanel(session);
 }
 async function musicPlayNext(guildId){
- const session=musicSessions.get(guildId);if(!session||session.loading)return;
- if(session.current&&session.loopMode==="track"){session.loading=true;try{return await startMusicTrack(session,0);}catch(e){console.error("Music replay failed:",e);session.loading=false;}}
- if(session.current&&session.loopMode==="queue")session.queue.push(session.current);
+ const session=musicSessions.get(guildId);if(!session||session.loading||session.stopping)return;
  const track=session.queue.shift();
- if(!track){session.current=null;if(!session.persistent){session.connection.destroy();musicSessions.delete(guildId);}else await refreshMusicPanel(session);return;}
+ if(!track){
+  session.current=null;
+  if(!session.persistent){musicSessions.delete(guildId);await shoukaku.leaveVoiceChannel(guildId).catch(()=>{});}
+  else await refreshMusicPanel(session);
+  return;
+ }
  session.current=track;session.loading=true;
  try{await startMusicTrack(session,0);}
- catch(error){console.error("Music stream failed:",error);session.current=null;session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Unable to stream **"+track.title+"**. Skipping to the next song."}).catch(()=>{});return musicPlayNext(guildId);}
+ catch(error){console.error("Lavalink track start failed:",error);session.current=null;session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Unable to play **"+track.title+"** on the Lavalink node. Skipping to the next song."}).catch(()=>{});return musicPlayNext(guildId);}
+}
+async function musicHandleTrackEnd(guildId,event){
+ const session=musicSessions.get(guildId);if(!session||session.loading||session.stopping||!session.current)return;
+ if(event?.reason==="replaced")return;
+ if(session.loopMode==="track"&&!session.skipCurrent){try{return await startMusicTrack(session,0);}catch(e){console.error("Lavalink track repeat failed:",e);}}
+ if(session.history)session.history.push(session.current);
+ session.history=(session.history||[]).slice(-20);
+ if(session.loopMode==="queue"&&!session.skipCurrent)session.queue.push(session.current);
+ session.skipCurrent=false;session.current=null;session.loading=false;
+ await musicPlayNext(guildId);
+}
+async function musicHandleTrackError(session,error){
+ if(!session||session.loading||session.stopping||!session.current)return;
+ console.error("Lavalink playback error:",error);
+ const failed=session.current;session.current=null;session.loading=false;session.skipCurrent=false;
+ if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Could not play **"+failed.title+"**. Moving to the next track."}).catch(()=>{});
+ await musicPlayNext(session.guildId);
 }
 function musicSessionFor(guildId){return musicSessions.get(guildId)||null;}
 async function createMusicSession(guild,channel,persistent=false){
+ if(!lavalinkReady||!shoukaku.getIdealNode())throw new Error("Lavalink is not connected yet. Please try again in a few seconds.");
  const old=musicSessions.get(guild.id);
- if(old&&old.voiceChannelId===channel.id&&old.connection.state.status!==VoiceConnectionStatus.Destroyed){old.persistent=old.persistent||persistent;return old;}
- if(old){old.player.stop(true);old.connection.destroy();musicSessions.delete(guild.id);}
+ if(old&&old.voiceChannelId===channel.id&&shoukaku.players.has(guild.id)){old.persistent=old.persistent||persistent;return old;}
+ if(old){old.stopping=true;old.queue=[];old.current=null;musicSessions.delete(guild.id);await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});}
+ else if(shoukaku.players.has(guild.id))await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
  const me=guild.members.me||await guild.members.fetchMe();const perms=channel.permissionsFor(me);
  if(!perms?.has(PermissionFlagsBits.Connect)||!perms?.has(PermissionFlagsBits.Speak))throw new Error("NOTKING needs Connect and Speak permissions.");
- const connection=joinVoiceChannel({channelId:channel.id,guildId:guild.id,adapterCreator:guild.voiceAdapterCreator,selfDeaf:true});
- await entersState(connection,VoiceConnectionStatus.Ready,20000);
- const player=createAudioPlayer({behaviors:{noSubscriber:NoSubscriberBehavior.Pause}});connection.subscribe(player);
- const session={connection,player,queue:[],current:null,loading:false,voiceChannelId:channel.id,textChannel:null,persistent};musicSessions.set(guild.id,session);
- player.on(AudioPlayerStatus.Idle,()=>{if(!session.loading&&session.current){if(session.loopMode==="track"&&!session.skipCurrent){musicPlayNext(guild.id).catch(e=>console.error("Music loop error:",e));return;}if(session.history)session.history.push(session.current);session.history=(session.history||[]).slice(-20);if(session.loopMode==="queue"&&!session.skipCurrent)session.queue.push(session.current);if(session.skipCurrent)session.skipCurrent=false;session.current=null;musicPlayNext(guild.id).catch(e=>console.error("Music queue error:",e));}});
- player.on("error",error=>{console.error("Music player error:",error);session.current=null;session.loading=false;musicPlayNext(guild.id).catch(e=>console.error("Music recovery error:",e));});
- connection.on(VoiceConnectionStatus.Disconnected,()=>{if(!session.persistent&&musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);session.player.stop(true);}});
+ const player=await shoukaku.joinVoiceChannel({guildId:guild.id,channelId:channel.id,shardId:guild.shardId??0,deaf:true,mute:false});
+ const session={guildId:guild.id,player,queue:[],current:null,loading:false,voiceChannelId:channel.id,textChannel:null,persistent,loopMode:"off",history:[],skipCurrent:false,seekOffset:0,startedAt:0};
+ musicSessions.set(guild.id,session);
+ player.on("end",event=>musicHandleTrackEnd(guild.id,event).catch(e=>console.error("Lavalink queue advance failed:",e)));
+ player.on("exception",event=>musicHandleTrackError(session,event).catch(e=>console.error("Lavalink exception handler failed:",e)));
+ player.on("stuck",event=>musicHandleTrackError(session,event).catch(e=>console.error("Lavalink stuck-track handler failed:",e)));
+ player.on("closed",event=>{console.warn("Lavalink voice connection closed in "+guild.name+":",event);if(musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);if(session.persistent)console.warn("24/7 connection will be restored by the maintenance check.");}});
  return session;
 }
 async function maintain247Connections(){
  for(const guild of client.guilds.cache.values()){
   const channelId=getCfg(guild.id).music247Channel;if(!channelId)continue;
-  try{const channel=await guild.channels.fetch(channelId).catch(()=>null);
+  try{
+   const channel=await guild.channels.fetch(channelId).catch(()=>null);
    if(!channel?.isVoiceBased?.()){console.warn("Saved 24/7 music channel is missing in "+guild.name);continue;}
    const session=musicSessions.get(guild.id);
-   if(!session||session.voiceChannelId!==channel.id||(session.connection.state.status===VoiceConnectionStatus.Destroyed||session.connection.state.status===VoiceConnectionStatus.Disconnected)){await createMusicSession(guild,channel,true);console.log("24/7 music connection restored in "+guild.name);}
-   else session.persistent=true;
-  }catch(error){console.error("24/7 music reconnect failed in "+guild.name+":",error.message);}
+   if(session&&session.voiceChannelId===channel.id&&shoukaku.players.has(guild.id)){session.persistent=true;continue;}
+   if(shoukaku.players.has(guild.id))await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
+   if(session)musicSessions.delete(guild.id);
+   const restored=await createMusicSession(guild,channel,true);
+   console.log("24/7 Lavalink connection restored in "+guild.name);
+   if(restored)restored.persistent=true;
+  }catch(error){console.error("24/7 Lavalink reconnect failed in "+guild.name+":",error.message);}
  }
 }
 
@@ -346,19 +392,20 @@ if(i.isButton()&&i.customId.startsWith("music:")){
  const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
  if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's voice channel to use the music controls.",flags:MessageFlags.Ephemeral});
  const action=i.customId.slice(6);
- if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
+ if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
  await i.deferUpdate();
- if(action==="pause"){if(session.player.state.status==="paused")session.player.unpause();else if(session.player.state.status==="playing")session.player.pause();}
- else if(action==="skip"){if(session.current){session.skipCurrent=true;session.player.stop(true);}}
- else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(!session.persistent){session.connection.destroy();musicSessions.delete(i.guild.id);}}
+ if(action==="pause"){if(session.current)await session.player.setPaused(!session.player.paused);}
+ else if(action==="skip"){if(session.current){session.skipCurrent=true;await session.player.stopTrack();}}
+ else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;await session.player.stopTrack().catch(()=>{});if(!session.persistent){musicSessions.delete(i.guild.id);await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});}}
  else if(action==="loop"){session.loopMode=session.loopMode==="off"?"track":session.loopMode==="track"?"queue":"off";}
- else if(action==="replay"){if(session.current){session.loading=true;try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Replay failed:",e);}}}
- else if(action==="previous"){if(session.history?.length){if(session.current)session.queue.unshift(session.current);session.current=session.history.pop();session.loading=true;try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Previous track failed:",e);}}else return i.followUp({content:"There is no previous track in this session yet.",flags:MessageFlags.Ephemeral});}
+ else if(action==="replay"){if(session.current){try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Replay failed:",e);}}}
+ else if(action==="previous"){if(session.history?.length){if(session.current)session.queue.unshift(session.current);session.current=session.history.pop();try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Previous track failed:",e);}}else return i.followUp({content:"There is no previous track in this session yet.",flags:MessageFlags.Ephemeral});}
  else if(action==="back"||action==="forward"){
   if(!session.current)return refreshMusicPanel(session);
-  const elapsed=(session.seekOffset||0)+(session.startedAt?Math.max(0,(Date.now()-session.startedAt)/1000):0);
-  const target=action==="back"?Math.max(0,elapsed-10):Math.min(Math.max(0,session.current.duration-1),elapsed+10);
-  session.loading=true;try{await startMusicTrack(session,target);}catch(e){session.loading=false;console.error("Music seek failed:",e);return i.followUp({content:"This track could not seek on YouTube. Try Replay instead.",flags:MessageFlags.Ephemeral});}
+  const elapsed=Math.max(0,Number(session.player.position||0)/1000);
+  const target=action==="back"?Math.max(0,elapsed-10):(session.current.duration?Math.min(session.current.duration-1,elapsed+10):elapsed+10);
+  try{await session.player.seekTo(Math.floor(target*1000));session.seekOffset=target;session.startedAt=Date.now();}
+  catch(e){console.error("Lavalink seek failed:",e);return i.followUp({content:"This track could not seek on the Lavalink node.",flags:MessageFlags.Ephemeral});}
  }
  await refreshMusicPanel(session);return;
 }
@@ -440,7 +487,7 @@ if(n==="247"){
  if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators or configured staff can set the 24/7 music channel.",flags:MessageFlags.Ephemeral});
  const action=i.options.getString("action",true),selected=i.options.getChannel("channel"),saved=getCfg(i.guild.id).music247Channel;
  if(action==="status")return i.reply({content:saved?"24/7 mode is enabled in <#"+saved+">.":"24/7 mode is disabled. Use /247 with action Enable and select a voice channel.",flags:MessageFlags.Ephemeral});
- if(action==="disable"){setCfg(i.guild.id,"music247Channel",null);const active=musicSessions.get(i.guild.id);if(active){active.queue=[];active.current=null;active.loading=false;active.player.stop(true);active.connection.destroy();musicSessions.delete(i.guild.id);}return i.reply({content:"24/7 mode disabled. NOTKING has left the voice channel.",flags:MessageFlags.Ephemeral});}
+ if(action==="disable"){setCfg(i.guild.id,"music247Channel",null);const active=musicSessions.get(i.guild.id);if(active){active.queue=[];active.current=null;active.loading=false;active.stopping=true;musicSessions.delete(i.guild.id);await active.player.stopTrack().catch(()=>{});await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});}return i.reply({content:"24/7 mode disabled. NOTKING has left the voice channel.",flags:MessageFlags.Ephemeral});}
  if(!selected||!selected.isVoiceBased?.())return i.reply({content:"Select a voice channel with the channel option to enable 24/7 mode.",flags:MessageFlags.Ephemeral});
  await i.deferReply({flags:MessageFlags.Ephemeral});
  try{const session=await createMusicSession(i.guild,selected,true);session.textChannel=i.channel;setCfg(i.guild.id,"music247Channel",selected.id);return i.editReply("24/7 mode enabled. NOTKING will stay in <#"+selected.id+">, remain there when the queue is empty, and try to rejoin if disconnected.");}
@@ -455,20 +502,22 @@ if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
   if(session&&session.voiceChannelId!==targetChannel.id)return i.reply({content:"NOTKING is already connected to a different voice channel in this server.",flags:MessageFlags.Ephemeral});
   await i.deferReply({flags:MessageFlags.Ephemeral});
   try{
-   const query=i.options.getString("song",true).trim();let track;
-   if(query.startsWith("http")){const hostname=new URL(query).hostname.toLowerCase();if(!hostname.includes("youtube.com")&&!hostname.includes("youtu.be"))return i.editReply("Please use a YouTube video URL or search by song name.");const info=await play.video_info(query);const v=info.video_details;track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id,thumbnail:v.thumbnails?.[0]?.url||v.thumbnail?.url||null};}
-   else{const results=await play.search(query,{limit:1});const v=results?.[0];if(!v)return i.editReply("No matching YouTube song was found. Try another title or URL.");track={title:v.title,url:v.url,duration:v.durationInSec||0,requesterId:i.user.id,thumbnail:v.thumbnails?.[0]?.url||v.thumbnail?.url||null};}
+   const query=i.options.getString("song",true).trim();
+   const track=await resolveMusicTrack(query,i.user.id);
+   if(!track)return i.editReply("No matching track was found by the Lavalink node. Try another song title or supported URL.");
    let active=musicSessions.get(i.guild.id);if(!active)active=await createMusicSession(i.guild,targetChannel,Boolean(configuredChannelId));
-   active.textChannel=i.channel;active.queue.push(track);if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Music start error:",e));
-   await refreshMusicPanel(active);return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now.")+" Music controls are in the player panel below.");
-  }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check Connect/Speak permissions and try another YouTube song or link.");}
+   active.textChannel=i.channel;active.queue.push(track);
+   if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Lavalink music start error:",e));
+   await refreshMusicPanel(active);
+   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now.")+" Music controls are in the player panel below.");
+  }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check NOTKING's Connect/Speak permissions and confirm the Lavalink node is online. Try another song or supported URL.");}
  }
  if(!session)return i.reply({content:"There is no music playing or active 24/7 connection. Use /play or /247 to connect.",flags:MessageFlags.Ephemeral});
  if(n!=="queue"&&n!=="nowplaying"&&i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join the same voice channel as NOTKING to control music.",flags:MessageFlags.Ephemeral});
- if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.skipCurrent=true;session.player.stop(true);await refreshMusicPanel(session);return i.reply({content:"Skipped the current song.",flags:MessageFlags.Ephemeral});}
- if(n==="stop"){session.queue=[];session.current=null;session.loading=false;session.player.stop(true);if(session.persistent)return i.reply({content:"Music stopped. NOTKING will remain connected because 24/7 mode is enabled.",flags:MessageFlags.Ephemeral});session.connection.destroy();musicSessions.delete(i.guild.id);return i.reply({content:"Music stopped and I left the voice channel.",flags:MessageFlags.Ephemeral});}
- if(n==="pause"){if(!session.player.pause())return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});await refreshMusicPanel(session);return i.reply({content:"Music paused.",flags:MessageFlags.Ephemeral});}
- if(n==="resume"){if(!session.player.unpause())return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});await refreshMusicPanel(session);return i.reply({content:"Music resumed.",flags:MessageFlags.Ephemeral});}
+ if(n==="skip"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});session.skipCurrent=true;await session.player.stopTrack();return i.reply({content:"Skipped the current song.",flags:MessageFlags.Ephemeral});}
+ if(n==="stop"){session.queue=[];session.current=null;session.loading=false;await session.player.stopTrack().catch(()=>{});if(session.persistent)return i.reply({content:"Music stopped. NOTKING will remain connected because 24/7 mode is enabled.",flags:MessageFlags.Ephemeral});musicSessions.delete(i.guild.id);await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});return i.reply({content:"Music stopped and I left the voice channel.",flags:MessageFlags.Ephemeral});}
+ if(n==="pause"){if(!session.current)return i.reply({content:"The music is not playing right now.",flags:MessageFlags.Ephemeral});await session.player.setPaused(true);await refreshMusicPanel(session);return i.reply({content:"Music paused.",flags:MessageFlags.Ephemeral});}
+ if(n==="resume"){if(!session.player.paused)return i.reply({content:"The music is not paused.",flags:MessageFlags.Ephemeral});await session.player.setPaused(false);await refreshMusicPanel(session);return i.reply({content:"Music resumed.",flags:MessageFlags.Ephemeral});}
  if(n==="nowplaying"){if(!session.current)return i.reply({content:"Nothing is currently playing.",flags:MessageFlags.Ephemeral});return i.reply({embeds:[musicEmbed("Now Playing","**["+session.current.title+"]("+session.current.url+")**\nRequested by <@"+session.current.requesterId+">\nDuration: **"+musicDuration(session.current.duration)+"**")],flags:MessageFlags.Ephemeral});}
  if(n==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.slice(0,10).forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));if(session.queue.length>10)lines.push("…and "+(session.queue.length-10)+" more.");return i.reply({embeds:[musicEmbed("Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
 }
