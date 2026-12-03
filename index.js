@@ -327,8 +327,7 @@ const more=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder
 const inviteUrl="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
 const buttons=new ActionRowBuilder().addComponents(
 new ButtonBuilder().setCustomId("help:home").setLabel("Home").setEmoji("🏠").setStyle(ButtonStyle.Secondary),
-new ButtonBuilder().setLabel("Invite me").setEmoji("🚀").setStyle(ButtonStyle.Link).setURL(inviteUrl),
-new ButtonBuilder().setLabel("Source code").setEmoji("🔗").setStyle(ButtonStyle.Link).setURL("https://github.com/arjun1313425-spec/ultimate-discord-bot")
+new ButtonBuilder().setLabel("Invite me").setEmoji("🚀").setStyle(ButtonStyle.Link).setURL(inviteUrl)
 );
 return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu),new ActionRowBuilder().addComponents(more),buttons]};
 }
