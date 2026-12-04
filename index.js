@@ -361,8 +361,8 @@ new SlashCommandBuilder().setName("battle").setDescription("Battle a wild creatu
 new SlashCommandBuilder().setName("akinator").setDescription("Play an Akinator-style animal guessing game."),
 
 
-new SlashCommandBuilder().setName("rank").setDescription("View your XP, level and progress.").addUserOption(o=>o.setName("member").setDescription("Member (defaults to you)").setRequired(false)),
-new SlashCommandBuilder().setName("leaderboard").setDescription("View the server XP leaderboard.").addIntegerOption(o=>o.setName("count").setDescription("Number of members (default 10)").setRequired(false).setMinValue(1).setMaxValue(20)),
+
+
 new SlashCommandBuilder().setName("guard").setDescription("Enable or disable server security protections.").addStringOption(o=>o.setName("feature").setDescription("Protection").setRequired(true).addChoices({name:"Anti-raid",value:"raid"},{name:"Anti-nuke",value:"nuke"},{name:"Smart anti-spam",value:"spam"},{name:"Nickname protection",value:"nickname"})).addBooleanOption(o=>o.setName("enabled").setDescription("Enabled").setRequired(true)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("mcstatus").setDescription("Check a Minecraft Java server.").addStringOption(o=>o.setName("host").setDescription("Server address").setRequired(true).setMaxLength(200)).addIntegerOption(o=>o.setName("port").setDescription("Port (default 25565)").setRequired(false).setMinValue(1).setMaxValue(65535)),
  new SlashCommandBuilder().setName("steal").setDescription("Copy selected emojis or stickers from a server where NOTKING is installed."),
