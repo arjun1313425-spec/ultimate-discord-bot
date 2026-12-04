@@ -393,23 +393,20 @@ music:{label:"Music & Voice",emoji:"🎵",description:"Play music and control th
 utilities:{label:"Minecraft & Utilities",emoji:"🧰",description:"Check external game server status and useful information.",commands:["/mcstatus"]},
 owner:{label:"Bot Owner Controls",emoji:"👑",description:"Global bot identity controls reserved for the bot owner.",commands:["/botname","/botavatar"]}
 };
-function helpPanel(guildId,category="general",requesterId=null){
-const item=HELP_CATEGORIES[category]||HELP_CATEGORIES.general;
+function helpPanel(guildId,category=null,requesterId=null){
+const selected=category&&HELP_CATEGORIES[category]?category:null;
+const item=selected?HELP_CATEGORIES[selected]:null;
 const descriptions=Object.fromEntries(commands.map(c=>["/"+c.name,c.description||"Run this NOTKING command."]));
-const commandLines=item.commands.map(x=>"**"+x+"**  "+(descriptions[x]||"Run this NOTKING command."));
-const overview=Object.entries(HELP_CATEGORIES).map(([key,v])=>v.emoji+" **"+v.label+"** · "+v.commands.length+" commands").join("\n");
-const hello=requesterId?"Hey <@"+requesterId+">! I'm **"+BRAND+"** — your all-in-one server companion.":"Hey! I'm **"+BRAND+"** — your all-in-one server companion.";
-const embed=premiumEmbed(guildId,"👑 "+BRAND+" HELP",hello+"\n\n> 💜 **Default Prefix:** `!`\n> ✨ **Total Commands:** `"+commands.length+"`\n\nUse the dropdown menus below to explore command categories, or run `/help command:<name>` for a single command.")
-.addFields({name:item.emoji+" "+item.label.toUpperCase()+" COMMANDS",value:(item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.")).slice(0,1024)})
-.setFooter({text:"Requested by "+(requesterId||"a member")+" • "+BRAND+" Help Center"}).setTimestamp();
-const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂  Select a command category...").addOptions(Object.entries(HELP_CATEGORIES).map(([value,v])=>({label:v.label,value,description:v.description,emoji:v.emoji,default:value===category})));
-const more=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("✨  More command categories...").addOptions(Object.entries(HELP_CATEGORIES).filter(([key])=>key!==category).map(([value,v])=>({label:v.label,value,description:v.description,emoji:v.emoji})));
-const inviteUrl="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
-const buttons=new ActionRowBuilder().addComponents(
-new ButtonBuilder().setCustomId("help:home").setLabel("Home").setEmoji("🏠").setStyle(ButtonStyle.Secondary),
-new ButtonBuilder().setLabel("Invite me").setEmoji("🚀").setStyle(ButtonStyle.Link).setURL(inviteUrl)
-);
-return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu),new ActionRowBuilder().addComponents(more),buttons]};
+const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂 Select a command category").addOptions(Object.entries(HELP_CATEGORIES).map(([value,v])=>({label:v.label,value,description:v.description,emoji:v.emoji,default:value===selected})));
+const more=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("✨ More command categories").addOptions(Object.entries(HELP_CATEGORIES).filter(([key])=>key!==selected).map(([value,v])=>({label:v.label,value,description:v.description,emoji:v.emoji})));
+let embed;
+if(!item){
+embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menus below to view its commands.");
+}else{
+const commandLines=item.commands.map(x=>"`"+x+"`  "+(descriptions[x]||"Run this NOTKING command."));
+embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase()+" COMMANDS",item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,4000));
+}
+return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu),new ActionRowBuilder().addComponents(more)]};
 }
 
 function mentionPanel(guildId,userId,view="home"){
@@ -705,7 +702,7 @@ if(n==="roleinfo"){const role=i.options.getRole("role"),members=role.members.siz
 if(n==="channelinfo"){const ch=i.options.getChannel("channel")||i.channel;return i.reply({embeds:[premiumEmbed(i.guild.id,"CHANNEL INFORMATION","**Channel:** "+ch+"\\n**Channel ID:** "+ch.id+"\\n**Type:** "+ch.type+"\\n**Slowmode:** "+(ch.rateLimitPerUser||0)+" seconds\\n**Created:** <t:"+Math.floor(ch.createdTimestamp/1000)+":R>"+(ch.topic?"\\n**Topic:** "+ch.topic.slice(0,700):""))]});}
 if(n==="nick"){if(!staff(i.member,i.guild?.id,i.guild?.ownerId)&&!i.memberPermissions?.has(PermissionFlagsBits.ManageNicknames))return i.reply({content:"You need Manage Nicknames or a configured staff role.",flags:MessageFlags.Ephemeral});const u=i.options.getUser("member"),name=i.options.getString("name"),member=await i.guild.members.fetch(u.id);if(!member.manageable)return i.reply({content:"I cannot change that member's nickname because their role is above or equal to mine.",flags:MessageFlags.Ephemeral});try{await member.setNickname(name.toLowerCase()==="none"?null:name,"Nickname changed by "+i.user.tag);return i.reply({content:name.toLowerCase()==="none"?"Cleared "+u+"'s server nickname.":"Changed "+u+"'s server nickname to **"+name+"**."});}catch(e){console.error("Nickname update failed:",e);return i.reply({content:"I couldn't change that nickname. Check my Manage Nicknames permission.",flags:MessageFlags.Ephemeral});}}
 if(n==="ping")return i.reply({content:"Pong! WebSocket: "+client.ws.ping+"ms",flags:replyFlags(i.guild.id)});
-if(n==="help"){const q=(i.options.getString("command")||"").replace(/^\//,"").toLowerCase();if(q){const found=commands.find(c=>c.name===q);return i.reply(found?{embeds:[premiumEmbed(i.guild.id,"📘 /"+found.name,found.description||"Command details unavailable.")],flags:replyFlags(i.guild.id)}:{content:"I could not find that command. Use `/help` to browse categories.",flags:replyFlags(i.guild.id)});}return i.reply({...helpPanel(i.guild.id,"general",i.user.id),flags:replyFlags(i.guild.id)});}
+if(n==="help"){const q=(i.options.getString("command")||"").replace(/^\//,"").toLowerCase();if(q){const found=commands.find(c=>c.name===q);return i.reply(found?{embeds:[premiumEmbed(i.guild.id,"📘 /"+found.name,found.description||"Command details unavailable.")],flags:replyFlags(i.guild.id)}:{content:"I could not find that command. Use `/help` to browse categories.",flags:replyFlags(i.guild.id)});}return i.reply({...helpPanel(i.guild.id,null,i.user.id),flags:replyFlags(i.guild.id)});}
 if(n==="setup")return i.reply(setupPanel(i.guild.id,0,i.channelId));
 if(n==="ticketpanel"){await i.channel.send(panel(i.guild.id));return i.reply({content:"Ticket panel posted.",flags:replyFlags(i.guild?.id)});}
 if(n==="applicationpanel"){await i.channel.send(appPanel(i.guild.id));return i.reply({content:"Application panel posted.",flags:replyFlags(i.guild?.id)});}
