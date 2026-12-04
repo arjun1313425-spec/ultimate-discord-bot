@@ -200,8 +200,8 @@ async function resolveMusicTrack(query,requesterId){
  }
  return null;
 }
-function musicPanelPayload(session){
- const track=session.current,paused=Boolean(session.player?.paused);
+function musicPanelPayload(session,trackOverride=null){
+ const track=trackOverride||session.current,paused=Boolean(session.player?.paused);
  const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎵 NOTKING • MUSIC PLAYER").setDescription(track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play.")
  .setFooter({text:"NOTKING Music • Use the buttons to control playback"});
  if(track?.thumbnail)embed.setThumbnail(track.thumbnail);
