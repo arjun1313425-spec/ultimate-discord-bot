@@ -215,9 +215,19 @@ function musicPanelPayload(session){
 }
 async function refreshMusicPanel(session){
  if(!session?.textChannel?.isTextBased())return;
- const payload=musicPanelPayload(session);
- if(session.panelMessage)await session.panelMessage.edit(payload).catch(()=>{session.panelMessage=null;});
- if(!session.panelMessage)session.panelMessage=await session.textChannel.send(payload).catch(()=>null);
+ // Serialize panel updates so simultaneous /play and playback-start calls cannot
+ // both observe a missing panelMessage and send duplicate player panels.
+ const update=(session.panelRefreshPromise||Promise.resolve()).catch(()=>{}).then(async()=>{
+  const payload=musicPanelPayload(session);
+  if(session.panelMessage){
+   try{await session.panelMessage.edit(payload);return;}
+   catch(error){console.warn("[music] Existing player panel could not be edited; replacing it:",error.message);session.panelMessage=null;}
+  }
+  session.panelMessage=await session.textChannel.send(payload).catch(error=>{console.error("[music] Player panel send failed:",error.message);return null;});
+ });
+ session.panelRefreshPromise=update;
+ try{await update;}
+ finally{if(session.panelRefreshPromise===update)session.panelRefreshPromise=null;}
 }
 async function startMusicTrack(session,seekSeconds=0){
  const track=session.current;if(!track?.encoded)throw new Error("This queued track has no Lavalink track data.");
