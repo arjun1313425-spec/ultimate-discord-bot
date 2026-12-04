@@ -213,21 +213,24 @@ function musicPanelPayload(session){
  ];
  return {embeds:[embed],components:rows};
 }
+async function createMusicPanel(session,track){
+ if(!session?.textChannel?.isTextBased())return null;
+ const message=await session.textChannel.send(musicPanelPayload(session,track)).catch(error=>{console.error("[music] Player panel send failed:",error.message);return null;});
+ if(message){
+  session.panelMessages ||= [];
+  session.panelMessages.push({message,track});
+  if(session.panelMessages.length>30)session.panelMessages.shift();
+  session.panelMessage=message;
+ }
+ return message;
+}
 async function refreshMusicPanel(session){
  if(!session?.textChannel?.isTextBased())return;
- // Serialize panel updates so simultaneous /play and playback-start calls cannot
- // both observe a missing panelMessage and send duplicate player panels.
- const update=(session.panelRefreshPromise||Promise.resolve()).catch(()=>{}).then(async()=>{
-  const payload=musicPanelPayload(session);
-  if(session.panelMessage){
-   try{await session.panelMessage.edit(payload);return;}
-   catch(error){console.warn("[music] Existing player panel could not be edited; replacing it:",error.message);session.panelMessage=null;}
-  }
-  session.panelMessage=await session.textChannel.send(payload).catch(error=>{console.error("[music] Player panel send failed:",error.message);return null;});
- });
- session.panelRefreshPromise=update;
- try{await update;}
- finally{if(session.panelRefreshPromise===update)session.panelRefreshPromise=null;}
+ await Promise.all((session.panelMessages||[]).map(async entry=>{
+  if(!entry?.message?.edit)return;
+  try{await entry.message.edit(musicPanelPayload(session,entry.track));}
+  catch(error){console.warn("[music] A player panel could not be refreshed:",error.message);}
+ }));
 }
 async function startMusicTrack(session,seekSeconds=0){
  const track=session.current;if(!track?.encoded)throw new Error("This queued track has no Lavalink track data.");
@@ -635,9 +638,10 @@ if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
    if(!track)return i.editReply("No matching track was found by the Lavalink node. Try another song title or supported URL.");
    let active=musicSessions.get(i.guild.id);if(!active)active=await createMusicSession(i.guild,targetChannel,Boolean(configuredChannelId));
    active.textChannel=i.channel;active.queue.push(track);
+   const queuedPosition=active.queue.length;
+   await createMusicPanel(active,track);
    if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Lavalink music start error:",e));
-   await refreshMusicPanel(active);
-   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current?"Queue position: **"+active.queue.length+"**.":"Starting playback now.")+" Music controls are in the player panel below.");
+   return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current||active.loading?"Queue position: **"+queuedPosition+"**.":"Starting playback now.")+" A new player panel has been created for this request.");
   }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check NOTKING's Connect/Speak permissions and confirm the Lavalink node is online. Try another song or supported URL.");}
  }
  if(!session)return i.reply({content:"There is no music playing or active 24/7 connection. Use /play or /247 to connect.",flags:MessageFlags.Ephemeral});
