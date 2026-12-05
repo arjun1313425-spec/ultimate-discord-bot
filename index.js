@@ -428,7 +428,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"applications",label:"Staff Applications",emoji:"📝",description:"Publish and manage the staff application entry point.",names:["applicationpanel"]},
  {key:"welcome",label:"Welcome & Automation",emoji:"⚙️",description:"Configure welcome messages, automatic responses, reactions, levels and YouTube alerts.",names:["welcomeconfig","autoresponse","autoreact","sticky","autolevel","ytnotify","customcommand","afk"]},
  {key:"community",label:"Community & Engagement",emoji:"💬",description:"Keep members involved with polls, giveaways, suggestions, invite tracking and announcements.",names:["poll","giveaway","suggest","invites","invitesleaderboard","announce","changelog","embed","dm"]},
- {key:"configuration",label:"Server Setup & Customization",emoji:"🎨",description:"Configure NOTKING, audit logs and server-specific appearance and behavior.",names:["setup","setauditlog","botprofile","brandemoji","replymode","steal"]},
+ {key:"configuration",label:"Server Setup & Customization",emoji:"🎨",description:"Configure NOTKING, audit logs and server-specific appearance and behavior.",names:["setup","setauditlog","commandchannel","botprofile","brandemoji","replymode","steal"]},
  {key:"games",label:"Games & Fun",emoji:"🎲",description:"Play mini-games, hunt rare creatures, build your collection and track your arena record.",names:["coinflip","dice","truth","dare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
  {key:"music",label:"Music & Voice",emoji:"🎵",description:"Play music, manage playlists and favorites, and keep a persistent voice connection.",names:["play","filters","volume","playlist","favorite","skip","stop","pause","resume","queue","nowplaying","247"]},
  {key:"utilities",label:"Minecraft & Utilities",emoji:"🧰",description:"Check Minecraft Java server status.",names:["mcstatus"]},
@@ -706,7 +706,7 @@ if(n==="commandchannel"){
   return i.reply({content:"🔓 Removed command restrictions from "+channel+". All commands are available there again.",flags:MessageFlags.Ephemeral});
  }
  const raw=i.options.getString("commands")||"";
- const names=[...new Set(raw.split(",").map(x=>x.trim().replace(/^\\//,"").toLowerCase()).filter(Boolean))];
+ const names=[...new Set(raw.split(",").map(x=>x.trim().replace(/^\//,"").toLowerCase()).filter(Boolean))];
  if(!names.length)return i.reply({content:"For `set`, provide comma-separated command names, e.g. `play,queue,skip`.",flags:MessageFlags.Ephemeral});
  const available=new Set(commands.map(c=>c.name));
  const invalid=names.filter(x=>!available.has(x));
