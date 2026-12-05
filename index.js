@@ -320,6 +320,7 @@ new SlashCommandBuilder().setName("refresh").setDescription("Refresh saved bot d
 new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bot profile in this server only.").addStringOption(o=>o.setName("name").setDescription("Server nickname (use none to reset)").setRequired(false).setMinLength(2).setMaxLength(32)).addStringOption(o=>o.setName("description").setDescription("Server bio/description (max 190 chars; use none to clear)").setRequired(false).setMaxLength(190)).addStringOption(o=>o.setName("avatar_url").setDescription("HTTPS image URL for this server avatar (use none to reset)").setRequired(false).setMaxLength(500)).addStringOption(o=>o.setName("banner_url").setDescription("HTTPS image URL for this server banner (use none to reset)").setRequired(false).setMaxLength(500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("replymode").setDescription("Choose whether command replies are public or private.").addStringOption(o=>o.setName("mode").setDescription("Reply visibility").setRequired(true).addChoices({name:"Private (only me)",value:"private"},{name:"Public (everyone)",value:"public"})).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
+new SlashCommandBuilder().setName("commandchannel").setDescription("Restrict which commands can be used in a channel.").addStringOption(o=>o.setName("action").setDescription("Set, clear or list channel rules").setRequired(true).addChoices({name:"Set allowed commands",value:"set"},{name:"Clear restrictions",value:"clear"},{name:"List restrictions",value:"list"})).addChannelOption(o=>o.setName("channel").setDescription("Channel to configure (defaults to this channel)").setRequired(false).addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("commands").setDescription("Comma-separated command names, e.g. play,queue,skip").setRequired(false).setMaxLength(1000)),
 new SlashCommandBuilder().setName("vclimit").setDescription("Set the user limit for a voice channel.").addIntegerOption(o=>o.setName("limit").setDescription("Maximum users (0 means unlimited)").setRequired(true).setMinValue(0).setMaxValue(99)).addChannelOption(o=>o.setName("channel").setDescription("Voice channel (defaults to your current voice channel)").setRequired(false).addChannelTypes(ChannelType.GuildVoice)),
 new SlashCommandBuilder().setName("snipe").setDescription("Show a recently deleted message in this channel.").addIntegerOption(o=>o.setName("index").setDescription("Which recent deletion to show (1 is newest, up to 5)").setRequired(false).setMinValue(1).setMaxValue(5)),
 new SlashCommandBuilder().setName("help").setDescription("Show bot commands or details for one command.").addStringOption(o=>o.setName("command").setDescription("Command name without the slash").setRequired(false).setMaxLength(32)),
@@ -681,6 +682,38 @@ if(i.isModalSubmit()&&i.customId.startsWith("ticket:submit:")){return createTick
 if(i.isModalSubmit()&&i.customId==="application:submit"){const dest=getCfg(i.guild.id).applicationChannel&&await i.guild.channels.fetch(getCfg(i.guild.id).applicationChannel).catch(()=>null);if(!dest?.isTextBased())return i.reply({content:"Applications are not configured. Ask an admin to set APPLICATION_CHANNEL_ID.",flags:replyFlags(i.guild?.id)});const qs=[["Age","age"],["Activity","activity"],["Experience","experience"],["Motivation","motivation"],["Scenario","scenario"]];const e=new EmbedBuilder().setColor(PURPLE).setTitle("👑 New "+BRAND+" Staff Application").setDescription("Applicant: "+i.user+" ("+i.user.tag+")").addFields(qs.map(q=>({name:q[0],value:i.fields.getTextInputValue(q[1]).slice(0,1024)}))).setFooter({text:"Applicant ID: "+i.user.id}).setTimestamp();const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:decision:accepted").setLabel("Accept").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("application:decision:rejected").setLabel("Reject").setStyle(ButtonStyle.Danger));await dest.send({embeds:[e],components:[row]});return i.reply({content:"Your application has been submitted. Thank you!",flags:replyFlags(i.guild?.id)});}
 
 if(!i.isChatInputCommand())return;const n=i.commandName;
+if(n==="ping"&&!isBotOwner(i.user))return i.reply({content:"🔒 `/ping` is restricted to the NOTKING bot owner.",flags:MessageFlags.Ephemeral});
+if(n!=="commandchannel"&&!isBotOwner(i.user)&&i.guild.ownerId!==i.user.id&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){
+ const rules=getCfg(i.guild.id).commandChannelRules||{};
+ const restrictedChannelId=i.channel?.isThread?.()?(i.channel.parentId||i.channelId):i.channelId;
+ const allowed=rules[restrictedChannelId];
+ if(Array.isArray(allowed)&&!allowed.includes(n))return i.reply({content:"⛔ This channel only allows these commands: "+allowed.map(x=>"`/"+x+"`").join(", ")+".",flags:MessageFlags.Ephemeral});
+}
+if(n==="commandchannel"){
+ const canManage=isBotOwner(i.user)||i.guild.ownerId===i.user.id||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
+ if(!canManage)return i.reply({content:"Only the server owner, administrators with Manage Server, or NOTKING bot owner can configure command-channel restrictions.",flags:MessageFlags.Ephemeral});
+ const action=i.options.getString("action",true),channel=i.options.getChannel("channel")||i.channel;
+ if(!channel||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(channel.type))return i.reply({content:"Choose a text or announcement channel.",flags:MessageFlags.Ephemeral});
+ const rules={...(getCfg(i.guild.id).commandChannelRules||{})};
+ if(action==="list"){
+  const entries=Object.entries(rules);
+  if(!entries.length)return i.reply({content:"No command-channel restrictions are configured in this server.",flags:MessageFlags.Ephemeral});
+  return i.reply({content:"**Command-channel restrictions**\\n"+entries.map(([id,names])=>"<#"+id+"> → "+names.map(x=>"`/"+x+"`").join(", ")).join("\\n"),flags:MessageFlags.Ephemeral});
+ }
+ if(action==="clear"){
+  if(!rules[channel.id])return i.reply({content:"That channel has no command restrictions.",flags:MessageFlags.Ephemeral});
+  delete rules[channel.id];setCfg(i.guild.id,"commandChannelRules",rules);
+  return i.reply({content:"🔓 Removed command restrictions from "+channel+". All commands are available there again.",flags:MessageFlags.Ephemeral});
+ }
+ const raw=i.options.getString("commands")||"";
+ const names=[...new Set(raw.split(",").map(x=>x.trim().replace(/^\\//,"").toLowerCase()).filter(Boolean))];
+ if(!names.length)return i.reply({content:"For `set`, provide comma-separated command names, e.g. `play,queue,skip`.",flags:MessageFlags.Ephemeral});
+ const available=new Set(commands.map(c=>c.name));
+ const invalid=names.filter(x=>!available.has(x));
+ if(invalid.length)return i.reply({content:"Unknown command name(s): "+invalid.map(x=>"`"+x+"`").join(", ")+". Use the top-level command name for subcommands (for example `playlist` or `favorite`).",flags:MessageFlags.Ephemeral});
+ rules[channel.id]=names;setCfg(i.guild.id,"commandChannelRules",rules);
+ return i.reply({content:"🔒 "+channel+" now allows only: "+names.map(x=>"`/"+x+"`").join(", ")+". Other commands are blocked there. Server owner, administrators and NOTKING bot owner can bypass this restriction.",flags:MessageFlags.Ephemeral});
+}
 
 if(n==="create"){
  if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can create channels with this command.",flags:MessageFlags.Ephemeral});
