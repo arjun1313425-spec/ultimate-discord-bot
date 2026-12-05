@@ -438,21 +438,24 @@ const HELP_COMMAND_LABELS={
 };
 const HELP_CATEGORIES=Object.fromEntries(HELP_CATEGORY_DEFS.map(group=>[group.key,{...group,commands:group.names.flatMap(name=>HELP_COMMAND_LABELS[name]||["/"+name])}]));
 function helpPanel(guildId,category=null,requesterId=null){
+const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
 if(extra.length)HELP_CATEGORIES.other={label:"More Commands",emoji:"🧩",description:"Additional commands available in this version of NOTKING.",commands:extra.map(command=>"/"+command.name)};
-const selected=category&&HELP_CATEGORIES[category]?category:null;
-const item=selected?HELP_CATEGORIES[selected]:null;
+const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
+const visibleCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name));
+const selected=category&&visibleCategories[category]?category:null;
+const item=selected?visibleCategories[selected]:null;
 const descriptions=Object.fromEntries(commands.flatMap(command=>{
  const d=command.description||"Run this NOTKING command.";
  if(command.name==="temprole")return [["/temprole add","Temporarily assign a role to a member."],["/temprole remove","Remove a temporary role before it expires."],["/temprole list","View active temporary roles in this server."]];
- if(command.name==="playlist")return [["/playlist create","Create a personal playlist."],["/playlist add","Add a song to a personal playlist."],["/playlist play","Play a saved playlist."],["/playlist list","View your saved playlists."],["/playlist delete","Delete one of your playlists."]];
- if(command.name==="favorite")return [["/favorite add","Save a song to your favorites."],["/favorite play","Play a saved favorite."],["/favorite list","View your favorite songs."],["/favorite remove","Remove a song from your favorites."]];
+ if(command.name==="playlist")return [["/playlist create","Create a personal playlist."],["/playlist add","Add a song to a personal playlist."],["/playlist play","Play a saved playlist."],["/playlist list","View your saved playlists."],["/playlist delete","Delete a playlist."]];
+ if(command.name==="favorite")return [["/favorite add","Save a song to your favorites."],["/favorite play","Play a saved favorite."],["/favorite list","View your favorite songs."],["/favorite remove","Remove a favorite."]];
  return [["/"+command.name,d]];
 }));
-const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂 Select a command category").addOptions(Object.entries(HELP_CATEGORIES).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
+const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂 Select a command category").addOptions(Object.entries(visibleCategories).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
 let embed;
-if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");}
+if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+visibleCommands.length+"** available commands. Each category is kept in sync with the registered slash commands.");}
 else{
  const commandLines=item.commands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
  embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,4000));
