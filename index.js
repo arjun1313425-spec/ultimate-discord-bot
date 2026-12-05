@@ -363,7 +363,8 @@ new SlashCommandBuilder().setName("transfer").setDescription("Send game coins to
 new SlashCommandBuilder().setName("coinflip").setDescription("Flip a coin."),
 new SlashCommandBuilder().setName("dice").setDescription("Roll a six-sided dice."),
 new SlashCommandBuilder().setName("truth").setDescription("Get a random truth question."),
-new SlashCommandBuilder().setName("dare").setDescription("Get a random safe dare."),\nnew SlashCommandBuilder().setName("truthdare").setDescription("Play Truth or Dare with interactive buttons."),
+new SlashCommandBuilder().setName("dare").setDescription("Get a random safe dare."),
+new SlashCommandBuilder().setName("truthdare").setDescription("Play Truth or Dare with interactive buttons."),
 new SlashCommandBuilder().setName("hunt").setDescription("Hunt and collect a random creature, OwO-inspired."),
 new SlashCommandBuilder().setName("daily").setDescription("Claim your daily game coins."),
 new SlashCommandBuilder().setName("collection").setDescription("View your creature collection, rarity and coins."),
@@ -574,7 +575,8 @@ function stealPanelPayload(entry){
 
 client.on("interactionCreate",async i=>{try{
 if(!i.inGuild())return i.isRepliable()?i.reply({content:"This command or interaction can only be used inside a server.",flags:MessageFlags.Ephemeral}).catch(()=>{}):undefined;
-if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slice("truthdare:".length);if(!["truth","dare","random"].includes(kind))return i.reply({content:"That Truth or Dare button is invalid.",flags:MessageFlags.Ephemeral});return i.update(truthDarePanel(i.guild.id,i.user,kind));}\nif(i.isButton()&&i.customId.startsWith("akinator:")){
+if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slice("truthdare:".length);if(!["truth","dare","random"].includes(kind))return i.reply({content:"That Truth or Dare button is invalid.",flags:MessageFlags.Ephemeral});return i.update(truthDarePanel(i.guild.id,i.user,kind));}
+if(i.isButton()&&i.customId.startsWith("akinator:")){
  const session=akinatorSessions.get(i.message.id);if(!session)return i.reply({content:"This Akinator game expired. Start a new one with /akinator.",flags:MessageFlags.Ephemeral});
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
  const action=i.customId.slice("akinator:".length);
