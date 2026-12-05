@@ -124,7 +124,7 @@ rows.push(new ActionRowBuilder().addComponents(edit("welcomeMessage","Edit messa
 choice("replyMode","Command reply visibility",[{label:"Public replies",value:"public"},{label:"Private replies",value:"private"}]);
 show("Reply visibility",c.replyMode||"public (default)");show("Auto-responses",(c.autoResponses||[]).length+" configured • use /autoresponse");show("Auto-reactions",(c.autoReactions||[]).length+" configured • use /autoreact");show("Sticky messages",Object.keys(c.sticky||{}).length+" channels • use /sticky in a channel");show("Automod blocked words",(c.automod?.badWords||[]).length+" • configure on Moderation page");
 }else if(page===7){
-show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");show("Global bot username/avatar","Bot owner only: /botname and /botavatar");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
+show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
 }else if(page===8){
 channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
 show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
@@ -315,6 +315,8 @@ new SlashCommandBuilder().setName("extraowner").setDescription("Manage trusted e
 new SlashCommandBuilder().setName("automod").setDescription("Configure automatic moderation.").addStringOption(o=>o.setName("action").setDescription("Automod setting").setRequired(true).addChoices({name:"Enable",value:"enable"},{name:"Disable",value:"disable"},{name:"Block invite links",value:"invites_on"},{name:"Allow invite links",value:"invites_off"},{name:"Block external links",value:"links_on"},{name:"Allow external links",value:"links_off"},{name:"Add blocked word",value:"addword"},{name:"Remove blocked word",value:"removeword"},{name:"List blocked words",value:"list"})).addStringOption(o=>o.setName("word").setDescription("Word to add or remove").setRequired(false).setMaxLength(40)),
 new SlashCommandBuilder().setName("botname").setDescription("Change the global bot username (bot owner only).").addStringOption(o=>o.setName("name").setDescription("New bot username").setRequired(true).setMinLength(2).setMaxLength(32)),
 new SlashCommandBuilder().setName("botavatar").setDescription("Change the global bot avatar (bot owner only).").addStringOption(o=>o.setName("image_url").setDescription("HTTPS image URL").setRequired(true).setMaxLength(500)),
+new SlashCommandBuilder().setName("create").setDescription("Create a channel (NOTKING bot owner only).").addStringOption(o=>o.setName("name").setDescription("New channel name").setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName("type").setDescription("Channel type").setRequired(true).addChoices({name:"Text",value:"text"},{name:"Forum",value:"forum"},{name:"Voice",value:"voice"})).addBooleanOption(o=>o.setName("private").setDescription("Hide it from everyone except you and the bot").setRequired(false)).addChannelOption(o=>o.setName("category").setDescription("Optional category to put the channel in").setRequired(false).addChannelTypes(ChannelType.GuildCategory)),
+new SlashCommandBuilder().setName("refresh").setDescription("Refresh saved bot data and slash commands without restarting (bot owner only)."),
 new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bot profile in this server only.").addStringOption(o=>o.setName("name").setDescription("Server nickname (use none to reset)").setRequired(false).setMinLength(2).setMaxLength(32)).addStringOption(o=>o.setName("description").setDescription("Server bio/description (max 190 chars; use none to clear)").setRequired(false).setMaxLength(190)).addStringOption(o=>o.setName("avatar_url").setDescription("HTTPS image URL for this server avatar (use none to reset)").setRequired(false).setMaxLength(500)).addStringOption(o=>o.setName("banner_url").setDescription("HTTPS image URL for this server banner (use none to reset)").setRequired(false).setMaxLength(500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("replymode").setDescription("Choose whether command replies are public or private.").addStringOption(o=>o.setName("mode").setDescription("Reply visibility").setRequired(true).addChoices({name:"Private (only me)",value:"private"},{name:"Public (everyone)",value:"public"})).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
@@ -429,7 +431,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"games",label:"Games & Fun",emoji:"🎲",description:"Play mini-games, hunt rare creatures, build your collection and track your arena record.",names:["coinflip","dice","truth","dare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
  {key:"music",label:"Music & Voice",emoji:"🎵",description:"Play music, manage playlists and favorites, and keep a persistent voice connection.",names:["play","filters","volume","playlist","favorite","skip","stop","pause","resume","queue","nowplaying","247"]},
  {key:"utilities",label:"Minecraft & Utilities",emoji:"🧰",description:"Check Minecraft Java server status.",names:["mcstatus"]},
- {key:"owner",label:"Bot Owner Controls",emoji:"👑",description:"Global bot identity controls reserved for the bot owner.",names:["botname","botavatar"]}
+ {key:"owner",label:"Bot Owner Controls",emoji:"👑",description:"Private maintenance and global controls reserved for the NOTKING bot owner.",names:["botname","botavatar","create","refresh"]}
 ];
 const HELP_COMMAND_LABELS={
  temprole:["/temprole add","/temprole remove","/temprole list"],
@@ -679,6 +681,43 @@ if(i.isModalSubmit()&&i.customId.startsWith("ticket:submit:")){return createTick
 if(i.isModalSubmit()&&i.customId==="application:submit"){const dest=getCfg(i.guild.id).applicationChannel&&await i.guild.channels.fetch(getCfg(i.guild.id).applicationChannel).catch(()=>null);if(!dest?.isTextBased())return i.reply({content:"Applications are not configured. Ask an admin to set APPLICATION_CHANNEL_ID.",flags:replyFlags(i.guild?.id)});const qs=[["Age","age"],["Activity","activity"],["Experience","experience"],["Motivation","motivation"],["Scenario","scenario"]];const e=new EmbedBuilder().setColor(PURPLE).setTitle("👑 New "+BRAND+" Staff Application").setDescription("Applicant: "+i.user+" ("+i.user.tag+")").addFields(qs.map(q=>({name:q[0],value:i.fields.getTextInputValue(q[1]).slice(0,1024)}))).setFooter({text:"Applicant ID: "+i.user.id}).setTimestamp();const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:decision:accepted").setLabel("Accept").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("application:decision:rejected").setLabel("Reject").setStyle(ButtonStyle.Danger));await dest.send({embeds:[e],components:[row]});return i.reply({content:"Your application has been submitted. Thank you!",flags:replyFlags(i.guild?.id)});}
 
 if(!i.isChatInputCommand())return;const n=i.commandName;
+
+if(n==="create"){
+ if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can create channels with this command.",flags:MessageFlags.Ephemeral});
+ if(!i.guild)return i.reply({content:"Use /create inside a server.",flags:MessageFlags.Ephemeral});
+ const rawName=i.options.getString("name",true).trim(),type=i.options.getString("type",true),privateChannel=i.options.getBoolean("private")??false,category=i.options.getChannel("category");
+ if(!rawName||rawName.length>100)return i.reply({content:"Channel name must contain 1–100 characters.",flags:MessageFlags.Ephemeral});
+ const me=i.guild.members.me||await i.guild.members.fetchMe().catch(()=>null);
+ if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"I need the Manage Channels permission to create channels.",flags:MessageFlags.Ephemeral});
+ if(category&&category.guildId!==i.guild.id)return i.reply({content:"Choose a category from this server.",flags:MessageFlags.Ephemeral});
+ const channelType=type==="forum"?ChannelType.GuildForum:type==="voice"?ChannelType.GuildVoice:ChannelType.GuildText;
+ const permissionOverwrites=[];
+ if(privateChannel){
+  const memberPermissions=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory];
+  const botPermissions=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages];
+  if(type==="voice"){memberPermissions.push(PermissionFlagsBits.Connect,PermissionFlagsBits.Speak);botPermissions.push(PermissionFlagsBits.Connect,PermissionFlagsBits.Speak);}
+  else{memberPermissions.push(PermissionFlagsBits.SendMessages);botPermissions.push(PermissionFlagsBits.SendMessages);if(type==="forum"){memberPermissions.push(PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.SendMessagesInThreads);botPermissions.push(PermissionFlagsBits.CreatePublicThreads,PermissionFlagsBits.SendMessagesInThreads);}}
+  permissionOverwrites.push({id:i.guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:memberPermissions},{id:me.id,allow:botPermissions});
+ }
+ await i.deferReply({flags:MessageFlags.Ephemeral});
+ try{
+  const created=await i.guild.channels.create({name:rawName,type:channelType,parent:category?.id??undefined,permissionOverwrites:privateChannel?permissionOverwrites:undefined,reason:"Channel created by NOTKING bot owner"});
+  return i.editReply("Created "+(type==="forum"?"forum":type)+" channel "+created.toString()+(privateChannel?" (private; only you and NOTKING can view it).":" (public; server category permissions apply)."));
+ }catch(error){console.error("Owner channel creation failed:",error);return i.editReply("Could not create that channel. Check my Manage Channels permission and make sure this server supports forum channels when using Forum. Discord error: "+String(error.message||error).slice(0,250));}
+}
+
+if(n==="refresh"){
+ if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can refresh bot data.",flags:MessageFlags.Ephemeral});
+ await i.deferReply({flags:MessageFlags.Ephemeral});
+ try{
+  if(fs.existsSync(statePath)){state={...state,...JSON.parse(fs.readFileSync(statePath,"utf8"))};}
+  state.tickets ||= {};state.warnings ||= {};state.mcPanels ||= {};state.giveaways ||= {};state.afk ||= {};state.games ||= {};state.tempRoles ||= {};state.playlists ||= {};state.favorites ||= {};state.raidLocks ||= {};state.afkNotices ||= {};
+  if(fs.existsSync(configPath))configs=JSON.parse(fs.readFileSync(configPath,"utf8"));
+  const rest=new REST({version:"10"}).setToken(token);
+  await rest.put(guildId?Routes.applicationGuildCommands(client.application.id,guildId):Routes.applicationCommands(client.application.id),{body:commands});
+  return i.editReply("🔄 NOTKING refresh complete. Saved configuration/data was reloaded and slash commands were re-registered. The bot process and music connections were not restarted. Code changes still require a Redeploy.");
+ }catch(error){console.error("Owner refresh failed:",error);return i.editReply("Refresh failed: "+String(error.message||error).slice(0,300));}
+}
 
 if(n==="playlist"||n==="favorite"){
  const kind=n,sub=i.options.getSubcommand(),uid=i.user.id,gid=i.guild.id,store=kind==="playlist"?state.playlists:state.favorites,key=gid+":"+uid;
