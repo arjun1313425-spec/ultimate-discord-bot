@@ -632,13 +632,13 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  if(action==="correct"){
   stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);
   const g=gameUser(i.guild.id,i.user.id);g.coins=(g.coins||0)+2;saveState();
-  const embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\\n\\nNOTKING guessed **"+session.currentGuess+"**!\\n\\n🪙 **You earned 2 coins.**");
+  const embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\n\nNOTKING guessed **"+session.currentGuess+"**!\n\n🪙 **You earned 2 coins.**");
   return i.update({embeds:[embed],components:[akinatorStartRow(session.userId)]});
  }
  if(action==="wrong"){
   if(session.currentGuess)session.eliminated.push(session.currentGuess);
   const left=session.candidates.filter(c=>!session.eliminated.includes(c.name));
-  if(!left.length){stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);return i.update({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("You beat NOTKING!").setDescription("**Requested by:** <@"+session.userId+">\\n\\nI couldn't guess your animal.")],components:[akinatorStartRow(session.userId)]});}
+  if(!left.length){stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);return i.update({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("You beat NOTKING!").setDescription("**Requested by:** <@"+session.userId+">\n\nI couldn't guess your animal.")],components:[akinatorStartRow(session.userId)]});}
   session.phase="guess";
  }else{
   const key=session.currentQuestion,answer=action;session.asked.push(key);
