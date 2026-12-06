@@ -247,7 +247,8 @@ function musicPanelPayload(session,trackOverride=null){
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:pause").setLabel(paused?"Resume":"Pause").setEmoji(paused?"▶️":"⏸️").setStyle(ButtonStyle.Primary).setDisabled(!track),new ButtonBuilder().setCustomId("music:skip").setLabel("Skip").setEmoji("⏭️").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:stop").setLabel("Stop").setEmoji("⏹️").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("music:loop").setLabel("Loop: "+(session.loopMode||"off")).setEmoji("🔁").setStyle(ButtonStyle.Secondary)),
   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:back").setLabel("10 sec").setEmoji("⏪").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:previous").setLabel("Previous").setEmoji("⏮️").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:forward").setLabel("10 sec").setEmoji("⏩").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:replay").setLabel("Replay").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:queue").setLabel("Queue").setEmoji("📜").setStyle(ButtonStyle.Success))
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:replay").setLabel("Replay").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:queue").setLabel("Queue").setEmoji("📜").setStyle(ButtonStyle.Success)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:filter").setLabel("Filter").setEmoji("🎚️").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("music:volume").setLabel("Volume").setEmoji("🔊").setStyle(ButtonStyle.Primary))
  ];
  return {embeds:[embed],components:rows};
 }
@@ -641,10 +642,29 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
   }catch(e){console.error("Akinator answer failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator connection failed. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
  }
 }
+if(i.isStringSelectMenu()&&i.customId==="musicfilter:select"){
+ const session=musicSessions.get(i.guild.id);if(!session?.player)return i.reply({content:"There is no active music player.",flags:MessageFlags.Ephemeral});if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's music voice channel first.",flags:MessageFlags.Ephemeral});
+ const preset=i.values[0];let filters={};
+ if(preset==="bassboost")filters.equalizer=Array.from({length:15},(_,band)=>({band,gain:band<5?0.18:band<10?0.1:0.02}));
+ if(preset==="nightcore")filters.timescale={speed:1.2,pitch:1.2,rate:1};
+ if(preset==="vaporwave")filters.timescale={speed:0.85,pitch:0.85,rate:1};
+ if(preset==="8d")filters.rotation={rotationHz:0.2};
+ if(preset==="karaoke")filters.karaoke={level:1.0,monoLevel:1.0,filterBand:220.0,filterWidth:100.0};
+ try{await session.player.setFilters(filters);session.filterPreset=preset;return i.update({content:"🎚️ Applied **"+preset+"**.",components:[]});}
+ catch(e){console.error("Music panel filter failed:",e);return i.update({content:"Could not apply that filter: "+e.message,components:[]});}
+}
+if(i.isModalSubmit()&&i.customId==="musicvolume:modal"){
+ const session=musicSessions.get(i.guild.id);if(!session?.player)return i.reply({content:"There is no active music player.",flags:MessageFlags.Ephemeral});if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's music voice channel first.",flags:MessageFlags.Ephemeral});
+ const raw=i.fields.getTextInputValue("percent").trim(),volume=Number(raw);if(!/^\d{1,3}$/.test(raw)||!Number.isInteger(volume)||volume<0||volume>100)return i.reply({content:"Enter a whole number from 0 to 100.",flags:MessageFlags.Ephemeral});
+ try{if(typeof session.player.setGlobalVolume==="function")await session.player.setGlobalVolume(volume);else if(typeof session.player.setVolume==="function")await session.player.setVolume(volume);else throw new Error("Volume control is unavailable.");session.volume=volume;return i.reply({content:"🔊 Volume set to **"+volume+"%**.",flags:MessageFlags.Ephemeral});}
+ catch(e){console.error("Music panel volume failed:",e);return i.reply({content:"Could not change volume: "+e.message,flags:MessageFlags.Ephemeral});}
+}
 if(i.isButton()&&i.customId.startsWith("music:")){
  const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
  if(i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join NOTKING's voice channel to use the music controls.",flags:MessageFlags.Ephemeral});
  const action=i.customId.slice(6);
+ if(action==="filter"){const menu=new StringSelectMenuBuilder().setCustomId("musicfilter:select").setPlaceholder("Choose an audio filter").addOptions([{label:"Off",value:"off",description:"Clear active audio filters"},{label:"Bass Boost",value:"bassboost"},{label:"Nightcore",value:"nightcore"},{label:"Vaporwave",value:"vaporwave"},{label:"8D Audio",value:"8d"},{label:"Karaoke",value:"karaoke"}]);return i.reply({content:"🎚️ Choose a filter for the current track:",components:[new ActionRowBuilder().addComponents(menu)],flags:MessageFlags.Ephemeral});}
+ if(action==="volume"){const modal=new ModalBuilder().setCustomId("musicvolume:modal").setTitle("Set Music Volume").addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("percent").setLabel("Volume percentage (0–100)").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(3).setPlaceholder("75").setRequired(true)));return i.showModal(modal);}
  if(action==="queue"){const lines=[];if(session.current)lines.push("**Now:** ["+session.current.title+"]("+session.current.url+")");session.queue.forEach((t,index)=>lines.push("**"+(index+1)+".** ["+t.title+"]("+t.url+") — "+musicDuration(t.duration)));return i.reply({embeds:[musicEmbed("📜 Music Queue",lines.join("\n")||"The queue is empty.")],flags:MessageFlags.Ephemeral});}
  await i.deferUpdate();
  if(action==="pause"){if(session.current)await session.player.setPaused(!session.player.paused);}
