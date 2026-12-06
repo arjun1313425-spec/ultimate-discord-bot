@@ -193,6 +193,21 @@ const akinatorAnimals=[
 ];
 const akinatorQuestions=[["fur","Does it have fur or hair?"],["pet","Can it commonly be kept as a pet?"],["water","Does it live mostly in or near water?"],["fly","Can it fly?"],["large","Is it usually bigger than a human?"],["meat","Does it eat other animals?"],["night","Is it mainly active at night?"],["legs","Does it have legs?"],["scales","Does it have scales?"],["wild","Is it usually a wild animal?"]];
 const akinatorSessions=new Map();
+const akinatorTimers=new Map();
+function resetAkinatorTimeout(message,userId){
+ const oldTimer=akinatorTimers.get(message.id);if(oldTimer)clearTimeout(oldTimer);
+ const timer=setTimeout(async()=>{
+  akinatorTimers.delete(message.id);
+  const session=akinatorSessions.get(message.id);if(!session||session.userId!==userId)return;
+  akinatorSessions.delete(message.id);
+  const expiredEmbed=new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Game data not found.");
+  const startRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:start:"+userId).setLabel("Start").setStyle(ButtonStyle.Success));
+  await message.edit({embeds:[expiredEmbed],components:[startRow]}).catch(()=>{});
+ },25000);
+ akinatorTimers.set(message.id,timer);
+}
+function stopAkinatorTimeout(messageId){const timer=akinatorTimers.get(messageId);if(timer)clearTimeout(timer);akinatorTimers.delete(messageId);}
+function akinatorStartRow(userId){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:start:"+userId).setLabel("Start").setStyle(ButtonStyle.Success));}
 function gameUser(guildId,userId){const key=guildId+":"+userId;state.games[key] ||= {coins:0,creatures:{},lastHunt:0,lastDaily:0,lastBattle:0};const g=state.games[key];g.creatures ||= {};g.coins ||= 0;g.hunts ||= 0;g.wins ||= 0;g.losses ||= 0;g.draws ||= 0;g.dailyStreak ||= 0;g.bestStreak ||= 0;g.items ||= {};g.xp ||= 0;g.healthPotionActive ||= false;g.luckyCharmActive ||= false;g.xpBoostActive ||= false;return g;}
 function gameText(template,user){return String(template).replaceAll("{user}",user.toString());}
 const creatureRarity={Fox:"Common",Wolf:"Uncommon",Cat:"Common",Dog:"Common",Owl:"Uncommon",Dragon:"Legendary",Phoenix:"Legendary",Rabbit:"Common",Tiger:"Rare",Penguin:"Uncommon",Panda:"Rare",Unicorn:"Epic",Slime:"Common",Raccoon:"Uncommon",Deer:"Common"};
@@ -606,13 +621,31 @@ if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slic
 if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
 if(i.isButton()&&i.customId.startsWith("akinator:")){
- const oldMessageId=i.message.id,session=akinatorSessions.get(oldMessageId);if(!session)return i.reply({content:"This Akinator step has expired. Continue from the newest Akinator message or start a new one with /akinator.",flags:MessageFlags.Ephemeral});
+ const action=i.customId.slice("akinator:".length),messageId=i.message.id;
+ if(action.startsWith("start:")){
+  const ownerId=action.slice("start:".length);if(i.user.id!==ownerId)return i.reply({content:"Only the person who started this Akinator game can restart it.",flags:MessageFlags.Ephemeral});
+  const fresh={userId:ownerId,candidates:akinatorAnimals,asked:[],scores:{},eliminated:[],phase:"questions"};
+  akinatorSessions.set(messageId,fresh);await i.update(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;
+ }
+ const session=akinatorSessions.get(messageId);if(!session)return i.reply({content:"This Akinator game has expired. Press Start to play again.",flags:MessageFlags.Ephemeral});
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
- const action=i.customId.slice("akinator:".length);
- if(action==="correct"){akinatorSessions.delete(oldMessageId);return i.reply({embeds:[new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 I guessed it!").setDescription("**Requested by:** <@"+session.userId+">\n\nI guessed **"+session.currentGuess+"**. Thanks for playing!")],components:[]});}
- if(action==="wrong"){if(session.currentGuess)session.eliminated.push(session.currentGuess);const left=session.candidates.filter(c=>!session.eliminated.includes(c.name));if(!left.length){akinatorSessions.delete(oldMessageId);return i.reply({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("You beat NOTKING!").setDescription("**Requested by:** <@"+session.userId+">\n\nI couldn't guess your animal. Play again with /akinator.")],components:[]});}session.phase="guess";}
- else {const key=session.currentQuestion,answer=action;session.asked.push(key);if(answer!=="unknown"){for(const c of session.candidates){const truth=Boolean(c.traits[key]);session.scores[c.name]=(session.scores[c.name]||0)+(answer==="yes"?(truth?2:0):answer==="no"?(!truth?2:0):(truth?1:0.5));}}if(session.asked.length>=7)session.phase="guess";}
- const msg=await i.reply({...akinatorPayload(session),fetchReply:true});akinatorSessions.delete(oldMessageId);akinatorSessions.set(msg.id,session);return;
+ if(action==="correct"){
+  stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);
+  const g=gameUser(i.guild.id,i.user.id);g.coins=(g.coins||0)+2;saveState();
+  const embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\\n\\nNOTKING guessed **"+session.currentGuess+"**!\\n\\n🪙 **You earned 2 coins.**");
+  return i.update({embeds:[embed],components:[akinatorStartRow(session.userId)]});
+ }
+ if(action==="wrong"){
+  if(session.currentGuess)session.eliminated.push(session.currentGuess);
+  const left=session.candidates.filter(c=>!session.eliminated.includes(c.name));
+  if(!left.length){stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);return i.update({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("You beat NOTKING!").setDescription("**Requested by:** <@"+session.userId+">\\n\\nI couldn't guess your animal.")],components:[akinatorStartRow(session.userId)]});}
+  session.phase="guess";
+ }else{
+  const key=session.currentQuestion,answer=action;session.asked.push(key);
+  if(answer!=="unknown"){for(const c of session.candidates){const truth=Boolean(c.traits[key]);session.scores[c.name]=(session.scores[c.name]||0)+(answer==="yes"?(truth?2:0):answer==="no"?(!truth?2:0):(truth?1:0.5));}}
+  if(session.asked.length>=7)session.phase="guess";
+ }
+ await i.update(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
 }
 if(i.isButton()&&i.customId.startsWith("music:")){
  const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
@@ -888,7 +921,7 @@ if(n==="hunt"){const g=gameUser(i.guild.id,i.user.id),now=Date.now(),remaining=2
 if(n==="collection"){const g=gameUser(i.guild.id,i.user.id),items=Object.entries(g.creatures).sort((a,b)=>(rarityPower[creatureRarity[b[0]]||"Common"]-rarityPower[creatureRarity[a[0]]||"Common"])||b[1]-a[1]),total=items.reduce((sum,x)=>sum+x[1],0),rarities={};for(const [name,count] of items){const r=creatureRarity[name]||"Common";rarities[r]=(rarities[r]||0)+count;}const desc=items.length?items.map(([name,count])=>"• "+({Common:"⚪",Uncommon:"🟢",Rare:"🔵",Epic:"🟣",Legendary:"🟡"}[creatureRarity[name]||"Common"])+" **"+name+"** × "+count+" — "+(creatureRarity[name]||"Common")+" • Power "+rarityPower[creatureRarity[name]||"Common"]).join("\n"):"Your collection is empty. Start with /hunt!";return i.reply({embeds:[premiumEmbed(i.guild.id,"🎒 "+i.user.username.toUpperCase()+"’S CREATURE VAULT","**👛 Coins:** "+g.coins+"\n**🧬 Total creatures:** "+total+"\n**✨ Rarity collection:** "+Object.entries(rarities).map(([r,c])=>r+" "+c).join(" • ")+"\n\n"+desc)]});}
 if(n==="battle"){const g=gameUser(i.guild.id,i.user.id),owned=Object.keys(g.creatures);if(!owned.length)return i.reply({content:"You need a creature first! Use /hunt to collect one.",flags:MessageFlags.Ephemeral});const remaining=30000-(Date.now()-(g.lastBattle||0));if(remaining>0)return i.reply({content:"Your team needs a rest. Try again in "+Math.ceil(remaining/1000)+" seconds.",flags:MessageFlags.Ephemeral});g.lastBattle=Date.now();const hero=owned[Math.floor(Math.random()*owned.length)],foe=randomCreature(),heroRarity=creatureRarity[hero]||"Common",foeRarity=creatureRarity[foe]||"Common",power=rarityPower[heroRarity]+Math.floor(Math.random()*31),enemyPower=rarityPower[foeRarity]+Math.floor(Math.random()*31);let result,reward=0;if(power>enemyPower){result="🏆 **Victory!**";reward=({Common:25,Uncommon:35,Rare:50,Epic:70,Legendary:100})[foeRarity];g.wins++;g.coins+=reward;}else if(power===enemyPower){result="🤝 **Draw!**";reward=10;g.draws++;g.coins+=reward;}else if(g.healthPotionActive){g.healthPotionActive=false;result="🧪 **Potion saved your team!**";reward=10;g.draws++;g.coins+=reward;}else{result="💥 **Defeat!**";g.losses++;}const xp=awardGameXp(g,15);saveState();return i.reply({embeds:[premiumEmbed(i.guild.id,"⚔️ CREATURE ARENA",gameText("{user} sent **"+hero+"** into battle against wild **"+foe+"**!\n\n**Your creature:** "+heroRarity+" • Power "+power+"\n**Wild creature:** "+foeRarity+" • Power "+enemyPower+"\n\n"+result+(reward?"\n💰 **Reward:** "+reward+" coins":"\nTrain by hunting for rarer creatures and try again!")+"\n✨ **Game XP:** +"+xp+"\n\n**Record:** "+g.wins+"W / "+g.losses+"L / "+g.draws+"D",i.user))]});}
 if(n==="gameprofile"){const u=i.options.getUser("user")||i.user,g=gameUser(i.guild.id,u.id),total=Object.values(g.creatures).reduce((a,b)=>a+b,0),wins=g.wins||0,losses=g.losses||0,draws=g.draws||0,winRate=wins+losses?Math.round(wins/(wins+losses)*100):0;return i.reply({embeds:[premiumEmbed(i.guild.id,"🎮 "+u.username.toUpperCase()+"’S GAME PROFILE",gameText("{user}’s adventure stats\n\n👛 **Coins:** "+g.coins+"\n✨ **Game XP:** "+(g.xp||0)+" (Level "+(Math.floor((g.xp||0)/100)+1)+")\n🧭 **Hunts:** "+(g.hunts||0)+"\n🧬 **Creatures collected:** "+total+"\n⚔️ **Battle record:** "+wins+"W / "+losses+"L / "+draws+"D\n📈 **Win rate:** "+winRate+"%\n🔥 **Current daily streak:** "+(g.dailyStreak||0)+"\n🏅 **Best streak:** "+(g.bestStreak||0),u))]});}
-if(n==="akinator"){const session={userId:i.user.id,candidates:akinatorAnimals,asked:[],scores:{},eliminated:[],phase:"questions"};const msg=await i.reply({...akinatorPayload(session),fetchReply:true});akinatorSessions.set(msg.id,session);return;}
+if(n==="akinator"){const session={userId:i.user.id,candidates:akinatorAnimals,asked:[],scores:{},eliminated:[],phase:"questions"};const msg=await i.reply({...akinatorPayload(session),fetchReply:true});akinatorSessions.set(msg.id,session);resetAkinatorTimeout(msg,i.user.id);return;}
 if(n==="coinflip")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(n==="dice")return i.reply(dicePanel(i.guild.id,i.user));
 
