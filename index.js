@@ -88,7 +88,7 @@ const premiumEmbed=(guildId,title,description)=>new EmbedBuilder().setColor(PURP
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function slugify(v){return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"support";}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
-function welcomeEmbed(guild,member=null){const cfg=getCfg(guild.id),fill=t=>String(t||"").replaceAll("{user}",member?member.toString():"@NewMember").replaceAll("{server}",guild.name).replaceAll("{count}",String(guild.memberCount));const e=new EmbedBuilder();if(cfg.welcomeColor){const raw=cfg.welcomeColor.replace(/^#/,"");if(/^[0-9a-fA-F]{6}$/.test(raw))e.setColor(parseInt(raw,16));}if(cfg.welcomeTitle)e.setTitle(fill(cfg.welcomeTitle).slice(0,256));if(cfg.welcomeMessage)e.setDescription(fill(cfg.welcomeMessage).slice(0,4000));if(cfg.welcomeImage)e.setImage(cfg.welcomeImage);if(cfg.welcomeFooter)e.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048)});if(!cfg.welcomeTitle&&!cfg.welcomeMessage&&!cfg.welcomeImage&&!cfg.welcomeFooter)return null;e.setTimestamp();return e;}
+function welcomeEmbed(guild,member=null){const cfg=getCfg(guild.id),fill=t=>String(t||"").replaceAll("{user}",member?member.toString():"@NewMember").replaceAll("{server}",guild.name).replaceAll("{count}",String(guild.memberCount));const e=new EmbedBuilder();if(cfg.welcomeColor){const raw=cfg.welcomeColor.replace(/^#/,"");if(/^[0-9a-fA-F]{6}$/.test(raw))e.setColor(parseInt(raw,16));}if(cfg.welcomeTitle)e.setTitle(fill(cfg.welcomeTitle).slice(0,256));if(cfg.welcomeMessage)e.setDescription(fill(cfg.welcomeMessage).slice(0,4000));if(cfg.welcomeImage)e.setImage(cfg.welcomeImage);if(cfg.welcomeFooter)e.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048)});if(!cfg.welcomeTitle&&!cfg.welcomeMessage&&!cfg.welcomeImage&&!cfg.welcomeFooter)return null;e.addFields({name:"🌐 Official NOTKING Community",value:"[Join our official Discord server](https://discord.gg/59JzufZ9uy)"});e.setTimestamp();return e;}
 function setupPanel(guildId,page=0,channelId=null){
 const c=getCfg(guildId),pages=["Overview","Roles","Logs","Moderation","Ticket Setup","Welcome Setup","Automation","Branding","Application Setup"];
 page=Math.max(0,Math.min(pages.length-1,Number(page)||0));
@@ -490,19 +490,20 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
 }));
 const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂 Select a command category").addOptions(Object.entries(visibleCategories).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
 let embed;
-if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+visibleCommands.length+"** available commands. Each category is kept in sync with the registered slash commands.");}
+if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+visibleCommands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
+embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");}
 else{
  const commandLines=item.commands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
- embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,4000));
+ embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600)+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
 }
 return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu)]};
 }
 function mentionPanel(guildId,userId,view="home"){
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
 let title=guildId&&client.guilds.cache.get(guildId)?.name||"NOTKING";
-let description="💜 **Hey <@"+userId+">!**\n\n> ➤ **Prefix For This Server:** `!`\n\n*Type `!help` for more information.*";
+let description="💜 **Hey <@"+userId+">!**\n\n> ➤ **Prefix For This Server:** `!`\n\n*Type `!help` for more information.*\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)";
 if(view==="developer"){title="NOTKING • DEVELOPER";description="👑 **NOTKING Developer**\n\n**Bot Owner:** <@"+BOT_OWNER_ID+">\n\nThanks for using NOTKING!";}
-else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING link**\n\n• [Invite NOTKING to a server]("+invite+")\n\nUse the buttons below to return to the home panel or view developer information.";}
+else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING links**\n\n• [Invite NOTKING to a server]("+invite+")\n• [Join NOTKING Community](https://discord.gg/59JzufZ9uy)\n\nUse the buttons below to return to the home panel or view developer information."}
 const embed=premiumEmbed(guildId,title,description).setFooter({text:"NOTKING • Mention panel"});
 const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("mention:home").setLabel("Home").setEmoji("🏠").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("mention:developer").setLabel("Developer").setEmoji("👑").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("mention:links").setLabel("Links").setEmoji("🔗").setStyle(ButtonStyle.Secondary));
 return {embeds:[embed],components:[row]};
