@@ -645,7 +645,7 @@ async function runPrefixCommand(m,command,parsed){
 client.on("messageCreate",async m=>{try{if(!m.guild||m.author.bot)return;
 const mentionText=m.content||"",mentionPattern=/<@!?([0-9]+)>|<@&([0-9]+)>|@(everyone|here)\\b/gi,mentionSeen=new Set(),mentionNow=Date.now(),mentionWindow=120000,mentionAuthorKey=xpKey(m.guild.id,m.author.id),mentionMap=state.mentionDedupe||(state.mentionDedupe={}),mentionCooldownKey=(kind,id)=>mentionAuthorKey+":"+kind+":"+id;
 const botMember=m.guild.members.me;
-if(mentionPattern.test(mentionText)&&botMember?.permissionsIn(m.channel).has(PermissionFlagsBits.ManageMessages)){
+if(!isBotOwner(m.author)&&mentionPattern.test(mentionText)&&botMember?.permissionsIn(m.channel).has(PermissionFlagsBits.ManageMessages)){
 mentionPattern.lastIndex=0;let mentionChanged=false;
 const cleanMentionText=mentionText.replace(mentionPattern,(full,userId,roleId,broadcast)=>{const kind=userId?"user":roleId?"role":String(broadcast||"").toLowerCase(),id=userId||roleId||kind,key=kind+":"+id;if(mentionSeen.has(key)){mentionChanged=true;return "";}mentionSeen.add(key);const cooldownKey=mentionCooldownKey(kind,id),last=mentionMap[cooldownKey]||0;if(mentionNow-last<mentionWindow){mentionChanged=true;return "";}mentionMap[cooldownKey]=mentionNow;return full;});
 for(const [key,time] of Object.entries(mentionMap)){if(mentionNow-time>=mentionWindow)delete mentionMap[key];}
