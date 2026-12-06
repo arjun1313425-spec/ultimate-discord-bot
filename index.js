@@ -174,24 +174,7 @@ if(gamePrompts.truth.length!==1000||gamePrompts.dare.length!==1000)throw new Err
 function truthDarePanel(guildId,user,kind){const type=kind==="random"?(Math.random()<0.5?"truth":"dare"):kind;const list=gamePrompts[type],prompt=list[Math.floor(Math.random()*list.length)];const embed=premiumEmbed(guildId,"🎭 TRUTH OR DARE","**Requested by "+user+"**\n\n"+prompt+"\n\n**Type:** "+type.toUpperCase()+"  •  **Rating:** PG");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("truthdare:truth").setLabel("Truth").setEmoji("💚").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("truthdare:dare").setLabel("Dare").setEmoji("🔥").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("truthdare:random").setLabel("Random").setEmoji("🎲").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}
 function coinflipPanel(guildId,user){const result=Math.random()<0.5?"Heads":"Tails";const embed=premiumEmbed(guildId,"🪙 COIN FLIP","**Requested by "+user+"**\n\n"+user+" flipped the coin… **"+result+"!**");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("coinflip:again").setLabel("Flip Again").setEmoji("🪙").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}
 function dicePanel(guildId,user){const result=Math.floor(Math.random()*6)+1;const embed=premiumEmbed(guildId,"🎲 DICE ROLL","**Requested by "+user+"**\n\n"+user+" rolled a **"+result+"**.");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dice:again").setLabel("Roll Again").setEmoji("🎲").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}\nconst huntCreatures=["Fox","Wolf","Cat","Dog","Owl","Dragon","Phoenix","Rabbit","Tiger","Penguin","Panda","Unicorn","Slime","Raccoon","Deer"];
-const akinatorAnimals=[
-{name:"Cat",traits:{fur:true,pet:true,water:false,fly:false,large:false,meat:true,night:true,legs:true,scales:false,wild:false}},
-{name:"Dog",traits:{fur:true,pet:true,water:false,fly:false,large:false,meat:true,night:false,legs:true,scales:false,wild:false}},
-{name:"Horse",traits:{fur:true,pet:true,water:false,fly:false,large:true,meat:false,night:false,legs:true,scales:false,wild:false}},
-{name:"Dolphin",traits:{fur:false,pet:false,water:true,fly:false,large:true,meat:true,night:false,legs:false,scales:false,wild:true}},
-{name:"Shark",traits:{fur:false,pet:false,water:true,fly:false,large:true,meat:true,night:false,legs:false,scales:true,wild:true}},
-{name:"Eagle",traits:{fur:false,pet:false,water:false,fly:true,large:false,meat:true,night:false,legs:true,scales:false,wild:true}},
-{name:"Owl",traits:{fur:false,pet:false,water:false,fly:true,large:false,meat:true,night:true,legs:true,scales:false,wild:true}},
-{name:"Snake",traits:{fur:false,pet:false,water:false,fly:false,large:false,meat:true,night:true,legs:false,scales:true,wild:true}},
-{name:"Elephant",traits:{fur:false,pet:false,water:false,fly:false,large:true,meat:false,night:false,legs:true,scales:false,wild:true}},
-{name:"Lion",traits:{fur:true,pet:false,water:false,fly:false,large:true,meat:true,night:true,legs:true,scales:false,wild:true}},
-{name:"Penguin",traits:{fur:false,pet:false,water:true,fly:false,large:false,meat:true,night:false,legs:true,scales:false,wild:true}},
-{name:"Frog",traits:{fur:false,pet:false,water:true,fly:false,large:false,meat:true,night:true,legs:true,scales:false,wild:true}},
-{name:"Butterfly",traits:{fur:false,pet:false,water:false,fly:true,large:false,meat:false,night:false,legs:true,scales:false,wild:true}},
-{name:"Rabbit",traits:{fur:true,pet:true,water:false,fly:false,large:false,meat:false,night:false,legs:true,scales:false,wild:false}},
-{name:"Crocodile",traits:{fur:false,pet:false,water:true,fly:false,large:true,meat:true,night:false,legs:true,scales:true,wild:true}}
-];
-const akinatorQuestions=[["fur","Does it have fur or hair?"],["pet","Can it commonly be kept as a pet?"],["water","Does it live mostly in or near water?"],["fly","Can it fly?"],["large","Is it usually bigger than a human?"],["meat","Does it eat other animals?"],["night","Is it mainly active at night?"],["legs","Does it have legs?"],["scales","Does it have scales?"],["wild","Is it usually a wild animal?"]];
+const {Aki,answers:AkiAnswers}=require("aki-api");
 const akinatorSessions=new Map();
 const akinatorTimers=new Map();
 function resetAkinatorTimeout(message,userId){
@@ -201,22 +184,27 @@ function resetAkinatorTimeout(message,userId){
   const session=akinatorSessions.get(message.id);if(!session||session.userId!==userId)return;
   akinatorSessions.delete(message.id);
   const expiredEmbed=new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Game data not found.");
-  const startRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:start:"+userId).setLabel("Start").setStyle(ButtonStyle.Success));
-  await message.edit({embeds:[expiredEmbed],components:[startRow]}).catch(()=>{});
+  await message.edit({embeds:[expiredEmbed],components:[akinatorStartRow(userId)]}).catch(()=>{});
  },25000);
  akinatorTimers.set(message.id,timer);
 }
 function stopAkinatorTimeout(messageId){const timer=akinatorTimers.get(messageId);if(timer)clearTimeout(timer);akinatorTimers.delete(messageId);}
 function akinatorStartRow(userId){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:start:"+userId).setLabel("Start").setStyle(ButtonStyle.Success));}
-function gameUser(guildId,userId){const key=guildId+":"+userId;state.games[key] ||= {coins:0,creatures:{},lastHunt:0,lastDaily:0,lastBattle:0};const g=state.games[key];g.creatures ||= {};g.coins ||= 0;g.hunts ||= 0;g.wins ||= 0;g.losses ||= 0;g.draws ||= 0;g.dailyStreak ||= 0;g.bestStreak ||= 0;g.items ||= {};g.xp ||= 0;g.healthPotionActive ||= false;g.luckyCharmActive ||= false;g.xpBoostActive ||= false;return g;}
-function gameText(template,user){return String(template).replaceAll("{user}",user.toString());}
-const creatureRarity={Fox:"Common",Wolf:"Uncommon",Cat:"Common",Dog:"Common",Owl:"Uncommon",Dragon:"Legendary",Phoenix:"Legendary",Rabbit:"Common",Tiger:"Rare",Penguin:"Uncommon",Panda:"Rare",Unicorn:"Epic",Slime:"Common",Raccoon:"Uncommon",Deer:"Common"};
-const rarityPower={Common:12,Uncommon:20,Rare:30,Epic:42,Legendary:55};
-function randomCreature(lucky=false){const roll=Math.random();let rarity=roll<.48?"Common":roll<.76?"Uncommon":roll<.91?"Rare":roll<.98?"Epic":"Legendary";if(lucky){const tiers=["Common","Uncommon","Rare","Epic","Legendary"],idx=tiers.indexOf(rarity);rarity=tiers[Math.min(tiers.length-1,idx+1)];}const pool=huntCreatures.filter(x=>creatureRarity[x]===rarity);return pool[Math.floor(Math.random()*pool.length)]||huntCreatures[0];}
-function awardGameXp(g,base){const amount=base*(g.xpBoostActive?2:1);g.xp=(g.xp||0)+amount;if(g.xpBoostActive)g.xpBoostActive=false;return amount;}
-function akinatorQuestion(session){const remaining=akinatorQuestions.filter(q=>!session.asked.includes(q[0]));if(!remaining.length)return null;const pool=session.candidates.filter(c=>!session.eliminated.includes(c.name));let best=remaining[0],bestScore=Infinity;for(const q of remaining){const yes=pool.filter(c=>c.traits[q[0]]).length,score=Math.abs(pool.length/2-yes);if(score<bestScore){best=q;bestScore=score;}}return best;}
-function akinatorPayload(session){const requested="**Requested by:** <@"+session.userId+">\n\n";if(session.phase==="guess"){const pool=session.candidates.filter(c=>!session.eliminated.includes(c.name)).sort((a,b)=>(session.scores[b.name]||0)-(session.scores[a.name]||0));const guess=pool[0];session.currentGuess=guess?.name||null;const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+(guess?"I'm thinking of **"+guess.name+"**. Did I get it right?":"I couldn't narrow it down this time!"));const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:correct").setLabel("Yes, correct!").setStyle(ButtonStyle.Success).setDisabled(!guess),new ButtonBuilder().setCustomId("akinator:wrong").setLabel("No, guess again").setStyle(ButtonStyle.Danger).setDisabled(!guess));return {embeds:[embed],components:[row]};}const q=akinatorQuestion(session);if(!q){session.phase="guess";return akinatorPayload(session);}session.currentQuestion=q[0];const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"Think of an animal. I'll try to guess it!\n\n**Question "+(session.asked.length+1)+"/7:** "+q[1]);const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:yes").setLabel("Yes").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("akinator:probably").setLabel("Probably").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("akinator:no").setLabel("No").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("akinator:unknown").setLabel("Not sure").setStyle(ButtonStyle.Secondary));return {embeds:[embed],components:[row]};}
-
+function akinatorPayload(session){
+ const requested="**Requested by:** <@"+session.userId+">\n\n";
+ if(session.phase==="guess"){
+  const guess=session.guess||{};
+  const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"I think your character is **"+(guess.name_proposition||"this character")+"**!\n\n"+(guess.description_proposition||"Is this your character?")+"\n\n**Progress:** "+Math.round(session.aki.progress||0)+"%");
+  if(guess.photo&&/^https?:\/\//i.test(guess.photo))embed.setImage(guess.photo);
+  const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:correct").setLabel("Yes, that's it!").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("akinator:wrong").setLabel("No, continue").setStyle(ButtonStyle.Danger));
+  return {embeds:[embed],components:[row]};
+ }
+ const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"Think of any **real or fictional person/character**. I'll try to guess who it is!\n\n**Question "+((session.aki.currentStep||0)+1)+":** "+(session.aki.question||"Loading…")+"\n\n**Progress:** "+Math.round(session.aki.progress||0)+"%");
+ const labels=["Yes","No","Don't know","Probably","Probably not"];
+ const row=new ActionRowBuilder().addComponents(labels.map((label,index)=>new ButtonBuilder().setCustomId("akinator:answer:"+index).setLabel(label).setStyle(index===0?ButtonStyle.Success:index===1?ButtonStyle.Danger:index===2?ButtonStyle.Secondary:ButtonStyle.Primary)));
+ return {embeds:[embed],components:[row]};
+}
+async function startAkinatorGame(userId){const aki=new Aki({region:"en",childMode:false});await aki.start();return {userId,aki,phase:"questions",guess:null};}
 const musicSessions=new Map();
 const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
@@ -412,7 +400,7 @@ new SlashCommandBuilder().setName("daily").setDescription("Claim your daily game
 new SlashCommandBuilder().setName("collection").setDescription("View your creature collection, rarity and coins."),
 new SlashCommandBuilder().setName("gameprofile").setDescription("View game stats, streaks and achievements.").addUserOption(o=>o.setName("user").setDescription("Player (defaults to you)").setRequired(false)),
 new SlashCommandBuilder().setName("battle").setDescription("Battle a wild creature using your collection."),
-new SlashCommandBuilder().setName("akinator").setDescription("Play an Akinator-style animal guessing game."),
+new SlashCommandBuilder().setName("akinator").setDescription("Play the Akinator character guessing game."),
 
 
 
@@ -624,28 +612,34 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  const action=i.customId.slice("akinator:".length),messageId=i.message.id;
  if(action.startsWith("start:")){
   const ownerId=action.slice("start:".length);if(i.user.id!==ownerId)return i.reply({content:"Only the person who started this Akinator game can restart it.",flags:MessageFlags.Ephemeral});
-  const fresh={userId:ownerId,candidates:akinatorAnimals,asked:[],scores:{},eliminated:[],phase:"questions"};
-  akinatorSessions.set(messageId,fresh);await i.update(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;
+  await i.deferUpdate();
+  try{const fresh=await startAkinatorGame(ownerId);akinatorSessions.set(messageId,fresh);await i.message.edit(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;}
+  catch(e){console.error("Akinator restart failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not connect. Press Start to try again.")],components:[akinatorStartRow(ownerId)]}).catch(()=>{});}
  }
  const session=akinatorSessions.get(messageId);if(!session)return i.reply({content:"This Akinator game has expired. Press Start to play again.",flags:MessageFlags.Ephemeral});
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
  if(action==="correct"){
   stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);
   const g=gameUser(i.guild.id,i.user.id);g.coins=(g.coins||0)+2;saveState();
-  const embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\n\nNOTKING guessed **"+session.currentGuess+"**!\n\n🪙 **You earned 2 coins.**");
+  const guess=session.guess||{},embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\n\nNOTKING guessed **"+(guess.name_proposition||"your character")+"**!\n"+(guess.description_proposition||"")+"\n\n🪙 **You earned 2 coins.**");
+  if(guess.photo&&/^https?:\/\//i.test(guess.photo))embed.setImage(guess.photo);
   return i.update({embeds:[embed],components:[akinatorStartRow(session.userId)]});
  }
  if(action==="wrong"){
-  if(session.currentGuess)session.eliminated.push(session.currentGuess);
-  const left=session.candidates.filter(c=>!session.eliminated.includes(c.name));
-  if(!left.length){stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);return i.update({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("You beat NOTKING!").setDescription("**Requested by:** <@"+session.userId+">\n\nI couldn't guess your animal.")],components:[akinatorStartRow(session.userId)]});}
-  session.phase="guess";
- }else{
-  const key=session.currentQuestion,answer=action;session.asked.push(key);
-  if(answer!=="unknown"){for(const c of session.candidates){const truth=Boolean(c.traits[key]);session.scores[c.name]=(session.scores[c.name]||0)+(answer==="yes"?(truth?2:0):answer==="no"?(!truth?2:0):(truth?1:0.5));}}
-  if(session.asked.length>=7)session.phase="guess";
+  await i.deferUpdate();
+  try{const result=await session.aki.continue();session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;}
+  catch(e){console.error("Akinator continue failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not continue. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
  }
- await i.update(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
+ if(action.startsWith("answer:")){
+  const answer=Number(action.slice("answer:".length));if(!Number.isInteger(answer)||answer<0||answer>4)return i.reply({content:"That answer button is invalid.",flags:MessageFlags.Ephemeral});
+  await i.deferUpdate();
+  try{
+   const result=await session.aki.step(answer);
+   if(result?.id_base_proposition){session.phase="guess";session.guess=result;}
+   else{session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;session.aki.currentStep=Number(result.step)||session.aki.currentStep;}
+   await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
+  }catch(e){console.error("Akinator answer failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator connection failed. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
+ }
 }
 if(i.isButton()&&i.customId.startsWith("music:")){
  const session=musicSessions.get(i.guild.id);if(!session)return i.reply({content:"This music session has ended. Use /play to start again.",flags:MessageFlags.Ephemeral});
@@ -921,7 +915,7 @@ if(n==="hunt"){const g=gameUser(i.guild.id,i.user.id),now=Date.now(),remaining=2
 if(n==="collection"){const g=gameUser(i.guild.id,i.user.id),items=Object.entries(g.creatures).sort((a,b)=>(rarityPower[creatureRarity[b[0]]||"Common"]-rarityPower[creatureRarity[a[0]]||"Common"])||b[1]-a[1]),total=items.reduce((sum,x)=>sum+x[1],0),rarities={};for(const [name,count] of items){const r=creatureRarity[name]||"Common";rarities[r]=(rarities[r]||0)+count;}const desc=items.length?items.map(([name,count])=>"• "+({Common:"⚪",Uncommon:"🟢",Rare:"🔵",Epic:"🟣",Legendary:"🟡"}[creatureRarity[name]||"Common"])+" **"+name+"** × "+count+" — "+(creatureRarity[name]||"Common")+" • Power "+rarityPower[creatureRarity[name]||"Common"]).join("\n"):"Your collection is empty. Start with /hunt!";return i.reply({embeds:[premiumEmbed(i.guild.id,"🎒 "+i.user.username.toUpperCase()+"’S CREATURE VAULT","**👛 Coins:** "+g.coins+"\n**🧬 Total creatures:** "+total+"\n**✨ Rarity collection:** "+Object.entries(rarities).map(([r,c])=>r+" "+c).join(" • ")+"\n\n"+desc)]});}
 if(n==="battle"){const g=gameUser(i.guild.id,i.user.id),owned=Object.keys(g.creatures);if(!owned.length)return i.reply({content:"You need a creature first! Use /hunt to collect one.",flags:MessageFlags.Ephemeral});const remaining=30000-(Date.now()-(g.lastBattle||0));if(remaining>0)return i.reply({content:"Your team needs a rest. Try again in "+Math.ceil(remaining/1000)+" seconds.",flags:MessageFlags.Ephemeral});g.lastBattle=Date.now();const hero=owned[Math.floor(Math.random()*owned.length)],foe=randomCreature(),heroRarity=creatureRarity[hero]||"Common",foeRarity=creatureRarity[foe]||"Common",power=rarityPower[heroRarity]+Math.floor(Math.random()*31),enemyPower=rarityPower[foeRarity]+Math.floor(Math.random()*31);let result,reward=0;if(power>enemyPower){result="🏆 **Victory!**";reward=({Common:25,Uncommon:35,Rare:50,Epic:70,Legendary:100})[foeRarity];g.wins++;g.coins+=reward;}else if(power===enemyPower){result="🤝 **Draw!**";reward=10;g.draws++;g.coins+=reward;}else if(g.healthPotionActive){g.healthPotionActive=false;result="🧪 **Potion saved your team!**";reward=10;g.draws++;g.coins+=reward;}else{result="💥 **Defeat!**";g.losses++;}const xp=awardGameXp(g,15);saveState();return i.reply({embeds:[premiumEmbed(i.guild.id,"⚔️ CREATURE ARENA",gameText("{user} sent **"+hero+"** into battle against wild **"+foe+"**!\n\n**Your creature:** "+heroRarity+" • Power "+power+"\n**Wild creature:** "+foeRarity+" • Power "+enemyPower+"\n\n"+result+(reward?"\n💰 **Reward:** "+reward+" coins":"\nTrain by hunting for rarer creatures and try again!")+"\n✨ **Game XP:** +"+xp+"\n\n**Record:** "+g.wins+"W / "+g.losses+"L / "+g.draws+"D",i.user))]});}
 if(n==="gameprofile"){const u=i.options.getUser("user")||i.user,g=gameUser(i.guild.id,u.id),total=Object.values(g.creatures).reduce((a,b)=>a+b,0),wins=g.wins||0,losses=g.losses||0,draws=g.draws||0,winRate=wins+losses?Math.round(wins/(wins+losses)*100):0;return i.reply({embeds:[premiumEmbed(i.guild.id,"🎮 "+u.username.toUpperCase()+"’S GAME PROFILE",gameText("{user}’s adventure stats\n\n👛 **Coins:** "+g.coins+"\n✨ **Game XP:** "+(g.xp||0)+" (Level "+(Math.floor((g.xp||0)/100)+1)+")\n🧭 **Hunts:** "+(g.hunts||0)+"\n🧬 **Creatures collected:** "+total+"\n⚔️ **Battle record:** "+wins+"W / "+losses+"L / "+draws+"D\n📈 **Win rate:** "+winRate+"%\n🔥 **Current daily streak:** "+(g.dailyStreak||0)+"\n🏅 **Best streak:** "+(g.bestStreak||0),u))]});}
-if(n==="akinator"){const session={userId:i.user.id,candidates:akinatorAnimals,asked:[],scores:{},eliminated:[],phase:"questions"};const msg=await i.reply({...akinatorPayload(session),fetchReply:true});akinatorSessions.set(msg.id,session);resetAkinatorTimeout(msg,i.user.id);return;}
+if(n==="akinator"){await i.deferReply();try{const session=await startAkinatorGame(i.user.id);const msg=await i.editReply(akinatorPayload(session));akinatorSessions.set(msg.id,session);resetAkinatorTimeout(msg,i.user.id);return;}catch(e){console.error("Akinator start failed:",e);return i.editReply("Akinator could not connect right now. Please try again in a moment.");}}
 if(n==="coinflip")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(n==="dice")return i.reply(dicePanel(i.guild.id,i.user));
 
