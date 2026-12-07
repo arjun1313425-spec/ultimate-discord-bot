@@ -1,0 +1,38 @@
+function createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle}) {
+  const truthTopics=["your childhood","your school years","your closest friendships","your family traditions","your first day at a new place","your favourite holiday","your biggest achievement","your funniest memory","your most awkward moment","your favourite hobby","your online life","your gaming habits","your music taste","your favourite movie","your favourite book","your dream job","your future plans","your biggest goal","your daily routine","your weekend plans","your first impression of this group","your best quality","your worst habit","your hidden talent","your biggest fear","your happiest memory","your most embarrassing memory","your favourite teacher","your school lunch memories","your first performance","your childhood nickname","your favourite childhood game","your favourite celebration","your birthday memories","your travel experiences","your dream destination","your favourite meal","your cooking skills","your fashion choices","your room decorations","your phone habits","your social media habits","your search history","your favourite app","your most-used emoji","your playlist","your favourite singer","your favourite sport","your team spirit","your fitness routine","your sleep schedule","your morning routine","your late-night thoughts","your biggest regret","your proudest moment","your most useful skill","your biggest challenge","your best decision","your toughest decision","your personal values","your sense of humour","your communication style","your first impression of someone here","your closest online friend","your oldest friendship","your newest friendship","your ideal day","your perfect weekend","your dream home","your favourite season","your favourite weather","your favourite animal","your pet memories","your favourite place","your hometown","your cultural traditions","your favourite subject","your least favourite subject","your learning style","your creative side","your artistic interests","your biggest inspiration","your role model","your favourite fictional character","your favourite quote","your bucket list","your comfort food","your guilty pleasure","your collection of keepsakes","your most-used phrase","your personal style","your sense of adventure","your problem-solving style","your reaction to surprises","your approach to teamwork","your way of celebrating","your way of relaxing","your plans for next year","your hopes for the future"];
+  const dareTopics=["a penguin","a dragon","a potato","a superhero","a detective","a space explorer","a talking cat","a time traveller","a pirate","a robot","a wizard","a friendly ghost","a secret agent","a movie villain","a cartoon character","a famous landmark","a dream vacation","a rainy day","a sunny afternoon","a snow day","a school subject","a video game","a board game","a mobile app","a fantasy world","a science experiment","a new invention","a strange food","a favourite snack","a cup of tea","a pizza topping","a fruit salad","a sandwich","a breakfast meal","a dessert","a musical instrument","a pop song","a movie soundtrack","a dance move","a sports team","a football match","a basketball game","a racing car","a bicycle","a skateboard","a rocket ship","a submarine","a treehouse","a haunted house","a secret garden","a mountain cabin","a beach day","a camping trip","a city skyline","a tiny island","a crowded market","a quiet library","a school corridor","a science lab","a space station","an underwater city","a jungle adventure","a desert expedition","a winter festival","a summer festival","a birthday party","a costume party","a talent show","a cooking contest","a spelling bee","a treasure hunt","a mystery novel","a fairy tale","a comic book","a weather forecast","a news report","a sports commentary","a product advertisement","a restaurant review","a travel vlog","a motivational speech","a silly invention","a made-up holiday","a new emoji","a funny nickname","a fictional pet","a dream job","a secret club","a magic spell","a friendly competition","a museum exhibit","a famous painting","a classic fairy tale","a school assembly","a group project","a surprise gift","a mystery box","a robot assistant","a talking alarm clock"];
+  truthTopics.push("your relationship with change");
+  dareTopics.push("a talking backpack");
+  const truthTemplates=[
+   "What is a moment from {topic} that still makes you smile?",
+   "What is one thing you wish you had known about {topic}?",
+   "What is the biggest lesson you have learned from {topic}?",
+   "What is a small detail about {topic} that most people do not know?",
+   "What is one decision involving {topic} that you would rethink?",
+   "What is the funniest thing that happened during {topic}?",
+   "What is something about {topic} that you are proud of?",
+   "What is one mystery you still have about {topic}?",
+   "Who would you trust most with a secret about {topic}?",
+   "If you could relive one part of {topic}, which part would you choose?"
+  ];
+  const dareTemplates=[
+   "Describe {topic} using only emojis.",
+   "Write a two-line poem about {topic}.",
+   "Invent a catchy slogan for {topic}.",
+   "Describe {topic} like it is a dramatic weather forecast.",
+   "Give {topic} a dramatic movie title.",
+   "Explain {topic} like an excited sports commentator.",
+   "Create a funny nickname inspired by {topic}.",
+   "Write a five-star review of {topic} in one sentence.",
+   "Make up a five-word story about {topic}.",
+   "Pitch {topic} as the next great superhero."
+  ];
+  const makePromptPool=(templates,topics)=>templates.flatMap(template=>topics.map(topic=>template.replaceAll("{topic}",topic)));
+  const gamePrompts={truth:makePromptPool(truthTemplates,truthTopics),dare:makePromptPool(dareTemplates,dareTopics)};
+  if(gamePrompts.truth.length!==1000||gamePrompts.dare.length!==1000)throw new Error("Truth/Dare prompt pool must contain exactly 1,000 prompts per category.");
+  function truthDarePanel(guildId,user,kind){const type=kind==="random"?(Math.random()<0.5?"truth":"dare"):kind;const list=gamePrompts[type],prompt=list[Math.floor(Math.random()*list.length)];const embed=premiumEmbed(guildId,"🎭 TRUTH OR DARE","**Requested by "+user+"**\n\n"+prompt+"\n\n**Type:** "+type.toUpperCase()+"  •  **Rating:** PG");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("truthdare:truth").setLabel("Truth").setEmoji("💚").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("truthdare:dare").setLabel("Dare").setEmoji("🔥").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("truthdare:random").setLabel("Random").setEmoji("🎲").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}
+  function coinflipPanel(guildId,user){const result=Math.random()<0.5?"Heads":"Tails";const embed=premiumEmbed(guildId,"🪙 COIN FLIP","**Requested by "+user+"**\n\n"+user+" flipped the coin… **"+result+"!**");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("coinflip:again").setLabel("Flip Again").setEmoji("🪙").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}
+  function dicePanel(guildId,user){const result=Math.floor(Math.random()*6)+1;const embed=premiumEmbed(guildId,"🎲 DICE ROLL","**Requested by "+user+"**\n\n"+user+" rolled a **"+result+"**.");const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dice:again").setLabel("Roll Again").setEmoji("🎲").setStyle(ButtonStyle.Primary));return {embeds:[embed],components:[row]};}
+  return {truthDarePanel,coinflipPanel,dicePanel,gamePrompts};
+}
+module.exports = { createSimpleGames };
