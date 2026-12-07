@@ -25,7 +25,7 @@ const {registerAuditEvents}=loadFeatureModule("audit events",()=>require("./src/
 const {registerMemberProtectionEvents}=loadFeatureModule("member protection events",()=>require("./src/events/memberProtection"),{registerMemberProtectionEvents:()=>{}});
 const {registerMemberLogEvents}=loadFeatureModule("member log events",()=>require("./src/events/memberLogs"),{registerMemberLogEvents:()=>{}});
 const {registerGuildLifecycleEvents}=loadFeatureModule("guild lifecycle events",()=>require("./src/events/guildLifecycle"),{registerGuildLifecycleEvents:()=>{}});
-const {createInteractionHandler}=loadFeatureModule("interaction router",()=>require("./src/events/interactionHandler"),{createInteractionHandler:()=>async()=>false});
+const {createInteractionHandler}=loadFeatureModule("interaction router",()=>require("./src/events/interactionHandler"),{createInteractionHandler:()=>async i=>{if(i?.isRepliable?.())await i.reply({content:"NOTKING interactions are temporarily unavailable. Other bot features remain online.",flags:MessageFlags.Ephemeral}).catch(()=>{});return true;}});
 const {createGiveawayFeature}=loadFeatureModule("giveaway feature",()=>require("./src/features/giveaways/feature"),{createGiveawayFeature:()=>({endGiveaway:async()=>{}})});
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const {sendLog}=createAuditLogger({getCfg});
