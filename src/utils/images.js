@@ -1,0 +1,3 @@
+async function imageData(url){if(!url.startsWith("https://"))throw new Error("Use a secure HTTPS image URL.");const response=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error("Could not download that image URL.");const type=(response.headers.get("content-type")||"").split(";")[0].toLowerCase();if(!["image/png","image/jpeg","image/webp","image/gif"].includes(type))throw new Error("Image must be PNG, JPG, WEBP or GIF.");const data=Buffer.from(await response.arrayBuffer());if(data.length>8*1024*1024)throw new Error("Image must be smaller than 8 MB.");return "data:"+type+";base64,"+data.toString("base64");}
+
+module.exports = { imageData };
