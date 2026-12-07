@@ -1,11 +1,13 @@
 "use strict";
 const {createTicketApplicationHandler}=require("../features/interactions/ticketsApplications");
 const {createMinecraftInteractionHandler}=require("../features/interactions/minecraft");
+const {createSetupInteractionHandler}=require("../features/interactions/setup");
 
 function createInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
  const handleTicketApplicationInteraction=createTicketApplicationHandler(deps);
  const handleMinecraftInteraction=createMinecraftInteractionHandler(deps);
+ const handleSetupInteraction=createSetupInteractionHandler(deps);
  return async function handleInteraction(i){try{
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
 
@@ -20,6 +22,7 @@ if(!i.inGuild()){
 }
 if(await handleTicketApplicationInteraction(i))return;
 if(await handleMinecraftInteraction(i))return;
+if(await handleSetupInteraction(i))return;
 if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slice("truthdare:".length);if(!["truth","dare","random"].includes(kind))return i.reply({content:"That Truth or Dare button is invalid.",flags:MessageFlags.Ephemeral});return i.reply(truthDarePanel(i.guild.id,i.user,kind));}
 if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
@@ -157,12 +160,8 @@ if(i.isButton()){
   await i.message.edit({content:"",embeds:[new EmbedBuilder().setColor(copied.length?0x2ECC71:0xE74C3C).setTitle("📦 Asset Copy Complete").setDescription("**Destination:** "+dest.name+"\n**Copied:** "+copied.length+"\n**Skipped/failed:** "+failed.length).addFields({name:"Copied assets",value:copied.length?copied.join(", ").slice(0,1024):"None"},{name:"Skipped / failed",value:failed.length?failed.join(", ").slice(0,1024):"None"}).setTimestamp()],components:[]}).catch(()=>{});
   return i.editReply("Finished copying to **"+dest.name+"**. Copied: **"+copied.length+"** • Skipped/failed: **"+failed.length+"**.");
  }
- if(i.customId.startsWith("setup:page:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can use setup.",flags:replyFlags(i.guild?.id)});return i.update(setupPanel(i.guild.id,Number(i.customId.split(":")[2])));}
-if(i.customId==="setup:welcomePreview"){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner or configured staff can preview welcome settings.",flags:MessageFlags.Ephemeral});const preview=welcomeEmbed(i.guild);if(!preview)return i.reply({content:"No welcome embed is configured yet. Edit the title, message, banner or footer first.",flags:MessageFlags.Ephemeral});return i.reply({embeds:[preview],flags:MessageFlags.Ephemeral});}if(i.customId.startsWith("setup:edit:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});const key=i.customId.slice("setup:edit:".length),map={welcomeMessage:["Edit welcome message","Welcome message",TextInputStyle.Paragraph,4000,"welcomeMessage","Welcome {user} to {server}!"],welcomeTitle:["Edit welcome title","Title",TextInputStyle.Short,256,"welcomeTitle","Welcome to {server}"],welcomeImage:["Edit welcome banner","HTTPS image URL or none",TextInputStyle.Short,500,"welcomeImage","none"],welcomeColor:["Edit embed colour","Hex colour, e.g. #7B2CFF",TextInputStyle.Short,7,"welcomeColor","#7B2CFF"],welcomeFooter:["Edit welcome footer","Footer text or none",TextInputStyle.Short,2048,"welcomeFooter","Welcome to {server}!"],brandEmoji:["Edit server brand emoji","Brand emoji",TextInputStyle.Short,80,"brandEmoji","✦"]},v=map[key];if(!v)return i.reply({content:"Unknown setting.",flags:MessageFlags.Ephemeral});const cfg=getCfg(i.guild.id),modal=new ModalBuilder().setCustomId("setup:modal:"+key).setTitle(v[0]),input=new TextInputBuilder().setCustomId("value").setLabel(v[1]).setStyle(v[2]).setRequired(true).setMaxLength(v[3]).setValue(String(cfg[v[4]]??v[5]).slice(0,v[3]));modal.addComponents(new ActionRowBuilder().addComponents(input));return i.showModal(modal);}
-
+ 
 }
-if(i.isModalSubmit()&&i.customId.startsWith("setup:modal:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});const key=i.customId.slice("setup:modal:".length),value=i.fields.getTextInputValue("value").trim();if(key==="welcomeMessage"||key==="brandEmoji")setCfg(i.guild.id,key,value);else if(["welcomeTitle","welcomeImage","welcomeColor","welcomeFooter"].includes(key)){if(key==="welcomeImage"&&value.toLowerCase()!=="none"&&!/^https:\/\//i.test(value))return i.reply({content:"Use an HTTPS image URL, or none to remove the banner.",flags:MessageFlags.Ephemeral});if(key==="welcomeColor"&&value.toLowerCase()!=="none"&&!/^#?[0-9a-fA-F]{6}$/.test(value))return i.reply({content:"Enter a 6-digit hex colour such as #7B2CFF, or none for default.",flags:MessageFlags.Ephemeral});const val=value.toLowerCase()==="none"?"":key==="welcomeColor"&&!value.startsWith("#")?"#"+value:value;setCfg(i.guild.id,key,val);}return i.reply({content:"Setting saved for this server. Open /setup → Community to preview it.",flags:MessageFlags.Ephemeral});}
-
 if(!i.isChatInputCommand())return;const n=i.commandName;
 if(n==="ping"&&!isBotOwner(i.user))return i.reply({content:"🔒 `/ping` is restricted to the NOTKING bot owner.",flags:MessageFlags.Ephemeral});
 if(n!=="commandchannel"&&!isBotOwner(i.user)&&i.guild.ownerId!==i.user.id&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){
