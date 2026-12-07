@@ -1,6 +1,6 @@
 "use strict";
 function createSetupInteractionHandler(deps){
- const {ActionRowBuilder,BOT_OWNER_ID,EmbedBuilder,MessageFlags,ModalBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed}=deps;
+ const {ActionRowBuilder,BOT_OWNER_ID,EmbedBuilder,MessageFlags,ModalBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
   if(i.isButton()&&(i.customId.startsWith("setup:page:")||i.customId==="setup:welcomePreview"||i.customId.startsWith("setup:edit:"))){
