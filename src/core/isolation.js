@@ -1,4 +1,17 @@
 "use strict";
+function loadFeatureModule(name,loader,fallback={},logger=console){
+ try{
+  const loaded=loader();
+  if(!loaded||typeof loaded!=="object")throw new Error("Module did not export an object.");
+  for(const [key,value] of Object.entries(fallback)){
+   if(typeof loaded[key]!==typeof value)throw new Error("Required export is missing: "+key);
+  }
+  return loaded;
+ }catch(error){
+  logger.error("Feature module unavailable ("+name+"); using safe fallback:",error);
+  return fallback;
+ }
+}
 function createFeatureRunner({replyFlags=()=>0,logger=console}={}){
  return async function runFeature(name,handler,...args){
   try{return await handler(...args);}
@@ -37,4 +50,4 @@ function createIsolatedClient(client,{logger=console}={}){
   return typeof value==="function"?value.bind(target):value;
  }});
 }
-module.exports={createFeatureRunner,createIsolatedClient};
+module.exports={loadFeatureModule,createFeatureRunner,createIsolatedClient};
