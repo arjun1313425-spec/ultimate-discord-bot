@@ -9,6 +9,7 @@ const {createTicketSystem}=require("./src/features/tickets/system");
 const {createMusicPanelRenderer}=require("./src/features/music/panel");
 const {createMusicEngine}=require("./src/features/music/engine");
 const {createSimpleGames}=require("./src/features/games/simple");
+const {createWelcomeFeature}=require("./src/features/welcome/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
@@ -91,7 +92,7 @@ async function updateMemberCounter(guild){const id=getCfg(guild.id).memberCountC
 const premiumEmbed=(guildId,title,description)=>new EmbedBuilder().setColor(PURPLE).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:BRAND+"  •  Premium Server Suite"}).setTimestamp();
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
-function welcomeEmbed(guild,member=null){const cfg=getCfg(guild.id),fill=t=>String(t||"").replaceAll("{user}",member?member.toString():"@NewMember").replaceAll("{server}",guild.name).replaceAll("{count}",String(guild.memberCount));const e=new EmbedBuilder();if(cfg.welcomeColor){const raw=cfg.welcomeColor.replace(/^#/,"");if(/^[0-9a-fA-F]{6}$/.test(raw))e.setColor(parseInt(raw,16));}if(cfg.welcomeTitle)e.setTitle(fill(cfg.welcomeTitle).slice(0,256));if(cfg.welcomeMessage)e.setDescription(fill(cfg.welcomeMessage).slice(0,4000));if(cfg.welcomeImage)e.setImage(cfg.welcomeImage);if(cfg.welcomeFooter)e.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048)});if(!cfg.welcomeTitle&&!cfg.welcomeMessage&&!cfg.welcomeImage&&!cfg.welcomeFooter)return null;e.addFields({name:"🌐 Official NOTKING Community",value:"[Join our official Discord server](https://discord.gg/59JzufZ9uy)"});e.setTimestamp();return e;}
+const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder});
 function setupPanel(guildId,page=0,channelId=null){
 const c=getCfg(guildId),pages=["Overview","Roles","Logs","Moderation","Ticket Setup","Welcome Setup","Automation","Branding","Application Setup"];
 page=Math.max(0,Math.min(pages.length-1,Number(page)||0));
