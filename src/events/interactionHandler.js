@@ -1,4 +1,5 @@
 "use strict";
+const {loadFeatureModule,createFeatureRunner}=require("../core/isolation");
 const unavailableFactory=()=>async interaction=>{
  const payload={content:"This feature is temporarily unavailable. Other NOTKING features are still running.",flags:64};
  if(interaction?.isRepliable?.()){
@@ -8,26 +9,26 @@ const unavailableFactory=()=>async interaction=>{
  }
  return true;
 };
-const {createTicketApplicationHandler}=loadFeatureModule("interactions/ticketsApplications",()=>require("../features/interactions/ticketsApplications"),{createTicketApplicationHandler:()=>async()=>false});
-const {createMinecraftInteractionHandler}=loadFeatureModule("interactions/minecraft",()=>require("../features/interactions/minecraft"),{createMinecraftInteractionHandler:()=>async()=>false});
-const {createSetupInteractionHandler}=loadFeatureModule("interactions/setup",()=>require("../features/interactions/setup"),{createSetupInteractionHandler:()=>async()=>false});
-const {createSetupSelectorHandler}=loadFeatureModule("interactions/setupSelectors",()=>require("../features/interactions/setupSelectors"),{createSetupSelectorHandler:()=>async()=>false});
-const {createMusicInteractionHandler}=loadFeatureModule("interactions/music",()=>require("../features/interactions/music"),{createMusicInteractionHandler:()=>async()=>false});
-const {createGameCommandHandler,createGameComponentHandler}=loadFeatureModule("interactions/games",()=>require("../features/interactions/games"),{createGameCommandHandler:()=>async()=>false,createGameComponentHandler:()=>async()=>false});
-const {createPollSuggestionHandler}=loadFeatureModule("interactions/pollsSuggestions",()=>require("../features/interactions/pollsSuggestions"),{createPollSuggestionHandler:()=>async()=>false});
-const {createAssetCopyInteractionHandler}=loadFeatureModule("interactions/assetCopy",()=>require("../features/interactions/assetCopy"),{createAssetCopyInteractionHandler:()=>async()=>false});
-const {createHelpNavigationHandler}=loadFeatureModule("interactions/helpNavigation",()=>require("../features/interactions/helpNavigation"),{createHelpNavigationHandler:()=>async()=>false});
-const {loadFeatureModule,createFeatureRunner}=require("../core/isolation");
-const {createOwnerCommandHandler}=loadFeatureModule("commands/owner",()=>require("../features/commands/owner"),{createOwnerCommandHandler:()=>async()=>false});
-const {createMusicCommandHandler}=loadFeatureModule("commands/music",()=>require("../features/commands/music"),{createMusicCommandHandler:()=>async()=>false});
-const {createAssetCopyCommandHandler}=loadFeatureModule("commands/assetCopy",()=>require("../features/commands/assetCopy"),{createAssetCopyCommandHandler:()=>async()=>false});
-const {createServerConfigCommandHandler}=loadFeatureModule("commands/serverConfig",()=>require("../features/commands/serverConfig"),{createServerConfigCommandHandler:()=>async()=>false});
-const {createCommunityCommandHandler}=loadFeatureModule("commands/community",()=>require("../features/commands/community"),{createCommunityCommandHandler:()=>async()=>false});
-const {createModerationCommandHandler}=loadFeatureModule("commands/moderation",()=>require("../features/commands/moderation"),{createModerationCommandHandler:()=>async()=>false});
-const {createCommunityAdminCommandHandler}=loadFeatureModule("commands/communityAdmin",()=>require("../features/commands/communityAdmin"),{createCommunityAdminCommandHandler:()=>async()=>false});
-const {createTicketsCommandHandler}=loadFeatureModule("commands/tickets",()=>require("../features/commands/tickets"),{createTicketsCommandHandler:()=>async()=>false});
-const {createInformationCommandHandler}=loadFeatureModule("commands/information",()=>require("../features/commands/information"),{createInformationCommandHandler:()=>async()=>false});
-const {createModerationAdminCommandHandler}=loadFeatureModule("commands/moderationAdmin",()=>require("../features/commands/moderationAdmin"),{createModerationAdminCommandHandler:()=>async()=>false});
+const {createTicketApplicationHandler}=loadFeatureModule("interactions/ticketsApplications",()=>require("../features/interactions/ticketsApplications"),{createTicketApplicationHandler:unavailableFactory});
+const {createMinecraftInteractionHandler}=loadFeatureModule("interactions/minecraft",()=>require("../features/interactions/minecraft"),{createMinecraftInteractionHandler:unavailableFactory});
+const {createSetupInteractionHandler}=loadFeatureModule("interactions/setup",()=>require("../features/interactions/setup"),{createSetupInteractionHandler:unavailableFactory});
+const {createSetupSelectorHandler}=loadFeatureModule("interactions/setupSelectors",()=>require("../features/interactions/setupSelectors"),{createSetupSelectorHandler:unavailableFactory});
+const {createMusicInteractionHandler}=loadFeatureModule("interactions/music",()=>require("../features/interactions/music"),{createMusicInteractionHandler:unavailableFactory});
+const {createGameCommandHandler,createGameComponentHandler}=loadFeatureModule("interactions/games",()=>require("../features/interactions/games"),{createGameCommandHandler:unavailableFactory,createGameComponentHandler:unavailableFactory});
+const {createPollSuggestionHandler}=loadFeatureModule("interactions/pollsSuggestions",()=>require("../features/interactions/pollsSuggestions"),{createPollSuggestionHandler:unavailableFactory});
+const {createAssetCopyInteractionHandler}=loadFeatureModule("interactions/assetCopy",()=>require("../features/interactions/assetCopy"),{createAssetCopyInteractionHandler:unavailableFactory});
+const {createHelpNavigationHandler}=loadFeatureModule("interactions/helpNavigation",()=>require("../features/interactions/helpNavigation"),{createHelpNavigationHandler:unavailableFactory});
+
+const {createOwnerCommandHandler}=loadFeatureModule("commands/owner",()=>require("../features/commands/owner"),{createOwnerCommandHandler:unavailableFactory});
+const {createMusicCommandHandler}=loadFeatureModule("commands/music",()=>require("../features/commands/music"),{createMusicCommandHandler:unavailableFactory});
+const {createAssetCopyCommandHandler}=loadFeatureModule("commands/assetCopy",()=>require("../features/commands/assetCopy"),{createAssetCopyCommandHandler:unavailableFactory});
+const {createServerConfigCommandHandler}=loadFeatureModule("commands/serverConfig",()=>require("../features/commands/serverConfig"),{createServerConfigCommandHandler:unavailableFactory});
+const {createCommunityCommandHandler}=loadFeatureModule("commands/community",()=>require("../features/commands/community"),{createCommunityCommandHandler:unavailableFactory});
+const {createModerationCommandHandler}=loadFeatureModule("commands/moderation",()=>require("../features/commands/moderation"),{createModerationCommandHandler:unavailableFactory});
+const {createCommunityAdminCommandHandler}=loadFeatureModule("commands/communityAdmin",()=>require("../features/commands/communityAdmin"),{createCommunityAdminCommandHandler:unavailableFactory});
+const {createTicketsCommandHandler}=loadFeatureModule("commands/tickets",()=>require("../features/commands/tickets"),{createTicketsCommandHandler:unavailableFactory});
+const {createInformationCommandHandler}=loadFeatureModule("commands/information",()=>require("../features/commands/information"),{createInformationCommandHandler:unavailableFactory});
+const {createModerationAdminCommandHandler}=loadFeatureModule("commands/moderationAdmin",()=>require("../features/commands/moderationAdmin"),{createModerationAdminCommandHandler:unavailableFactory});
 
 function createInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
