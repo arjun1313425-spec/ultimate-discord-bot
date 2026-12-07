@@ -1,4 +1,13 @@
 "use strict";
+const unavailableFactory=()=>async interaction=>{
+ const payload={content:"This feature is temporarily unavailable. Other NOTKING features are still running.",flags:64};
+ if(interaction?.isRepliable?.()){
+  if(interaction.deferred)await interaction.editReply(payload).catch(()=>{});
+  else if(interaction.replied)await interaction.followUp(payload).catch(()=>{});
+  else await interaction.reply(payload).catch(()=>{});
+ }
+ return true;
+};
 const {createTicketApplicationHandler}=loadFeatureModule("interactions/ticketsApplications",()=>require("../features/interactions/ticketsApplications"),{createTicketApplicationHandler:()=>async()=>false});
 const {createMinecraftInteractionHandler}=loadFeatureModule("interactions/minecraft",()=>require("../features/interactions/minecraft"),{createMinecraftInteractionHandler:()=>async()=>false});
 const {createSetupInteractionHandler}=loadFeatureModule("interactions/setup",()=>require("../features/interactions/setup"),{createSetupInteractionHandler:()=>async()=>false});
