@@ -22,4 +22,46 @@ if(n==="dice")return i.reply(dicePanel(i.guild.id,i.user));
  };
 }
 
-module.exports={createGameCommandHandler};
+
+function createGameComponentHandler(deps) {
+ const {MessageFlags,EmbedBuilder,akinatorPayload,akinatorSessions,akinatorStartRow,gameUser,resetAkinatorTimeout,saveState,startAkinatorGame,stopAkinatorTimeout}=deps;
+ return async function handleGameComponentInteraction(i) {
+if(i.isButton()&&i.customId.startsWith("akinator:")){
+ const action=i.customId.slice("akinator:".length),messageId=i.message.id;
+ if(action.startsWith("start:")){
+  const ownerId=action.slice("start:".length);if(i.user.id!==ownerId)return i.reply({content:"Only the person who started this Akinator game can restart it.",flags:MessageFlags.Ephemeral});
+  await i.deferUpdate();
+  try{const fresh=await startAkinatorGame(ownerId);akinatorSessions.set(messageId,fresh);await i.message.edit(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;}
+  catch(e){console.error("Akinator restart failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not connect. Press Start to try again.")],components:[akinatorStartRow(ownerId)]}).catch(()=>{});}
+ }
+ const session=akinatorSessions.get(messageId);if(!session)return i.reply({content:"This Akinator game has expired. Press Start to play again.",flags:MessageFlags.Ephemeral});
+ if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
+ if(action==="correct"){
+  stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);
+  const g=gameUser(i.guild.id,i.user.id);g.coins=(g.coins||0)+2;saveState();
+  const guess=session.guess||{},embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\n\nNOTKING guessed **"+(guess.name_proposition||"your character")+"**!\n"+(guess.description_proposition||"")+"\n\n🪙 **You earned 2 coins.**");
+  if(guess.photo&&/^https?:\/\//i.test(guess.photo))embed.setImage(guess.photo);
+  return i.update({embeds:[embed],components:[akinatorStartRow(session.userId)]});
+ }
+ if(action==="wrong"){
+  await i.deferUpdate();
+  try{const result=await session.aki.continue();session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;}
+  catch(e){console.error("Akinator continue failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not continue. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
+ }
+ if(action.startsWith("answer:")){
+  const answer=Number(action.slice("answer:".length));if(!Number.isInteger(answer)||answer<0||answer>4)return i.reply({content:"That answer button is invalid.",flags:MessageFlags.Ephemeral});
+  await i.deferUpdate();
+  try{
+   const result=await session.aki.step(answer);
+   if(result?.id_base_proposition){session.phase="guess";session.guess=result;}
+   else{session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;session.aki.currentStep=Number(result.step)||session.aki.currentStep;}
+   await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
+  }catch(e){console.error("Akinator answer failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator connection failed. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
+ }
+}
+
+ return false;
+ };
+}
+
+module.exports={createGameCommandHandler,createGameComponentHandler};
