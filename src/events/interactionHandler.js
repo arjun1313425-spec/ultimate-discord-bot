@@ -6,6 +6,7 @@ const {createSetupSelectorHandler}=require("../features/interactions/setupSelect
 const {createMusicInteractionHandler}=require("../features/interactions/music");
 const {createGameCommandHandler,createGameComponentHandler}=require("../features/interactions/games");
 const {createPollSuggestionHandler}=require("../features/interactions/pollsSuggestions");
+const {createAssetCopyInteractionHandler}=require("../features/interactions/assetCopy");
 
 function createInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
@@ -17,6 +18,7 @@ function createInteractionHandler(deps){
  const handleGameCommand=createGameCommandHandler(deps);
  const handleGameComponentInteraction=createGameComponentHandler(deps);
  const handlePollSuggestionInteraction=createPollSuggestionHandler(deps);
+ const handleAssetCopyInteraction=createAssetCopyInteractionHandler(deps);
  return async function handleInteraction(i){try{
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
 
@@ -37,13 +39,7 @@ if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slic
 if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
 if(await handleGameComponentInteraction(i))return;
-if(i.isStringSelectMenu()&&i.customId.startsWith("steal:")){
-  const entry=stealPanels.get(i.message.id);if(!entry)return i.reply({content:"This asset-copy panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
-  if(i.customId==="steal:dest")entry.destinationId=i.values[0];
-  else if(i.customId==="steal:emoji"){const pageIds=entry.emojis.slice((entry.emojiPage||0)*25,(entry.emojiPage||0)*25+25).map(x=>x.id);entry.selectedEmojis=[...entry.selectedEmojis.filter(id=>!pageIds.includes(id)),...i.values];}
-  else if(i.customId==="steal:sticker"){const pageIds=entry.stickers.slice((entry.stickerPage||0)*25,(entry.stickerPage||0)*25+25).map(x=>x.id);entry.selectedStickers=[...entry.selectedStickers.filter(id=>!pageIds.includes(id)),...i.values];}
-  return i.update(stealPanelPayload(entry));
- }
+if(await handleAssetCopyInteraction(i))return;
  if(i.isButton()&&i.customId.startsWith("mention:")){const view=i.customId.split(":")[1];return i.update(view==="help"?helpPanel(i.guild.id,null,i.user.id):mentionPanel(i.guild.id,i.user.id,view));}
   if(i.isStringSelectMenu()&&i.customId==="help:category")return i.update(helpPanel(i.guild.id,i.values[0],i.user.id));
 
@@ -55,42 +51,7 @@ if(i.isButton()){
 
 
 
- const stealEntry=stealPanels.get(i.message.id);
- if(i.customId.startsWith("steal:")&&["steal:eprev","steal:enext","steal:sprev","steal:snext"].includes(i.customId)){
-  if(!stealEntry)return i.reply({content:"This asset-copy panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
-  if(i.customId==="steal:eprev")stealEntry.emojiPage=Math.max(0,(stealEntry.emojiPage||0)-1);
-  if(i.customId==="steal:enext")stealEntry.emojiPage=Math.min(Math.ceil(stealEntry.emojis.length/25)-1,(stealEntry.emojiPage||0)+1);
-  if(i.customId==="steal:sprev")stealEntry.stickerPage=Math.max(0,(stealEntry.stickerPage||0)-1);
-  if(i.customId==="steal:snext")stealEntry.stickerPage=Math.min(Math.ceil(stealEntry.stickers.length/25)-1,(stealEntry.stickerPage||0)+1);
-  return i.update(stealPanelPayload(stealEntry));
- }
- if(i.customId==="steal:cancel"){stealPanels.delete(i.message.id);return i.update({content:"Asset-copy session cancelled.",embeds:[],components:[]});}
- if(i.customId==="steal:copy"){
-  const entry=stealPanels.get(i.message.id);if(!entry)return i.reply({content:"This panel expired. Run /steal again.",flags:MessageFlags.Ephemeral});
-  if(!entry.destinationId)return i.reply({content:"Choose a destination server first.",flags:MessageFlags.Ephemeral});
-  if(!entry.selectedEmojis.length&&!entry.selectedStickers.length)return i.reply({content:"Select at least one emoji or sticker to copy.",flags:MessageFlags.Ephemeral});
-  await i.deferReply({flags:MessageFlags.Ephemeral});
-  const dest=await client.guilds.fetch(entry.destinationId).catch(()=>null);
-  if(!dest)return i.editReply("I am no longer in that destination server.");
-  const member=await dest.members.fetch(i.user.id).catch(()=>null);
-  if(!isBotOwner(i.user)&&(!member||!member.permissions.has(PermissionFlagsBits.ManageGuild)))return i.editReply("You must be a member with **Manage Server** permission in the destination server.");
-  const me=await dest.members.fetchMe().catch(()=>null);
-  if(!me?.permissions.has(PermissionFlagsBits.ManageGuildExpressions))return i.editReply("NOTKING needs **Manage Expressions** permission in the destination server.");
-  const copied=[],failed=[];
-  for(const id of entry.selectedEmojis){
-   const asset=entry.emojis.find(x=>x.id===id);if(!asset)continue;
-   if(dest.emojis.cache.some(e=>e.name===asset.name)){failed.push(":"+asset.name+": (name already exists)");continue;}
-   try{await dest.emojis.create({attachment:asset.url,name:asset.name,reason:"Copied with NOTKING asset copier by "+i.user.tag});copied.push(":"+asset.name+":");}catch(e){console.error("Steal emoji copy failed:",e);failed.push(":"+asset.name+": (Discord rejected it)");}
-  }
-  for(const id of entry.selectedStickers){
-   const asset=entry.stickers.find(x=>x.id===id);if(!asset)continue;
-   if(dest.stickers.cache.some(st=>st.name.toLowerCase()===asset.name.toLowerCase())){failed.push(asset.name+" (name already exists)");continue;}
-   try{await dest.stickers.create({file:asset.url,name:asset.name,tags:(asset.tags||"notking").slice(0,30),reason:"Copied with NOTKING asset copier by "+i.user.tag});copied.push(asset.name+" (sticker)");}catch(e){console.error("Steal sticker copy failed:",e);failed.push(asset.name+" (unsupported format, limit, or Discord rejection)");}
-  }
-  stealPanels.delete(i.message.id);
-  await i.message.edit({content:"",embeds:[new EmbedBuilder().setColor(copied.length?0x2ECC71:0xE74C3C).setTitle("📦 Asset Copy Complete").setDescription("**Destination:** "+dest.name+"\n**Copied:** "+copied.length+"\n**Skipped/failed:** "+failed.length).addFields({name:"Copied assets",value:copied.length?copied.join(", ").slice(0,1024):"None"},{name:"Skipped / failed",value:failed.length?failed.join(", ").slice(0,1024):"None"}).setTimestamp()],components:[]}).catch(()=>{});
-  return i.editReply("Finished copying to **"+dest.name+"**. Copied: **"+copied.length+"** • Skipped/failed: **"+failed.length+"**.");
- }
+
  
 }
 if(!i.isChatInputCommand())return;const n=i.commandName;
