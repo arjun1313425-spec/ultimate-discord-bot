@@ -158,6 +158,7 @@ const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=proce
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
 const eventClient=createIsolatedClient(client);
+const BOT_OWNER_ID="1227425503384698967";
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
 registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
@@ -313,7 +314,6 @@ new SlashCommandBuilder().setName("247").setDescription("Keep NOTKING connected 
 
 
 ].map(c=>c.toJSON());
-const BOT_OWNER_ID="1227425503384698967";
 const isBotOwner=user=>user?.id===BOT_OWNER_ID;
 const {createStaffChecker}=require("./src/core/permissions");
 const staff=createStaffChecker({getCfg,PermissionFlagsBits,BOT_OWNER_ID});
