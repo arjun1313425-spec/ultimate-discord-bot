@@ -2,7 +2,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {EventEmitter}=require("node:events");
-const {createFeatureRunner,createIsolatedClient}=require("../src/core/isolation");
+const {loadFeatureModule,createFeatureRunner,createIsolatedClient}=require("../src/core/isolation");
 
 test("feature runner catches errors and allows later features to run",async()=>{
  const errors=[],replies=[];
@@ -47,5 +47,19 @@ test("isolated client catches synchronous listener errors",()=>{
  safe.on("sample",()=>{healthy++;});
  client.emit("sample");
  assert.equal(healthy,1);
+ assert.equal(errors.length,1);
+});
+
+test("broken feature modules fall back without breaking module startup",()=>{
+ const errors=[];
+ const fallback={createFeature:()=>()=>false};
+ const loaded=loadFeatureModule("broken",()=>{throw new Error("bad module");},fallback,{error:(...x)=>errors.push(x)});
+ assert.equal(loaded.createFeature, fallback.createFeature);
+ assert.equal(errors.length,1);
+});
+test("missing required exports use the fallback module",()=>{
+ const fallback={createFeature:()=>()=>false},errors=[];
+ const loaded=loadFeatureModule("incomplete",()=>({}),fallback,{error:(...x)=>errors.push(x)});
+ assert.equal(loaded.createFeature, fallback.createFeature);
  assert.equal(errors.length,1);
 });
