@@ -11,6 +11,7 @@ const {createMusicEngine}=require("./src/features/music/engine");
 const {createSimpleGames}=require("./src/features/games/simple");
 const {createWelcomeFeature}=require("./src/features/welcome/feature");
 const {createMemberCounter}=require("./src/features/members/counter");
+const {createModerationLogger}=require("./src/features/moderation/logging");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
@@ -84,7 +85,7 @@ async function pollYouTubeSubscriptions(){
 }
 
 
-async function recordMod(guildId,action,detail,actor="NOTKING"){const guild=client.guilds.cache.get(guildId);if(!guild)return false;return sendLog(guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("📋 "+action).setDescription(String(detail||"").slice(0,3500)).addFields({name:"Performed by",value:String(actor||"NOTKING").slice(0,256)}).setTimestamp());}
+const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
 const brandMark=guildId=>getCfg(guildId).brandEmoji||"✦";
