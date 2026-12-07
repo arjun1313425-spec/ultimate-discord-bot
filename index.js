@@ -17,6 +17,7 @@ const {createAuditLogger}=require("./src/utils/logger");
 const {registerInviteEvents}=require("./src/events/invites");
 const {registerWelcomeEvents}=require("./src/events/welcome");
 const {registerMessageLogEvents}=require("./src/events/messageLogs");
+const {registerVoiceEvents}=require("./src/events/voice");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const {sendLog}=createAuditLogger({getCfg});
@@ -151,6 +152,7 @@ const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.Gui
 registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
 registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
 registerMessageLogEvents({client,snipeCache,sendLog,EmbedBuilder});
+registerVoiceEvents({client,sendLog,EmbedBuilder});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
@@ -501,7 +503,7 @@ client.on("guildAuditLogEntryCreate",async(entry,guild)=>{try{
 }catch(e){console.error("Audit log mirror error:",e);}});
 client.on("guildMemberRemove",async m=>{try{await updateMemberCounter(m.guild);await sendLog(m.guild,"audit",new EmbedBuilder().setColor(0xE67E22).setAuthor({name:m.user.tag,iconURL:m.user.displayAvatarURL({size:128})}).setTitle("📤 Member left").setDescription("<@"+m.id+"> left the server.").setThumbnail(m.user.displayAvatarURL({size:256})).setTimestamp());}catch(e){console.error("Member leave log failed:",e);}});
 client.on("guildMemberUpdate",async(oldM,newM)=>{try{const before=oldM.roles.cache,after=newM.roles.cache,added=after.filter(r=>!before.has(r.id)),removed=before.filter(r=>!after.has(r.id));const cfgNow=getCfg(newM.guild.id),np=cfgNow.nicknameProtection||{enabled:Boolean(cfgNow.guard?.nickname),words:["fuck","shit","bitch","asshole","cunt"]};if(np.enabled&&oldM.nickname!==newM.nickname&&newM.nickname&&np.words?.some(w=>w&&newM.nickname.toLowerCase().includes(w))){if(newM.manageable)await newM.setNickname(oldM.nickname||null,"NOTKING nickname protection").catch(e=>console.error("Nickname restore failed:",e));recordMod(newM.guild.id,"Nickname protection",newM.user.tag+" attempted a blocked nickname","NOTKING");await sendLog(newM.guild,"all",premiumEmbed(newM.guild.id,"🛡️ NICKNAME PROTECTION","Restored "+newM.user+"’s previous nickname because it contained a blocked term."));}}catch(e){console.error("Member update protection failed:",e);}});
-client.on("voiceStateUpdate",async(oldState,newState)=>{try{const member=newState.member||oldState.member,guild=newState.guild||oldState.guild;if(!guild||!member||member.user?.bot)return;const before=oldState.channel,after=newState.channel;let title="",detail="";if(!before&&after){title="🔊 Member joined voice";detail=member.user.tag+" joined <#"+after.id+">.";}else if(before&&!after){title="🔇 Member left voice";detail=member.user.tag+" left <#"+before.id+">.";}else if(before&&after&&before.id!==after.id){title="🔀 Member moved voice channels";detail=member.user.tag+" moved from <#"+before.id+"> to <#"+after.id+">.";}else{const changes=[];if(oldState.serverMute!==newState.serverMute)changes.push(newState.serverMute?"Server muted":"Server unmuted");if(oldState.serverDeaf!==newState.serverDeaf)changes.push(newState.serverDeaf?"Server deafened":"Server undeafened");if(oldState.selfMute!==newState.selfMute)changes.push(newState.selfMute?"Self-muted":"Self-unmuted");if(oldState.selfDeaf!==newState.selfDeaf)changes.push(newState.selfDeaf?"Self-deafened":"Self-undeafened");if(oldState.streaming!==newState.streaming)changes.push(newState.streaming?"Started streaming":"Stopped streaming");if(oldState.selfVideo!==newState.selfVideo)changes.push(newState.selfVideo?"Camera enabled":"Camera disabled");if(!changes.length)return;title="🎙️ Voice state updated";detail=member.user.tag+": "+changes.join(", ")+(after?" in <#"+after.id+">":"")+".";}await sendLog(guild,"voice",new EmbedBuilder().setColor(0x5865F2).setTitle(title).setDescription(detail).setTimestamp());}catch(e){console.error("Voice activity log error:",e);}});
+
 
 
 const stealPanels=new Map();
