@@ -6,6 +6,7 @@ const {imageData}=require("./src/utils/images");
 const {fetchMcStatus}=require("./src/integrations/minecraft");
 const {createMinecraftPanel}=require("./src/features/minecraft/panel");
 const {createTicketSystem}=require("./src/features/tickets/system");
+const {createMusicPanelRenderer}=require("./src/features/music/panel");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
@@ -262,20 +263,7 @@ async function resolveMusicTrack(query,requesterId){
  }
  return null;
 }
-function musicPanelPayload(session,trackOverride=null){
- const track=trackOverride||session.current,paused=Boolean(session.player?.paused);
- const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎵 NOTKING • MUSIC PLAYER").setDescription(track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play.")
- .setFooter({text:"NOTKING Music • Use the buttons to control playback"});
- if(track?.thumbnail)embed.setThumbnail(track.thumbnail);
- const rows=[
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:pause").setLabel(paused?"Resume":"Pause").setEmoji(paused?"▶️":"⏸️").setStyle(ButtonStyle.Primary).setDisabled(!track),new ButtonBuilder().setCustomId("music:skip").setLabel("Skip").setEmoji("⏭️").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:stop").setLabel("Stop").setEmoji("⏹️").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("music:loop").setLabel("Loop: "+(session.loopMode||"off")).setEmoji("🔁").setStyle(ButtonStyle.Secondary)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:back").setLabel("10 sec").setEmoji("⏪").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:previous").setLabel("Previous").setEmoji("⏮️").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:forward").setLabel("10 sec").setEmoji("⏩").setStyle(ButtonStyle.Secondary).setDisabled(!track)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:replay").setLabel("Replay").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(!track),new ButtonBuilder().setCustomId("music:queue").setLabel("Queue").setEmoji("📜").setStyle(ButtonStyle.Success)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("music:filter").setLabel("Filter").setEmoji("🎚️").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("music:volume").setLabel("Volume").setEmoji("🔊").setStyle(ButtonStyle.Primary))
- ];
- return {embeds:[embed],components:rows};
-}
+const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE});
 async function createMusicPanel(session,track){
  if(!session?.textChannel?.isTextBased())return null;
  const message=await session.textChannel.send(musicPanelPayload(session,track)).catch(error=>{console.error("[music] Player panel send failed:",error.message);return null;});
