@@ -158,6 +158,7 @@ const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=proce
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
 const eventClient=createIsolatedClient(client);
+const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
 registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
 registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
@@ -167,7 +168,6 @@ registerMemberProtectionEvents({client:eventClient,getCfg,state,saveState,sendLo
 registerMemberLogEvents({client:eventClient,updateMemberCounter,sendLog,EmbedBuilder});
 registerGuildLifecycleEvents({client:eventClient,ownerId:BOT_OWNER_ID,ChannelType,PermissionFlagsBits,EmbedBuilder,PURPLE});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
-const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 
 const {Shoukaku,Connectors}=require("shoukaku");
