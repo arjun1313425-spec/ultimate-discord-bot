@@ -4,11 +4,10 @@ const {musicDuration,mcStatusText,slugify,splitPrefixArgs}=require("./src/utils/
 const {resolveYouTubeChannelId,fetchYouTubeFeed,youtubeLiveState}=require("./src/integrations/youtube");
 const {imageData}=require("./src/utils/images");
 const {fetchMcStatus}=require("./src/integrations/minecraft");
+const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
-const statePath=path.join(process.cwd(),"data","state.json");let state={xp:{},invites:{},tickets:{},warnings:{},giveaways:{},afk:{}};try{state=JSON.parse(fs.readFileSync(statePath,"utf8"));}catch{}state.tickets ||= {};state.warnings ||= {};state.mcPanels ||= {};state.giveaways ||= {};state.afk ||= {};state.games ||= {};state.tempRoles ||= {};state.playlists ||= {};state.favorites ||= {};state.raidLocks ||= {};state.afkNotices ||= {};function saveState(){fs.mkdirSync(path.dirname(statePath),{recursive:true});fs.writeFileSync(statePath,JSON.stringify(state,null,2));}function xpKey(g,u){return g+":"+u;}const inviteCache=new Map();const snipeCache=new Map();
-let configs={};
-try{configs=JSON.parse(fs.readFileSync(configPath,"utf8"));}catch{}
-function getCfg(guildId){return configs[guildId]||{};}
+const statePath=path.join(process.cwd(),"data","state.json");
+function xpKey(g,u){return g+":"+u;}const inviteCache=new Map();const snipeCache=new Map();
 async function pollYouTubeSubscriptions(){
  for(const [guildId,cfg] of Object.entries(configs)){
   const subs=[...(cfg.youtubeSubscriptions||[])];
@@ -80,7 +79,7 @@ async function pollYouTubeSubscriptions(){
 async function recordMod(guildId,action,detail,actor="NOTKING"){const guild=client.guilds.cache.get(guildId);if(!guild)return false;return sendLog(guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("📋 "+action).setDescription(String(detail||"").slice(0,3500)).addFields({name:"Performed by",value:String(actor||"NOTKING").slice(0,256)}).setTimestamp());}
 async function endGiveaway(messageId,g){const entry=state.giveaways[messageId];if(!entry||entry.ended)return;const ch=await g.channels.fetch(entry.channelId).catch(()=>null);const msg=ch?.isTextBased()?await ch.messages.fetch(messageId).catch(()=>null):null;if(!msg){entry.ended=true;saveState();return;}const reaction=msg.reactions.resolve("🎉"),users=reaction?await reaction.users.fetch().catch(()=>null):null,entrants=[...(users?.filter(u=>!u.bot).values()||[])],winners=[];while(entrants.length&&winners.length<entry.winners){winners.push(entrants.splice(Math.floor(Math.random()*entrants.length),1)[0]);}entry.ended=true;saveState();const embed=EmbedBuilder.from(msg.embeds[0]).setColor(0x777777).setTitle("🎉 Giveaway ended").setDescription("Prize: "+entry.prize+"\nWinner(s): "+(winners.length?winners.join(", "):"No valid entries."));await msg.edit({embeds:[embed],components:[]}).catch(()=>{});if(winners.length)await ch.send("Congratulations "+winners.join(", ")+"! You won "+entry.prize+".");recordMod(entry.guildId,"Giveaway ended",entry.prize);}
 
-function setCfg(guildId,key,value){configs[guildId]={...getCfg(guildId),[key]:value};fs.mkdirSync(path.dirname(configPath),{recursive:true});fs.writeFileSync(configPath,JSON.stringify(configs,null,2));}
+
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
 const brandMark=guildId=>getCfg(guildId).brandEmoji||"✦";
 async function updateMemberCounter(guild){const id=getCfg(guild.id).memberCountChannel;if(!id)return;const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||!channel.manageable)return;const name=("Members: "+guild.memberCount.toLocaleString()).slice(0,100);if(channel.name!==name)await channel.setName(name,"NOTKING live member counter").catch(e=>console.error("Member counter update failed:",e.message));}
