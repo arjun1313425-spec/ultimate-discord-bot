@@ -1,0 +1,5 @@
+function createWelcomeFeature({getCfg,EmbedBuilder}) {
+  function welcomeEmbed(guild,member=null){const cfg=getCfg(guild.id),fill=t=>String(t||"").replaceAll("{user}",member?member.toString():"@NewMember").replaceAll("{server}",guild.name).replaceAll("{count}",String(guild.memberCount));const e=new EmbedBuilder();if(cfg.welcomeColor){const raw=cfg.welcomeColor.replace(/^#/,"");if(/^[0-9a-fA-F]{6}$/.test(raw))e.setColor(parseInt(raw,16));}if(cfg.welcomeTitle)e.setTitle(fill(cfg.welcomeTitle).slice(0,256));if(cfg.welcomeMessage)e.setDescription(fill(cfg.welcomeMessage).slice(0,4000));if(cfg.welcomeImage)e.setImage(cfg.welcomeImage);if(cfg.welcomeFooter)e.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048)});if(!cfg.welcomeTitle&&!cfg.welcomeMessage&&!cfg.welcomeImage&&!cfg.welcomeFooter)return null;e.addFields({name:"🌐 Official NOTKING Community",value:"[Join our official Discord server](https://discord.gg/59JzufZ9uy)"});e.setTimestamp();return e;}
+  return {welcomeEmbed};
+}
+module.exports = { createWelcomeFeature };
