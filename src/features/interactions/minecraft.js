@@ -1,0 +1,10 @@
+"use strict";
+function createMinecraftInteractionHandler(deps){
+ const {MessageFlags,fetchMcStatus,mcPanelPayload,mcStatusText,state}=deps;
+ return async function handleMinecraftInteraction(i){
+  if(!i.customId?.startsWith("mc:"))return false;
+  if(i.customId.startsWith("mc:")){const entry=state.mcPanels?.[i.message.id];if(!entry)return i.reply({content:"This Minecraft status panel is no longer active. Run /mcstatus again.",flags:MessageFlags.Ephemeral});const address=entry.host+(entry.port===25565?"":":"+entry.port);if(i.customId==="mc:copy")return i.reply({content:"Server IP: `"+address+"`",flags:MessageFlags.Ephemeral});if(i.customId==="mc:players"||i.customId==="mc:stats"){await i.deferReply({flags:MessageFlags.Ephemeral});try{const result=await fetchMcStatus(entry.host,entry.port),s=mcStatusText(result),list=result.data.players?.list||[];if(i.customId==="mc:players"){const names=list.slice(0,20).map(p=>typeof p==="string"?p:p.name||p.uuid||"Unknown");return i.editReply({content:"**Players online: "+s.playersOnline+"/"+s.playersMax+"**\n"+(names.length?names.map((name,k)=>(k+1)+". "+name).join("\n"):"Player names are not exposed by this server.")});}return i.editReply({content:"**Minecraft Server Statistics**\n**Address:** `"+address+"`\n**Status:** "+(s.online?"Online":"Offline")+"\n**Ping:** "+(s.online?s.ping+" ms":"—")+"\n**Players:** "+s.playersOnline+"/"+s.playersMax+"\n**Version:** "+s.version+"\n**Software:** "+s.software+"\n**MOTD:** "+(s.motd||"Not provided")});}catch(e){return i.editReply({content:"Could not retrieve server details right now."});}}if(i.customId==="mc:refresh"){await i.deferReply({flags:MessageFlags.Ephemeral});try{const result=await fetchMcStatus(entry.host,entry.port);await i.message.edit(mcPanelPayload(entry.host,entry.port,result));return i.editReply("🔄 Minecraft status refreshed successfully.");}catch(e){console.error("Minecraft panel refresh failed:",e);return i.editReply("❌ Could not refresh the server status right now. Please try again in a moment.");}}}
+  return false;
+ };
+}
+module.exports={createMinecraftInteractionHandler};

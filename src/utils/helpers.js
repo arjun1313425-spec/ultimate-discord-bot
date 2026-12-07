@@ -1,0 +1,7 @@
+function decodeYouTubeXml(v){return String(v||"").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");}
+function musicDuration(seconds){if(!Number.isFinite(seconds)||seconds<=0)return "Live/unknown";const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=Math.floor(seconds%60);return h?[h,m,s].map((v,i)=>i?String(v).padStart(2,"0"):String(v)).join(":"):[m,s].map(v=>String(v).padStart(2,"0")).join(":");}
+function mcStatusText(result){const d=result.data,players=d.players||{};let motd=d.motd?.clean??d.motd?.raw??"";if(Array.isArray(motd))motd=motd.join(" ");if(typeof motd!=="string")motd="";return {online:Boolean(d.online),playersOnline:Number(players.online)||0,playersMax:Number(players.max)||0,version:d.version?.name||"Unknown",software:d.software||"Unknown",motd:motd.slice(0,700),ping:result.ping};}
+function slugify(v){return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"support";}
+function splitPrefixArgs(input){const out=[];let token="",quote=null;for(const ch of String(input||"")){if(quote){if(ch===quote)quote=null;else token+=ch;}else if(ch==='"'||ch==="'")quote=ch;else if(/\s/.test(ch)){if(token){out.push(token);token="";}}else token+=ch;}if(token)out.push(token);return out;}
+
+module.exports = { decodeYouTubeXml, musicDuration, mcStatusText, slugify, splitPrefixArgs };
