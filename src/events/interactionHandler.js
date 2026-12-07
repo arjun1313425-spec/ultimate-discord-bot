@@ -2,6 +2,7 @@
 const {createTicketApplicationHandler}=require("../features/interactions/ticketsApplications");
 const {createMinecraftInteractionHandler}=require("../features/interactions/minecraft");
 const {createSetupInteractionHandler}=require("../features/interactions/setup");
+const {createSetupSelectorHandler}=require("../features/interactions/setupSelectors");
 const {createMusicInteractionHandler}=require("../features/interactions/music");
 const {createGameCommandHandler,createGameComponentHandler}=require("../features/interactions/games");
 const {createPollSuggestionHandler}=require("../features/interactions/pollsSuggestions");
@@ -11,6 +12,7 @@ function createInteractionHandler(deps){
  const handleTicketApplicationInteraction=createTicketApplicationHandler(deps);
  const handleMinecraftInteraction=createMinecraftInteractionHandler(deps);
  const handleSetupInteraction=createSetupInteractionHandler(deps);
+ const handleSetupSelectorInteraction=createSetupSelectorHandler(deps);
  const handleMusicInteraction=createMusicInteractionHandler(deps);
  const handleGameCommand=createGameCommandHandler(deps);
  const handleGameComponentInteraction=createGameComponentHandler(deps);
@@ -45,12 +47,7 @@ if(i.isStringSelectMenu()&&i.customId.startsWith("steal:")){
  if(i.isButton()&&i.customId.startsWith("mention:")){const view=i.customId.split(":")[1];return i.update(view==="help"?helpPanel(i.guild.id,null,i.user.id):mentionPanel(i.guild.id,i.user.id,view));}
   if(i.isStringSelectMenu()&&i.customId==="help:category")return i.update(helpPanel(i.guild.id,i.values[0],i.user.id));
 
-if(i.isStringSelectMenu()&&i.customId==="setup:navigate"){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});return i.update(setupPanel(i.guild.id,Number(i.values[0]),i.channelId));}
-if(i.isStringSelectMenu()&&i.customId.startsWith("setup:setting:")){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});const key=i.customId.slice("setup:setting:".length),value=i.values[0];if(key.startsWith("automod.")){const field=key.split(".")[1],a={enabled:false,blockInvites:true,blockLinks:false,badWords:[],...(getCfg(i.guild.id).automod||{})};a[field]=value==="true";setCfg(i.guild.id,"automod",a);await syncNativeAutoMod(i.guild,a);}else if(key==="minAccountAgeDays")setCfg(i.guild.id,key,Number(value));else if(key==="replyMode")setCfg(i.guild.id,key,value);return i.update(setupPanel(i.guild.id,key.startsWith("automod.")||key==="minAccountAgeDays"?3:6,i.channelId));}
-if(i.isChannelSelectMenu()||i.isRoleSelectMenu()){
-if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change settings.",flags:replyFlags(i.guild?.id)});
-const [,kind,pageText,key]=i.customId.split(":");if(key==="applicationAcceptedRole"&&i.user.id!==i.guild.ownerId&&i.user.id!==BOT_OWNER_ID)return i.reply({content:"Only the server owner or NOTKING bot owner can choose the role granted after application approval.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,key,i.values[0]||null);return i.update(setupPanel(i.guild.id,Number(pageText)||0,i.channelId));
-}
+if(await handleSetupSelectorInteraction(i))return;
 if(i.isButton()){
   if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only server staff can publish setup panels.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishTicket")await i.channel.send(panel(i.guild.id));else await i.channel.send(appPanel(i.guild.id));return i.reply({content:i.customId==="setup:publishTicket"?"Ticket panel published in this channel.":"Application panel published in this channel.",flags:MessageFlags.Ephemeral});}
 
