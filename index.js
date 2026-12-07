@@ -1,5 +1,6 @@
 const {Client,GatewayIntentBits,Partials,REST,Routes,SlashCommandBuilder,PermissionFlagsBits,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelType,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,UserSelectMenuBuilder,StringSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,AuditLogEvent,ApplicationIntegrationType,InteractionContextType,AutoModerationRuleTriggerType,AutoModerationRuleEventType,AutoModerationRuleKeywordPresetType,AutoModerationActionType} = require("discord.js");
 const fs=require("node:fs"), path=require("node:path");
+const {loadFeatureModule,createIsolatedClient}=require("./src/core/isolation");
 const {musicDuration,mcStatusText,slugify,splitPrefixArgs}=loadFeatureModule("shared helpers",()=>require("./src/utils/helpers"),{musicDuration:()=>"0:00",mcStatusText:()=>"Unknown",slugify:x=>String(x||"").toLowerCase(),splitPrefixArgs:x=>String(x||"").split(/\s+/)});
 const {resolveYouTubeChannelId,fetchYouTubeFeed,youtubeLiveState}=loadFeatureModule("YouTube integration",()=>require("./src/integrations/youtube"),{resolveYouTubeChannelId:async()=>null,fetchYouTubeFeed:async()=>[],youtubeLiveState:async()=>({live:false,liveContent:false})});
 const {imageData}=loadFeatureModule("image utilities",()=>require("./src/utils/images"),{imageData:async()=>null});
@@ -15,7 +16,7 @@ const {createMemberCounter}=loadFeatureModule("member counter",()=>require("./sr
 const {createModerationLogger}=loadFeatureModule("moderation logger",()=>require("./src/features/moderation/logging"),{createModerationLogger:()=>({recordMod:async()=>false})});
 const {createNativeAutoMod}=loadFeatureModule("native AutoMod",()=>require("./src/features/automod/native"),{createNativeAutoMod:()=>({syncNativeAutoMod:async()=>[]})});
 const {createAuditLogger}=loadFeatureModule("audit logger",()=>require("./src/utils/logger"),{createAuditLogger:()=>({sendLog:async()=>false})});
-const {loadFeatureModule,createIsolatedClient}=require("./src/core/isolation");
+
 const {registerInviteEvents}=loadFeatureModule("invite events",()=>require("./src/events/invites"),{registerInviteEvents:()=>{}});
 const {registerWelcomeEvents}=loadFeatureModule("welcome events",()=>require("./src/events/welcome"),{registerWelcomeEvents:()=>{}});
 const {registerMessageLogEvents}=loadFeatureModule("message log events",()=>require("./src/events/messageLogs"),{registerMessageLogEvents:()=>{}});
