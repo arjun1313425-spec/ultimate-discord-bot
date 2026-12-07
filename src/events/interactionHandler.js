@@ -8,6 +8,7 @@ const {createGameCommandHandler,createGameComponentHandler}=require("../features
 const {createPollSuggestionHandler}=require("../features/interactions/pollsSuggestions");
 const {createAssetCopyInteractionHandler}=require("../features/interactions/assetCopy");
 const {createHelpNavigationHandler}=require("../features/interactions/helpNavigation");
+const {createFeatureRunner}=require("../core/isolation");
 const {createOwnerCommandHandler}=require("../features/commands/owner");
 const {createMusicCommandHandler}=require("../features/commands/music");
 const {createAssetCopyCommandHandler}=require("../features/commands/assetCopy");
@@ -29,20 +30,7 @@ function createInteractionHandler(deps){
  const handleGameCommand=createGameCommandHandler(deps);
  const handleGameComponentInteraction=createGameComponentHandler(deps);
  const handlePollSuggestionInteraction=createPollSuggestionHandler(deps);
- const runIsolated=async(name,handler,...args)=>{
-  try{return await handler(...args);}
-  catch(error){
-   console.error("Isolated feature failed ("+name+"):",error);
-   const interaction=args[0];
-   if(interaction?.isRepliable?.()){
-    const payload={content:"That feature encountered an error. Other bot features are still running.",flags:replyFlags(interaction.guild?.id)};
-    if(interaction.deferred)await interaction.editReply(payload).catch(()=>{});
-    else if(interaction.replied)await interaction.followUp(payload).catch(()=>{});
-    else await interaction.reply(payload).catch(()=>{});
-   }
-   return true;
-  }
- };
+ const runIsolated=createFeatureRunner({replyFlags});
  const handleAssetCopyInteraction=createAssetCopyInteractionHandler(deps);
  const handleHelpNavigation=createHelpNavigationHandler(deps);
  const commandHandlers=[createOwnerCommandHandler(deps),createMusicCommandHandler(deps),createAssetCopyCommandHandler(deps),createServerConfigCommandHandler(deps),createCommunityCommandHandler(deps),createModerationCommandHandler(deps),createCommunityAdminCommandHandler(deps),createTicketsCommandHandler(deps),createInformationCommandHandler(deps),createModerationAdminCommandHandler(deps)];
