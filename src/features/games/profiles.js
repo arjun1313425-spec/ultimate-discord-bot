@@ -34,7 +34,6 @@ function createGameProfiles({state,saveState,xpKey}) {
   }
 
   function randomCreature(lucky=false) {
-    const roll=Math.random();
     let pool=HUNT_CREATURES;
     if(lucky) {
       const rarePool=HUNT_CREATURES.filter(name=>["Rare","Epic","Legendary"].includes(CREATURE_RARITY[name]));
@@ -45,7 +44,7 @@ function createGameProfiles({state,saveState,xpKey}) {
 
   function gameText(message,user) {
     const mention=user?.id ? "<@"+user.id+">" : (user?.username || "Player");
-    return String(message).replace(/\\{user\\}/g,mention);
+    return String(message).split("{user}").join(mention);
   }
 
   return {gameUser,awardGameXp,randomCreature,gameText,creatureRarity:CREATURE_RARITY,rarityPower:RARITY_POWER,huntCreatures:HUNT_CREATURES};
