@@ -79,7 +79,7 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
   }
   function musicSessionFor(guildId){return musicSessions.get(guildId)||null;}
   async function createMusicSession(guild,channel,persistent=false){
-   if(!lavalinkReady||!shoukaku.getIdealNode())throw new Error("Lavalink is not connected yet. Please try again in a few seconds.");
+   if(!isLavalinkReady()||!shoukaku.getIdealNode())throw new Error("Lavalink is not connected yet. Please try again in a few seconds.");
    const old=musicSessions.get(guild.id);
    if(old&&old.voiceChannelId===channel.id&&shoukaku.players.has(guild.id)){old.persistent=old.persistent||persistent;return old;}
    if(old){old.stopping=true;old.queue=[];old.current=null;musicSessions.delete(guild.id);await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});}
