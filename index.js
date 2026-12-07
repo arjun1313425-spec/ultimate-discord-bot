@@ -15,6 +15,7 @@ const {createMemberCounter}=require("./src/features/members/counter");
 const {createModerationLogger}=require("./src/features/moderation/logging");
 const {createNativeAutoMod}=require("./src/features/automod/native");
 const {createAuditLogger}=require("./src/utils/logger");
+const {createIsolatedClient}=require("./src/core/isolation");
 const {registerInviteEvents}=require("./src/events/invites");
 const {registerWelcomeEvents}=require("./src/events/welcome");
 const {registerMessageLogEvents}=require("./src/events/messageLogs");
@@ -155,14 +156,15 @@ return {embeds:[embed],components:[nav,...rows]};
 const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
-registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
-registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
-registerMessageLogEvents({client,snipeCache,sendLog,EmbedBuilder});
-registerVoiceEvents({client,sendLog,EmbedBuilder});
-registerAuditEvents({client,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
-registerMemberProtectionEvents({client,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
-registerMemberLogEvents({client,updateMemberCounter,sendLog,EmbedBuilder});
-registerGuildLifecycleEvents({client,ownerId:BOT_OWNER_ID,ChannelType,PermissionFlagsBits,EmbedBuilder,PURPLE});
+const eventClient=createIsolatedClient(client);
+registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
+registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
+registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
+registerVoiceEvents({client:eventClient,sendLog,EmbedBuilder});
+registerAuditEvents({client:eventClient,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
+registerMemberProtectionEvents({client:eventClient,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
+registerMemberLogEvents({client:eventClient,updateMemberCounter,sendLog,EmbedBuilder});
+registerGuildLifecycleEvents({client:eventClient,ownerId:BOT_OWNER_ID,ChannelType,PermissionFlagsBits,EmbedBuilder,PURPLE});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
@@ -381,7 +383,7 @@ return {embeds:[embed],components:[primary,links]};
 }
 const {openTicket,createTicket,closeTicket}=createTicketSystem({state,saveState,ticketTypes,ticketOwner,replyFlags,staff,slugify,ChannelType,PermissionFlagsBits,ModalBuilder,ActionRowBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,PURPLE,BRAND,ButtonBuilder,ButtonStyle,getCfg,client,sendLog});
 
-client.once("ready",async()=>{console.log("Logged in as "+client.user.tag);setTimeout(()=>maintain247Connections().catch(e=>console.error("24/7 restore failed:",e)),5000);setInterval(()=>maintain247Connections().catch(e=>console.error("24/7 reconnect check failed:",e)),30000);for(const g of client.guilds.cache.values()){try{inviteCache.set(g.id,await g.invites.fetch());}catch{}}try{const rest=new REST({version:"10"}).setToken(token);const commandPayload=commands.map(command=>({...command,default_member_permissions:null}));await rest.put(Routes.applicationCommands(client.application.id),{body:commandPayload});if(guildId)await rest.put(Routes.applicationGuildCommands(client.application.id,guildId),{body:commandPayload});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}let raidRestoreBusy=false;setInterval(async()=>{if(raidRestoreBusy)return;raidRestoreBusy=true;try{for(const [guildId,lock] of Object.entries(state.raidLocks||{})){if(!lock||lock.expiresAt>Date.now())continue;const guild=client.guilds.cache.get(guildId);if(guild)await guild.setVerificationLevel(lock.previous??0,"NOTKING anti-raid lockdown expired").catch(e=>console.error("Anti-raid restore failed:",e.message));delete state.raidLocks[guildId];saveState();}}finally{raidRestoreBusy=false;}},15000);for(const guild of client.guilds.cache.values())updateMemberCounter(guild).catch(()=>{});let mcUpdateBusy=false;setInterval(async()=>{if(mcUpdateBusy)return;mcUpdateBusy=true;try{for(const [messageId,entry] of Object.entries(state.mcPanels||{})){try{const channel=await client.channels.fetch(entry.channelId).catch(()=>null);if(!channel?.isTextBased()){delete state.mcPanels[messageId];saveState();continue;}const message=await channel.messages.fetch(messageId).catch(()=>null);if(!message){delete state.mcPanels[messageId];saveState();continue;}await updateMcPanel(message,entry);}catch(e){console.error("Minecraft auto-update failed for panel "+messageId+":",e);}}}finally{mcUpdateBusy=false;}},10000);let ytPollBusy=false;setInterval(async()=>{if(ytPollBusy)return;ytPollBusy=true;try{await pollYouTubeSubscriptions();}catch(e){console.error("YouTube poll failed:",e);}finally{ytPollBusy=false;}},60000);setTimeout(()=>pollYouTubeSubscriptions().catch(e=>console.error("Initial YouTube poll failed:",e)),15000);});
+eventClient.once("ready",async()=>{console.log("Logged in as "+client.user.tag);setTimeout(()=>maintain247Connections().catch(e=>console.error("24/7 restore failed:",e)),5000);setInterval(()=>maintain247Connections().catch(e=>console.error("24/7 reconnect check failed:",e)),30000);for(const g of client.guilds.cache.values()){try{inviteCache.set(g.id,await g.invites.fetch());}catch{}}try{const rest=new REST({version:"10"}).setToken(token);const commandPayload=commands.map(command=>({...command,default_member_permissions:null}));await rest.put(Routes.applicationCommands(client.application.id),{body:commandPayload});if(guildId)await rest.put(Routes.applicationGuildCommands(client.application.id,guildId),{body:commandPayload});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}let raidRestoreBusy=false;setInterval(async()=>{if(raidRestoreBusy)return;raidRestoreBusy=true;try{for(const [guildId,lock] of Object.entries(state.raidLocks||{})){if(!lock||lock.expiresAt>Date.now())continue;const guild=client.guilds.cache.get(guildId);if(guild)await guild.setVerificationLevel(lock.previous??0,"NOTKING anti-raid lockdown expired").catch(e=>console.error("Anti-raid restore failed:",e.message));delete state.raidLocks[guildId];saveState();}}finally{raidRestoreBusy=false;}},15000);for(const guild of client.guilds.cache.values())updateMemberCounter(guild).catch(()=>{});let mcUpdateBusy=false;setInterval(async()=>{if(mcUpdateBusy)return;mcUpdateBusy=true;try{for(const [messageId,entry] of Object.entries(state.mcPanels||{})){try{const channel=await client.channels.fetch(entry.channelId).catch(()=>null);if(!channel?.isTextBased()){delete state.mcPanels[messageId];saveState();continue;}const message=await channel.messages.fetch(messageId).catch(()=>null);if(!message){delete state.mcPanels[messageId];saveState();continue;}await updateMcPanel(message,entry);}catch(e){console.error("Minecraft auto-update failed for panel "+messageId+":",e);}}}finally{mcUpdateBusy=false;}},10000);let ytPollBusy=false;setInterval(async()=>{if(ytPollBusy)return;ytPollBusy=true;try{await pollYouTubeSubscriptions();}catch(e){console.error("YouTube poll failed:",e);}finally{ytPollBusy=false;}},60000);setTimeout(()=>pollYouTubeSubscriptions().catch(e=>console.error("Initial YouTube poll failed:",e)),15000);});
 
 async function resolvePrefixOption(option,raw,m){
  const type=option.type,choices=option.choices||[];
@@ -434,7 +436,7 @@ async function runPrefixCommand(m,command,parsed){
  try{const requiredPerms=command.default_member_permissions;if(requiredPerms&&!isBotOwner(m.author)&&m.guild.ownerId!==m.author.id&&!getCfg(m.guild.id).extraOwners?.includes(m.author.id)&&!m.member.permissions.has(BigInt(requiredPerms)))return m.reply("You don't have the Discord permissions required for this command.");await handleInteraction(fake);}
  catch(e){console.error("Prefix command execution failed for !"+command.name+":",e);if(deferred&&replyMessage)await replyMessage.edit({content:"That command failed. Check the bot's permissions and FadeHost console."}).catch(()=>{});else await m.reply("That command could not be completed. Check the bot's permissions and try again.");}
 }
-client.on("messageCreate",async m=>{try{if(!m.guild||m.author.bot)return;
+eventClient.on("messageCreate",async m=>{try{if(!m.guild||m.author.bot)return;
 const mentionText=m.content||"",mentionPattern=/<@!?([0-9]+)>|<@&([0-9]+)>|@(everyone|here)\\b/gi,mentionSeen=new Set(),mentionNow=Date.now(),mentionWindow=120000,mentionAuthorKey=xpKey(m.guild.id,m.author.id),mentionMap=state.mentionDedupe||(state.mentionDedupe={}),mentionCooldownKey=(kind,id)=>mentionAuthorKey+":"+kind+":"+id;
 const botMember=m.guild.members.me;
 if(!isBotOwner(m.author)&&mentionPattern.test(mentionText)&&botMember?.permissionsIn(m.channel).has(PermissionFlagsBits.ManageMessages)){
@@ -477,7 +479,7 @@ function stealPanelPayload(entry){
 }
 
 const handleInteraction=createInteractionHandler({ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs});
-client.on("interactionCreate",handleInteraction);
+eventClient.on("interactionCreate",handleInteraction);
 // Temporary role expiry scheduler (persisted in data/state.json).
 setInterval(async()=>{for(const [key,r] of Object.entries(state.tempRoles||{})){if(r.expiresAt>Date.now())continue;try{const guild=client.guilds.cache.get(r.guildId);if(guild){const member=await guild.members.fetch(r.userId).catch(()=>null);if(member?.roles.cache.has(r.roleId))await member.roles.remove(r.roleId,"Temporary role duration expired").catch(e=>console.error("Temporary role expiry removal failed:",e.message));}delete state.tempRoles[key];saveState();}catch(e){console.error("Temporary role expiry check failed:",e.message);}}},15000);
 // Giveaway scheduler
