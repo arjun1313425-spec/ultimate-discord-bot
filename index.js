@@ -21,6 +21,7 @@ const {registerVoiceEvents}=require("./src/events/voice");
 const {registerAuditEvents}=require("./src/events/audit");
 const {registerMemberProtectionEvents}=require("./src/events/memberProtection");
 const {registerMemberLogEvents}=require("./src/events/memberLogs");
+const {registerGuildLifecycleEvents}=require("./src/events/guildLifecycle");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const {sendLog}=createAuditLogger({getCfg});
@@ -159,6 +160,7 @@ registerVoiceEvents({client,sendLog,EmbedBuilder});
 registerAuditEvents({client,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
 registerMemberProtectionEvents({client,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
 registerMemberLogEvents({client,updateMemberCounter,sendLog,EmbedBuilder});
+registerGuildLifecycleEvents({client,ownerId:BOT_OWNER_ID,ChannelType,PermissionFlagsBits,EmbedBuilder,PURPLE});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
@@ -377,27 +379,7 @@ const links=new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel("I
 return {embeds:[embed],components:[primary,links]};
 }
 const {openTicket,createTicket,closeTicket}=createTicketSystem({state,saveState,ticketTypes,ticketOwner,replyFlags,staff,slugify,ChannelType,PermissionFlagsBits,ModalBuilder,ActionRowBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,PURPLE,BRAND,ButtonBuilder,ButtonStyle,getCfg,client,sendLog});
-client.on("guildCreate",async guild=>{
- try{
-  const owner=await client.users.fetch("1227425503384698967").catch(()=>null);
-  if(!owner)return;
-  const me=guild.members.me||await guild.members.fetchMe().catch(()=>null);
-  if(!me){await owner.send("NOTKING joined "+guild.name+" but could not identify its bot member to create an invite.").catch(()=>{});return;}
-  const channels=[guild.systemChannel,...guild.channels.cache.filter(ch=>ch.type===ChannelType.GuildText||ch.type===ChannelType.GuildAnnouncement).sort((a,b)=>a.rawPosition-b.rawPosition).values()].filter((ch,index,array)=>ch&&array.findIndex(x=>x.id===ch.id)===index);
-  let invite=null,inviteChannel=null,lastError=null;
-  for(const channel of channels){
-   const permissions=channel.permissionsFor(me);
-   if(!permissions?.has(PermissionFlagsBits.ViewChannel)||!permissions.has(PermissionFlagsBits.CreateInstantInvite))continue;
-   try{invite=await channel.createInvite({maxAge:0,maxUses:0,unique:true,reason:"Permanent server invite sent to NOTKING bot owner"});inviteChannel=channel;break;}catch(e){lastError=e;}
-  }
-  if(!invite){
-   await owner.send("NOTKING joined "+guild.name+" ("+guild.id+") but could not create an invite. Grant NOTKING Create Invite permission in at least one text channel.").catch(()=>{});
-   if(lastError)console.error("Could not create owner invite for guild "+guild.id+":",lastError.message);
-   return;
-  }
-  await owner.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("NOTKING joined a new server").setDescription("Server: "+guild.name+"\nServer ID: "+guild.id+"\nInvite channel: "+inviteChannel+"\n\nPermanent invite: https://discord.gg/"+invite.code).addFields({name:"Invite settings",value:"Never expires • Unlimited uses"}).setTimestamp()],allowedMentions:{parse:[]}}).catch(e=>console.error("Could not DM bot owner about new guild "+guild.id+":",e.message));
- }catch(e){console.error("New server invite notification failed for "+guild.id+":",e);}
-});
+
 client.once("ready",async()=>{console.log("Logged in as "+client.user.tag);setTimeout(()=>maintain247Connections().catch(e=>console.error("24/7 restore failed:",e)),5000);setInterval(()=>maintain247Connections().catch(e=>console.error("24/7 reconnect check failed:",e)),30000);for(const g of client.guilds.cache.values()){try{inviteCache.set(g.id,await g.invites.fetch());}catch{}}try{const rest=new REST({version:"10"}).setToken(token);const commandPayload=commands.map(command=>({...command,default_member_permissions:null}));await rest.put(Routes.applicationCommands(client.application.id),{body:commandPayload});if(guildId)await rest.put(Routes.applicationGuildCommands(client.application.id,guildId),{body:commandPayload});console.log("Registered "+commands.length+" slash commands.");}catch(e){console.error("Command registration failed:",e);}let raidRestoreBusy=false;setInterval(async()=>{if(raidRestoreBusy)return;raidRestoreBusy=true;try{for(const [guildId,lock] of Object.entries(state.raidLocks||{})){if(!lock||lock.expiresAt>Date.now())continue;const guild=client.guilds.cache.get(guildId);if(guild)await guild.setVerificationLevel(lock.previous??0,"NOTKING anti-raid lockdown expired").catch(e=>console.error("Anti-raid restore failed:",e.message));delete state.raidLocks[guildId];saveState();}}finally{raidRestoreBusy=false;}},15000);for(const guild of client.guilds.cache.values())updateMemberCounter(guild).catch(()=>{});let mcUpdateBusy=false;setInterval(async()=>{if(mcUpdateBusy)return;mcUpdateBusy=true;try{for(const [messageId,entry] of Object.entries(state.mcPanels||{})){try{const channel=await client.channels.fetch(entry.channelId).catch(()=>null);if(!channel?.isTextBased()){delete state.mcPanels[messageId];saveState();continue;}const message=await channel.messages.fetch(messageId).catch(()=>null);if(!message){delete state.mcPanels[messageId];saveState();continue;}await updateMcPanel(message,entry);}catch(e){console.error("Minecraft auto-update failed for panel "+messageId+":",e);}}}finally{mcUpdateBusy=false;}},10000);let ytPollBusy=false;setInterval(async()=>{if(ytPollBusy)return;ytPollBusy=true;try{await pollYouTubeSubscriptions();}catch(e){console.error("YouTube poll failed:",e);}finally{ytPollBusy=false;}},60000);setTimeout(()=>pollYouTubeSubscriptions().catch(e=>console.error("Initial YouTube poll failed:",e)),15000);});
 
 async function resolvePrefixOption(option,raw,m){
