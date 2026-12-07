@@ -86,8 +86,6 @@ async function pollYouTubeSubscriptions(){
 }
 
 
-const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
-const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
 const brandMark=guildId=>getCfg(guildId).brandEmoji||"✦";
 const {updateMemberCounter}=createMemberCounter({getCfg});
@@ -146,6 +144,8 @@ const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=proce
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
+const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
+const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
