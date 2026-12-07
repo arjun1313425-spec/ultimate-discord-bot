@@ -12,6 +12,7 @@ const {createSimpleGames}=require("./src/features/games/simple");
 const {createWelcomeFeature}=require("./src/features/welcome/feature");
 const {createMemberCounter}=require("./src/features/members/counter");
 const {createModerationLogger}=require("./src/features/moderation/logging");
+const {createNativeAutoMod}=require("./src/features/automod/native");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
@@ -140,10 +141,11 @@ const embed=premiumEmbed(guildId,"NOTKING • "+pages[page].toUpperCase(), (page
 embed.setFooter({text:BRAND+" • "+pages[page]+" • Page "+(page+1)+"/"+pages.length});
 return {embeds:[embed],components:[nav,...rows]};
 }
-const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
+
 const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
+const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
