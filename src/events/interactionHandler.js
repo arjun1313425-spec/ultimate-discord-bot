@@ -7,6 +7,7 @@ const {createMusicInteractionHandler}=require("../features/interactions/music");
 const {createGameCommandHandler,createGameComponentHandler}=require("../features/interactions/games");
 const {createPollSuggestionHandler}=require("../features/interactions/pollsSuggestions");
 const {createAssetCopyInteractionHandler}=require("../features/interactions/assetCopy");
+const {createHelpNavigationHandler}=require("../features/interactions/helpNavigation");
 
 function createInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
@@ -19,6 +20,7 @@ function createInteractionHandler(deps){
  const handleGameComponentInteraction=createGameComponentHandler(deps);
  const handlePollSuggestionInteraction=createPollSuggestionHandler(deps);
  const handleAssetCopyInteraction=createAssetCopyInteractionHandler(deps);
+ const handleHelpNavigation=createHelpNavigationHandler(deps);
  return async function handleInteraction(i){try{
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
 
@@ -40,8 +42,7 @@ if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.gu
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
 if(await handleGameComponentInteraction(i))return;
 if(await handleAssetCopyInteraction(i))return;
- if(i.isButton()&&i.customId.startsWith("mention:")){const view=i.customId.split(":")[1];return i.update(view==="help"?helpPanel(i.guild.id,null,i.user.id):mentionPanel(i.guild.id,i.user.id,view));}
-  if(i.isStringSelectMenu()&&i.customId==="help:category")return i.update(helpPanel(i.guild.id,i.values[0],i.user.id));
+ if(await handleHelpNavigation(i))return;
 
 if(await handleSetupSelectorInteraction(i))return;
 if(i.isButton()){
