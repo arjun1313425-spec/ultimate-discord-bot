@@ -9,6 +9,7 @@ const {createTicketSystem}=require("./src/features/tickets/system");
 const {createMusicPanelRenderer}=require("./src/features/music/panel");
 const {createMusicEngine}=require("./src/features/music/engine");
 const {createSimpleGames}=require("./src/features/games/simple");
+const {createGameProfiles}=require("./src/features/games/profiles");
 const {createWelcomeFeature}=require("./src/features/welcome/feature");
 const {createMemberCounter}=require("./src/features/members/counter");
 const {createModerationLogger}=require("./src/features/moderation/logging");
@@ -28,7 +29,7 @@ const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").crea
 const {sendLog}=createAuditLogger({getCfg});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
-function xpKey(g,u){return g+":"+u;}const inviteCache=new Map();const snipeCache=new Map();
+function xpKey(g,u){return g+":"+u;}const {gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower}=createGameProfiles({state,saveState,xpKey});const inviteCache=new Map();const snipeCache=new Map();
 async function pollYouTubeSubscriptions(){
  for(const [guildId,cfg] of Object.entries(configs)){
   const subs=[...(cfg.youtubeSubscriptions||[])];
@@ -168,7 +169,6 @@ const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMo
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
-const huntCreatures=["Fox","Wolf","Cat","Dog","Owl","Dragon","Phoenix","Rabbit","Tiger","Penguin","Panda","Unicorn","Slime","Raccoon","Deer"];
 const {Aki,answers:AkiAnswers}=require("aki-api");
 const akinatorSessions=new Map();
 const akinatorTimers=new Map();
@@ -476,7 +476,7 @@ function stealPanelPayload(entry){
  return {embeds:[embed],components:rows};
 }
 
-const handleInteraction=createInteractionHandler({ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs});
+const handleInteraction=createInteractionHandler({ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs});
 client.on("interactionCreate",handleInteraction);
 // Temporary role expiry scheduler (persisted in data/state.json).
 setInterval(async()=>{for(const [key,r] of Object.entries(state.tempRoles||{})){if(r.expiresAt>Date.now())continue;try{const guild=client.guilds.cache.get(r.guildId);if(guild){const member=await guild.members.fetch(r.userId).catch(()=>null);if(member?.roles.cache.has(r.roleId))await member.roles.remove(r.roleId,"Temporary role duration expired").catch(e=>console.error("Temporary role expiry removal failed:",e.message));}delete state.tempRoles[key];saveState();}catch(e){console.error("Temporary role expiry check failed:",e.message);}}},15000);
