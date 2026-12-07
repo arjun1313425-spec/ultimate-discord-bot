@@ -19,6 +19,7 @@ const {registerWelcomeEvents}=require("./src/events/welcome");
 const {registerMessageLogEvents}=require("./src/events/messageLogs");
 const {registerVoiceEvents}=require("./src/events/voice");
 const {registerAuditEvents}=require("./src/events/audit");
+const {registerMemberProtectionEvents}=require("./src/events/memberProtection");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const {sendLog}=createAuditLogger({getCfg});
@@ -155,6 +156,7 @@ registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
 registerMessageLogEvents({client,snipeCache,sendLog,EmbedBuilder});
 registerVoiceEvents({client,sendLog,EmbedBuilder});
 registerAuditEvents({client,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
+registerMemberProtectionEvents({client,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
@@ -465,11 +467,8 @@ const sticky=cfg.sticky&&cfg.sticky[m.channel.id];if(sticky&&m.id!==sticky.messa
 if(content.length>=5){const key=xpKey(m.guild.id,m.author.id),entry=state.xp[key]||{xp:0,level:0,last:0};if(Date.now()-entry.last>60000){entry.xp+=Math.floor(Math.random()*11)+10;entry.last=Date.now();const level=Math.floor(0.1*Math.sqrt(entry.xp));if(level>entry.level){entry.level=level;const ch=cfg.levelChannel?m.guild.channels.cache.get(cfg.levelChannel):m.channel;if(ch?.isTextBased())await ch.send("🎉 Congratulations "+m.author+"! You reached level **"+level+"**!");}state.xp[key]=entry;saveState();}}
 }catch(e){console.error("Message feature error:",e);}});
 
-client.on("guildMemberAdd",async m=>{try{const cfg=getCfg(m.guild.id);if(cfg.guard?.raid){const key="raid_"+m.guild.id,now=Date.now(),windowMs=(cfg.raidWindowSeconds||20)*1000,hits=(state[key]||[]).filter(t=>now-t<windowMs);hits.push(now);state[key]=hits;const threshold=cfg.raidThreshold||8,duration=(cfg.raidLockdownMinutes||10)*60000;if(hits.length>=threshold&&(!state.raidLocks[m.guild.id]||state.raidLocks[m.guild.id].expiresAt<Date.now())){state.raidLocks[m.guild.id]={previous:m.guild.verificationLevel,expiresAt:Date.now()+duration};saveState();await m.guild.setVerificationLevel(3,"NOTKING anti-raid: join flood").catch(e=>console.error("Anti-raid lockdown failed:",e));await sendLog(m.guild,"audit",premiumEmbed(m.guild.id,"🚨 ANTI-RAID LOCKDOWN","Detected "+hits.length+" joins within "+(cfg.raidWindowSeconds||20)+" seconds. Verification raised to High for "+(cfg.raidLockdownMinutes||10)+" minutes."));recordMod(m.guild.id,"Anti-raid lockdown","Join flood detected; verification raised to High");}}if(cfg.minAccountAgeDays>0){const age=(Date.now()-m.user.createdTimestamp)/86400000;if(age<cfg.minAccountAgeDays){await m.send("You were removed from "+m.guild.name+" because your Discord account is newer than the server's minimum account age.").catch(()=>{});await m.kick("Anti-new-account protection: account younger than "+cfg.minAccountAgeDays+" days").catch(()=>{});await sendLog(m.guild,"all",new EmbedBuilder().setColor(0xE74C3C).setTitle("🛡️ New-account protection").setDescription("Removed "+m.user.tag+" (account age: "+Math.floor(age)+" days).").setTimestamp());return;}}
-}catch(e){console.error("Account age check:",e);}});
 client.on("guildMemberAdd",async m=>{try{await updateMemberCounter(m.guild);await sendLog(m.guild,"audit",new EmbedBuilder().setColor(0x2ECC71).setTitle("📥 Member joined").setAuthor({name:m.user.tag,iconURL:m.user.displayAvatarURL({size:128})}).setDescription("<@"+m.id+"> joined the server.").setThumbnail(m.user.displayAvatarURL({size:256})).setTimestamp());}catch(e){console.error("Member join log failed:",e);}});
 client.on("guildMemberRemove",async m=>{try{await updateMemberCounter(m.guild);await sendLog(m.guild,"audit",new EmbedBuilder().setColor(0xE67E22).setAuthor({name:m.user.tag,iconURL:m.user.displayAvatarURL({size:128})}).setTitle("📤 Member left").setDescription("<@"+m.id+"> left the server.").setThumbnail(m.user.displayAvatarURL({size:256})).setTimestamp());}catch(e){console.error("Member leave log failed:",e);}});
-client.on("guildMemberUpdate",async(oldM,newM)=>{try{const before=oldM.roles.cache,after=newM.roles.cache,added=after.filter(r=>!before.has(r.id)),removed=before.filter(r=>!after.has(r.id));const cfgNow=getCfg(newM.guild.id),np=cfgNow.nicknameProtection||{enabled:Boolean(cfgNow.guard?.nickname),words:["fuck","shit","bitch","asshole","cunt"]};if(np.enabled&&oldM.nickname!==newM.nickname&&newM.nickname&&np.words?.some(w=>w&&newM.nickname.toLowerCase().includes(w))){if(newM.manageable)await newM.setNickname(oldM.nickname||null,"NOTKING nickname protection").catch(e=>console.error("Nickname restore failed:",e));recordMod(newM.guild.id,"Nickname protection",newM.user.tag+" attempted a blocked nickname","NOTKING");await sendLog(newM.guild,"all",premiumEmbed(newM.guild.id,"🛡️ NICKNAME PROTECTION","Restored "+newM.user+"’s previous nickname because it contained a blocked term."));}}catch(e){console.error("Member update protection failed:",e);}});
 
 
 
