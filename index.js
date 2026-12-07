@@ -20,6 +20,7 @@ const {registerMessageLogEvents}=require("./src/events/messageLogs");
 const {registerVoiceEvents}=require("./src/events/voice");
 const {registerAuditEvents}=require("./src/events/audit");
 const {registerMemberProtectionEvents}=require("./src/events/memberProtection");
+const {registerMemberLogEvents}=require("./src/events/memberLogs");
 const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const {sendLog}=createAuditLogger({getCfg});
@@ -157,6 +158,7 @@ registerMessageLogEvents({client,snipeCache,sendLog,EmbedBuilder});
 registerVoiceEvents({client,sendLog,EmbedBuilder});
 registerAuditEvents({client,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
 registerMemberProtectionEvents({client,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
+registerMemberLogEvents({client,updateMemberCounter,sendLog,EmbedBuilder});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
@@ -467,8 +469,8 @@ const sticky=cfg.sticky&&cfg.sticky[m.channel.id];if(sticky&&m.id!==sticky.messa
 if(content.length>=5){const key=xpKey(m.guild.id,m.author.id),entry=state.xp[key]||{xp:0,level:0,last:0};if(Date.now()-entry.last>60000){entry.xp+=Math.floor(Math.random()*11)+10;entry.last=Date.now();const level=Math.floor(0.1*Math.sqrt(entry.xp));if(level>entry.level){entry.level=level;const ch=cfg.levelChannel?m.guild.channels.cache.get(cfg.levelChannel):m.channel;if(ch?.isTextBased())await ch.send("🎉 Congratulations "+m.author+"! You reached level **"+level+"**!");}state.xp[key]=entry;saveState();}}
 }catch(e){console.error("Message feature error:",e);}});
 
-client.on("guildMemberAdd",async m=>{try{await updateMemberCounter(m.guild);await sendLog(m.guild,"audit",new EmbedBuilder().setColor(0x2ECC71).setTitle("📥 Member joined").setAuthor({name:m.user.tag,iconURL:m.user.displayAvatarURL({size:128})}).setDescription("<@"+m.id+"> joined the server.").setThumbnail(m.user.displayAvatarURL({size:256})).setTimestamp());}catch(e){console.error("Member join log failed:",e);}});
-client.on("guildMemberRemove",async m=>{try{await updateMemberCounter(m.guild);await sendLog(m.guild,"audit",new EmbedBuilder().setColor(0xE67E22).setAuthor({name:m.user.tag,iconURL:m.user.displayAvatarURL({size:128})}).setTitle("📤 Member left").setDescription("<@"+m.id+"> left the server.").setThumbnail(m.user.displayAvatarURL({size:256})).setTimestamp());}catch(e){console.error("Member leave log failed:",e);}});
+
+
 
 
 
