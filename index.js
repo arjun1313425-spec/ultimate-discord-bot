@@ -10,6 +10,8 @@ const {createMusicPanelRenderer}=require("./src/features/music/panel");
 const {createMusicEngine}=require("./src/features/music/engine");
 const {createSimpleGames}=require("./src/features/games/simple");
 const {createWelcomeFeature}=require("./src/features/welcome/feature");
+const {createMemberCounter}=require("./src/features/members/counter");
+const {createGiveawayFeature}=require("./src/features/giveaways/feature");
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
@@ -83,12 +85,10 @@ async function pollYouTubeSubscriptions(){
 
 
 async function recordMod(guildId,action,detail,actor="NOTKING"){const guild=client.guilds.cache.get(guildId);if(!guild)return false;return sendLog(guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("📋 "+action).setDescription(String(detail||"").slice(0,3500)).addFields({name:"Performed by",value:String(actor||"NOTKING").slice(0,256)}).setTimestamp());}
-async function endGiveaway(messageId,g){const entry=state.giveaways[messageId];if(!entry||entry.ended)return;const ch=await g.channels.fetch(entry.channelId).catch(()=>null);const msg=ch?.isTextBased()?await ch.messages.fetch(messageId).catch(()=>null):null;if(!msg){entry.ended=true;saveState();return;}const reaction=msg.reactions.resolve("🎉"),users=reaction?await reaction.users.fetch().catch(()=>null):null,entrants=[...(users?.filter(u=>!u.bot).values()||[])],winners=[];while(entrants.length&&winners.length<entry.winners){winners.push(entrants.splice(Math.floor(Math.random()*entrants.length),1)[0]);}entry.ended=true;saveState();const embed=EmbedBuilder.from(msg.embeds[0]).setColor(0x777777).setTitle("🎉 Giveaway ended").setDescription("Prize: "+entry.prize+"\nWinner(s): "+(winners.length?winners.join(", "):"No valid entries."));await msg.edit({embeds:[embed],components:[]}).catch(()=>{});if(winners.length)await ch.send("Congratulations "+winners.join(", ")+"! You won "+entry.prize+".");recordMod(entry.guildId,"Giveaway ended",entry.prize);}
-
-
+const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
 const brandMark=guildId=>getCfg(guildId).brandEmoji||"✦";
-async function updateMemberCounter(guild){const id=getCfg(guild.id).memberCountChannel;if(!id)return;const channel=await guild.channels.fetch(id).catch(()=>null);if(!channel||!channel.manageable)return;const name=("Members: "+guild.memberCount.toLocaleString()).slice(0,100);if(channel.name!==name)await channel.setName(name,"NOTKING live member counter").catch(e=>console.error("Member counter update failed:",e.message));}
+const {updateMemberCounter}=createMemberCounter({getCfg});
 const premiumEmbed=(guildId,title,description)=>new EmbedBuilder().setColor(PURPLE).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:BRAND+"  •  Premium Server Suite"}).setTimestamp();
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
