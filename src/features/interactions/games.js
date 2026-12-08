@@ -1,5 +1,23 @@
 "use strict";
 
+function akinatorFailureMessage(error) {
+ const status=Number(error?.response?.status||error?.status||error?.statusCode||0);
+ if(status===403)return "Akinator is temporarily unavailable because its website is blocking automated requests (HTTP 403). This is an issue with Akinator, not NOTKING. Please try again later.";
+ if(status===429)return "Akinator is receiving too many requests right now. Please wait a little and try again.";
+ return "Akinator could not reach its game service right now. Please try again later.";
+}
+function logAkinatorFailure(stage,error) {
+ const status=Number(error?.response?.status||error?.status||error?.statusCode||0);
+ console.warn("Akinator "+stage+" failed"+(status?" (HTTP "+status+")":"")+": "+String(error?.message||"unknown error").slice(0,180));
+}
+function endAkinatorAfterFailure(i,session,deps,stage,error) {
+ const {EmbedBuilder,akinatorSessions,stopAkinatorTimeout}=deps;
+ logAkinatorFailure(stage,error);
+ if(session){akinatorSessions.delete(i.message.id);stopAkinatorTimeout(i.message.id);}
+ const embed=new EmbedBuilder().setColor(0xE74C3C).setTitle("🧞 Akinator unavailable").setDescription(akinatorFailureMessage(error));
+ return i.message.edit({embeds:[embed],components:[]}).catch(()=>{});
+}
+
 function createGameCommandHandler(deps) {
  const {MessageFlags,akinatorPayload,akinatorSessions,awardGameXp,coinflipPanel,creatureRarity,dicePanel,gameText,gameUser,premiumEmbed,randomCreature,rarityPower,replyFlags,resetAkinatorTimeout,saveState,startAkinatorGame,truthDarePanel}=deps;
  return async function handleGameCommand(i,n) {
@@ -13,7 +31,7 @@ if(n==="hunt"){const g=gameUser(i.guild.id,i.user.id),now=Date.now(),remaining=2
 if(n==="collection"){const g=gameUser(i.guild.id,i.user.id),items=Object.entries(g.creatures).sort((a,b)=>(rarityPower[creatureRarity[b[0]]||"Common"]-rarityPower[creatureRarity[a[0]]||"Common"])||b[1]-a[1]),total=items.reduce((sum,x)=>sum+x[1],0),rarities={};for(const [name,count] of items){const r=creatureRarity[name]||"Common";rarities[r]=(rarities[r]||0)+count;}const desc=items.length?items.map(([name,count])=>"• "+({Common:"⚪",Uncommon:"🟢",Rare:"🔵",Epic:"🟣",Legendary:"🟡"}[creatureRarity[name]||"Common"])+" **"+name+"** × "+count+" — "+(creatureRarity[name]||"Common")+" • Power "+rarityPower[creatureRarity[name]||"Common"]).join("\n"):"Your collection is empty. Start with /hunt!";return i.reply({embeds:[premiumEmbed(i.guild.id,"🎒 "+i.user.username.toUpperCase()+"’S CREATURE VAULT","**👛 Coins:** "+g.coins+"\n**🧬 Total creatures:** "+total+"\n**✨ Rarity collection:** "+Object.entries(rarities).map(([r,c])=>r+" "+c).join(" • ")+"\n\n"+desc)]});}
 if(n==="battle"){const g=gameUser(i.guild.id,i.user.id),owned=Object.keys(g.creatures);if(!owned.length)return i.reply({content:"You need a creature first! Use /hunt to collect one.",flags:MessageFlags.Ephemeral});const remaining=30000-(Date.now()-(g.lastBattle||0));if(remaining>0)return i.reply({content:"Your team needs a rest. Try again in "+Math.ceil(remaining/1000)+" seconds.",flags:MessageFlags.Ephemeral});g.lastBattle=Date.now();const hero=owned[Math.floor(Math.random()*owned.length)],foe=randomCreature(),heroRarity=creatureRarity[hero]||"Common",foeRarity=creatureRarity[foe]||"Common",power=rarityPower[heroRarity]+Math.floor(Math.random()*31),enemyPower=rarityPower[foeRarity]+Math.floor(Math.random()*31);let result,reward=0;if(power>enemyPower){result="🏆 **Victory!**";reward=({Common:25,Uncommon:35,Rare:50,Epic:70,Legendary:100})[foeRarity];g.wins++;g.coins+=reward;}else if(power===enemyPower){result="🤝 **Draw!**";reward=10;g.draws++;g.coins+=reward;}else if(g.healthPotionActive){g.healthPotionActive=false;result="🧪 **Potion saved your team!**";reward=10;g.draws++;g.coins+=reward;}else{result="💥 **Defeat!**";g.losses++;}const xp=awardGameXp(g,15);saveState();return i.reply({embeds:[premiumEmbed(i.guild.id,"⚔️ CREATURE ARENA",gameText("{user} sent **"+hero+"** into battle against wild **"+foe+"**!\n\n**Your creature:** "+heroRarity+" • Power "+power+"\n**Wild creature:** "+foeRarity+" • Power "+enemyPower+"\n\n"+result+(reward?"\n💰 **Reward:** "+reward+" coins":"\nTrain by hunting for rarer creatures and try again!")+"\n✨ **Game XP:** +"+xp+"\n\n**Record:** "+g.wins+"W / "+g.losses+"L / "+g.draws+"D",i.user))]});}
 if(n==="gameprofile"){const u=i.options.getUser("user")||i.user,g=gameUser(i.guild.id,u.id),total=Object.values(g.creatures).reduce((a,b)=>a+b,0),wins=g.wins||0,losses=g.losses||0,draws=g.draws||0,winRate=wins+losses?Math.round(wins/(wins+losses)*100):0;return i.reply({embeds:[premiumEmbed(i.guild.id,"🎮 "+u.username.toUpperCase()+"’S GAME PROFILE",gameText("{user}’s adventure stats\n\n👛 **Coins:** "+g.coins+"\n✨ **Game XP:** "+(g.xp||0)+" (Level "+(Math.floor((g.xp||0)/100)+1)+")\n🧭 **Hunts:** "+(g.hunts||0)+"\n🧬 **Creatures collected:** "+total+"\n⚔️ **Battle record:** "+wins+"W / "+losses+"L / "+draws+"D\n📈 **Win rate:** "+winRate+"%\n🔥 **Current daily streak:** "+(g.dailyStreak||0)+"\n🏅 **Best streak:** "+(g.bestStreak||0),u))]});}
-if(n==="akinator"){await i.deferReply();try{const session=await startAkinatorGame(i.user.id);const msg=await i.editReply(akinatorPayload(session));akinatorSessions.set(msg.id,session);resetAkinatorTimeout(msg,i.user.id);return;}catch(e){console.error("Akinator start failed:",e);return i.editReply("Akinator could not connect right now. Please try again in a moment.");}}
+if(n==="akinator"){await i.deferReply();try{const session=await startAkinatorGame(i.user.id);const msg=await i.editReply(akinatorPayload(session));akinatorSessions.set(msg.id,session);resetAkinatorTimeout(msg,i.user.id);return;}catch(e){logAkinatorFailure("start",e);return i.editReply(akinatorFailureMessage(e));}}
 if(n==="coinflip")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(n==="dice")return i.reply(dicePanel(i.guild.id,i.user));
 
@@ -32,7 +50,7 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
   const ownerId=action.slice("start:".length);if(i.user.id!==ownerId)return i.reply({content:"Only the person who started this Akinator game can restart it.",flags:MessageFlags.Ephemeral});
   await i.deferUpdate();
   try{const fresh=await startAkinatorGame(ownerId);akinatorSessions.set(messageId,fresh);await i.message.edit(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;}
-  catch(e){console.error("Akinator restart failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not connect. Press Start to try again.")],components:[akinatorStartRow(ownerId)]}).catch(()=>{});}
+  catch(e){return endAkinatorAfterFailure(i,null,deps,"restart",e).then(()=>{akinatorSessions.delete(messageId);stopAkinatorTimeout(messageId);});}
  }
  const session=akinatorSessions.get(messageId);if(!session)return i.reply({content:"This Akinator game has expired. Press Start to play again.",flags:MessageFlags.Ephemeral});
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
@@ -46,7 +64,7 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  if(action==="wrong"){
   await i.deferUpdate();
   try{const result=await session.aki.continue();session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;}
-  catch(e){console.error("Akinator continue failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator could not continue. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
+  catch(e){return endAkinatorAfterFailure(i,session,deps,"continue",e);}
  }
  if(action.startsWith("answer:")){
   const answer=Number(action.slice("answer:".length));if(!Number.isInteger(answer)||answer<0||answer>4)return i.reply({content:"That answer button is invalid.",flags:MessageFlags.Ephemeral});
@@ -56,7 +74,7 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
    if(result?.id_base_proposition){session.phase="guess";session.guess=result;}
    else{session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;session.aki.currentStep=Number(result.step)||session.aki.currentStep;}
    await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
-  }catch(e){console.error("Akinator answer failed:",e);return i.message.edit({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("ERROR").setDescription("Akinator connection failed. Press Start to try again.")],components:[akinatorStartRow(session.userId)]}).catch(()=>{});}
+  }catch(e){return endAkinatorAfterFailure(i,session,deps,"answer",e);}
  }
 }
 
