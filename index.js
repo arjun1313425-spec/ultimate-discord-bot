@@ -342,42 +342,56 @@ const replyFlags=guildId=>getCfg(guildId).replyMode==="public"?0:MessageFlags.Ep
 const panel=(guildId)=>({embeds:[premiumEmbed(guildId||"","SUPPORT CENTER","**Welcome to "+BRAND+" Support.**\nChoose the category that best matches your issue and a private channel will be created for you.").addFields({name:"✦ BEFORE YOU OPEN A TICKET",value:"Share clear details and attach screenshots when useful. Please avoid duplicate tickets."},{name:"✦ SUPPORT RESPONSE",value:"Our team will respond as soon as a staff member is available."})],components:[new ActionRowBuilder().addComponents(...ticketTypes(guildId).map(t=>new ButtonBuilder().setCustomId("ticket:open:"+t.key).setLabel(t.label).setEmoji(t.emoji||"🎟️").setStyle(ButtonStyle.Primary)))]});
 const appPanel=(guildId)=>({embeds:[premiumEmbed(guildId||"","STAFF APPLICATION","We are looking for mature, active and respectful members who want to help the community.").addFields({name:"✦ REQUIREMENTS",value:"• Be active and respectful\n• Give detailed, honest answers\n• Treat every member fairly\n• Apply to help, not for rank"},{name:"✦ APPLICATION PROCESS",value:"Complete the form below. The staff team will review your answers and contact you with a decision."})],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:open").setLabel(BRAND+" Staff Application!").setEmoji("👑").setStyle(ButtonStyle.Primary))]});
 const HELP_CATEGORY_DEFS=[
- {key:"quicksetup",label:"Quicksetup Commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["setup"]},
- {key:"general",label:"General Commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping"]},
- {key:"welcome",label:"Welcome Commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
- {key:"goodbye",label:"Goodbye Commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
- {key:"premium",label:"Premium Commands",emoji:"💎",description:"Premium information, redemption and server branding.",names:["premium","redeem","botcustomize","247","brandemoji"]},
- {key:"moderation",label:"Moderation Commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
- {key:"automod",label:"AutoMod Commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
- {key:"autolog",label:"Autolog Commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
- {key:"security",label:"Security Commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
- {key:"tickets",label:"Ticket Commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticketpanel","ticketcategory","ticketadd","ticketremove","lock","unlock"]},
- {key:"applications",label:"Application Commands",emoji:"📝",description:"Publish the staff application panel.",names:["applicationpanel"]},
- {key:"youtube",label:"YouTube Commands",emoji:"▶️",description:"Configure YouTube upload and livestream notifications.",names:["ytnotify"]},
- {key:"polls",label:"Poll Commands",emoji:"📊",description:"Create interactive community polls.",names:["poll"]},
- {key:"giveaways",label:"Giveaway Commands",emoji:"🎉",description:"Start and manage giveaways.",names:["giveaway","giveawaylist"]},
- {key:"invites",label:"Invite Commands",emoji:"📨",description:"Track invitations and invite leaderboards.",names:["invites","invitesleaderboard"]},
- {key:"games",label:"Games Commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
- {key:"music",label:"Music Commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop","filters","volume","skip","pause","resume","queue","nowplaying"]},
- {key:"minecraft",label:"Minecraft Commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
- {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and global controls reserved for the bot owner.",names:["botname","botavatar","create","refresh"]},
- {key:"serverstats",label:"Server Stats Commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter","membercount"]},
- {key:"voice",label:"Voice Commands",emoji:"🔊",description:"Manage voice channel limits, voice roles and persistent voice connections.",names:["vclimit","voicerole","247"]},
- {key:"temprole",label:"Temprole Commands",emoji:"⏳",description:"Assign temporary roles that expire automatically.",names:["temprole"]},
- {key:"automation",label:"Automation Commands",emoji:"⚙️",description:"Configure automatic replies, reactions and sticky messages.",names:["autoresponse","customcommand","autoreact","sticky"]},
- {key:"leveling",label:"Leveling Commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]}
+ {key:"quicksetup",label:"Quicksetup commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["setup"]},
+ {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm"]},
+ {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
+ {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
+ {key:"premium",label:"Premium command",emoji:"💎",description:"Premium information and server branding.",names:["premium","botcustomize","247","brandemoji"]},
+ {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
+ {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
+ {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
+ {key:"security",label:"Security commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
+ {key:"tickets",label:"Ticket commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticketpanel","ticketcategory","ticketadd","ticketremove"]},
+ {key:"applications",label:"Application commands",emoji:"📝",description:"Publish the staff application panel.",names:["applicationpanel"]},
+ {key:"youtube",label:"Youtube commands",emoji:"▶️",description:"Configure YouTube upload and livestream notifications.",names:["ytnotify"]},
+ {key:"polls",label:"Poll commands",emoji:"📊",description:"Create interactive community polls.",names:["poll"]},
+ {key:"giveaways",label:"Giveaway commands",emoji:"🎉",description:"Start and manage giveaways.",names:["giveaway","giveawaylist"]},
+ {key:"invites",label:"Invite commands",emoji:"📨",description:"Track invitations and invite leaderboards.",names:["invites","invitesleaderboard"]},
+ {key:"games",label:"Games commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
+ {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop"]},
+ {key:"minecraft",label:"Minecraft commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
+ {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh","redeem"]}
+];
+const HELP_MORE_CATEGORY_DEFS=[
+ {key:"serverstats",label:"Server stats commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter"]},
+ {key:"voice",label:"Voice commands",emoji:"🔊",description:"Manage voice channel limits and voice roles.",names:["vclimit","voicerole"]},
+ {key:"temprole",label:"Temprole commands",emoji:"⏳",description:"Assign temporary roles that expire automatically.",names:["temprole"]},
+ {key:"autoresponder",label:"Autoresponser commands",emoji:"💬",description:"Configure automatic replies and custom text commands.",names:["autoresponse","customcommand"]},
+ {key:"autoreact",label:"Auto-react commands",emoji:"😀",description:"Configure automatic reactions to messages.",names:["autoreact"]},
+ {key:"sticky",label:"Sticky commands",emoji:"📌",description:"Configure sticky messages in channels.",names:["sticky"]},
+ {key:"leveling",label:"Leveling commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]}
 ];
 const HELP_COMMAND_LABELS={
+ welcomeconfig:["/welcome"],
+ goodbye:["/goodbye"],
+ applicationpanel:["/application"],
+ setauditlog:["/setauditlog"],
+ ytnotify:["/ytnotify"],
+ temprole:["/temprole"],
+ autoresponse:["/autoresponse"],
+ autolevel:["/autolevel"],
  temprole:["/temprole add","/temprole remove","/temprole list"],
  playlist:["/playlist create","/playlist add","/playlist play","/playlist list","/playlist delete"],
- favorite:["/favorite add","/favorite play","/favorite list","/favorite remove"]
+ favorite:["/favorite add","/favorite play","/favorite list","/favorite remove"],
+ unwarn:["/delwarn"]
 };
-const HELP_CATEGORIES=Object.fromEntries(HELP_CATEGORY_DEFS.map(group=>[group.key,{...group,commands:group.names.flatMap(name=>HELP_COMMAND_LABELS[name]||["/"+name])}]));
+const HELP_ALL_CATEGORY_DEFS=[...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS];
+const HELP_CATEGORIES=Object.fromEntries(HELP_ALL_CATEGORY_DEFS.map(group=>[group.key,{...group,commands:group.names.flatMap(name=>HELP_COMMAND_LABELS[name]||["/"+name])}]));
 function helpPanel(guildId,category=null,requesterId=null){
 const isOwner=requesterId===BOT_OWNER_ID;
-const assigned=new Set(HELP_CATEGORY_DEFS.flatMap(group=>group.names));
+const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
-if(extra.length)HELP_CATEGORIES.other={label:"More category",emoji:"🧩",description:"Additional commands available in this version of NOTKING.",commands:extra.map(command=>"/"+command.name)};
+if(extra.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extra.map(command=>"/"+command.name)};
 const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
 const visibleCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name));
 const selected=category&&visibleCategories[category]?category:null;
@@ -389,7 +403,10 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
  if(command.name==="favorite")return [["/favorite add","Save a song to your favorites."],["/favorite play","Play a saved favorite."],["/favorite list","View your favorite songs."],["/favorite remove","Remove a favorite."]];
  return [["/"+command.name,d]];
 }));
-const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(Object.entries(visibleCategories).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
+const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
+const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
+const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:group.emoji,default:group.key===selected})));
+const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More category").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:group.emoji,default:group.key===selected})));
 let embed;
 if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
 embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");}
@@ -397,7 +414,7 @@ else{
  const commandLines=item.commands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
  embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600)+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
 }
-return {embeds:[embed],components:[new ActionRowBuilder().addComponents(menu)]};
+return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu)]};
 }
 function mentionPanel(guildId,userId,view="home"){
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
