@@ -151,10 +151,11 @@ rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("
 }else if(page===9){
 channel("aiChannel","AI assistant channel");
 show("AI channel",c.aiChannel?"<#"+c.aiChannel+">":"Not set");
-show("AI API key",process.env.OPENAI_API_KEY?"Configured in FadeHost":"Missing OPENAI_API_KEY in FadeHost");
-show("AI model",process.env.OPENAI_MODEL||"gpt-4o-mini (default)");
+show("AI API key",process.env.GEMINI_API_KEY?"Configured in FadeHost":"Missing GEMINI_API_KEY in FadeHost");
+show("AI model",process.env.GEMINI_MODEL||"gemini-3.8-flash (default)");
 show("Personality",c.aiPersonality||"Friendly, welcoming, and helpful.");
-show("Server FAQ",c.aiFaq?"Configured":"Not configured");
+show("Server FAQ",c.aiFaq?"Configured ("+c.aiFaq.length+" characters)":"Not configured");
+rows.push(new ActionRowBuilder().addComponents(edit("aiFaq","Edit server FAQ"),edit("aiPersonality","Edit personality")));
 }
 const nav=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("setup:navigate").setPlaceholder("Choose a feature configuration page").addOptions(pages.map((name,index)=>({label:name,value:String(index),default:index===page}))));
 const embed=premiumEmbed(guildId,"NOTKING • "+pages[page].toUpperCase(), (page===0?"Choose a dedicated setup panel from the menu.":"Configure "+pages[page].toLowerCase()+" settings below. Changes are saved for this server.")+"\n\n"+(summary.length?summary.join("\n"):"Select a setting below to configure this feature.")+"\n\n"+(page===3?"Blocked words are managed with /automod addword and /automod removeword.":page===4?"Use the publish button to post the ticket panel in this channel.":page===6?"Automation rules are managed with /autoresponse, /autoreact and /sticky.":page===8?"Use the publish button to post the application panel in this channel.":""));
