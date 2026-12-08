@@ -6,6 +6,7 @@ function createMusicCommandHandler(deps){
   if(!commandNames.has(n))return false;
   await (async()=>{
    if(n==="247"){
+    const premium=getCfg(i.guild.id).premium;if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now())))return i.reply({content:"💎 24/7 Music requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.",flags:MessageFlags.Ephemeral});
     if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators or configured staff can set the 24/7 music channel.",flags:MessageFlags.Ephemeral});
     const action=i.options.getString("action",true),selected=i.options.getChannel("channel"),saved=getCfg(i.guild.id).music247Channel;
     if(action==="status")return i.reply({content:saved?"24/7 mode is enabled in <#"+saved+">.":"24/7 mode is disabled. Use /247 with action Enable and select a voice channel.",flags:MessageFlags.Ephemeral});
