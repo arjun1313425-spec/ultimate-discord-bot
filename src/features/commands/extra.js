@@ -8,7 +8,7 @@ function createExtraCommandHandler(d){
    return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
   }
   if(n==="redeem"){
-   const key=i.options.getString("key").trim(),keys=state.premiumKeys||{},entry=keys[key];
+   const key=i.options.getString("key").trim(),keys=state.premiumKeys||{};\n   for(const configured of String(process.env.PREMIUM_KEYS||"").split(",").map(x=>x.trim()).filter(Boolean)){if(!keys[configured])keys[configured]={};}\n   const entry=keys[key];
    if(!entry||entry.redeemedBy)return reply("This key is invalid or already redeemed.");
    keys[key]={...entry,redeemedBy:i.user.id,redeemedGuild:i.guild.id,redeemedAt:Date.now()};state.premiumKeys=keys;saveState();
    setCfg(i.guild.id,"premium",{active:true,redeemedBy:i.user.id,redeemedAt:Date.now(),expiresAt:entry.expiresAt||null});
