@@ -364,9 +364,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"serverstats",label:"Server Stats Commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter","membercount"]},
  {key:"voice",label:"Voice Commands",emoji:"🔊",description:"Manage voice channel limits, voice roles and persistent voice connections.",names:["vclimit","voicerole","247"]},
  {key:"temprole",label:"Temprole Commands",emoji:"⏳",description:"Assign temporary roles that expire automatically.",names:["temprole"]},
- {key:"autoresponder",label:"Autoresponder Commands",emoji:"💬",description:"Configure automatic keyword replies and custom text commands.",names:["autoresponse","customcommand"]},
- {key:"autoreact",label:"Auto-react Commands",emoji:"😀",description:"Configure automatic reactions to messages.",names:["autoreact"]},
- {key:"sticky",label:"Sticky Commands",emoji:"📌",description:"Configure sticky messages in channels.",names:["sticky"]},
+ {key:"automation",label:"Automation Commands",emoji:"⚙️",description:"Configure automatic replies, reactions and sticky messages.",names:["autoresponse","customcommand","autoreact","sticky"]},
  {key:"leveling",label:"Leveling Commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]}
 ];
 const HELP_COMMAND_LABELS={
@@ -379,7 +377,7 @@ function helpPanel(guildId,category=null,requesterId=null){
 const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
-if(extra.length)HELP_CATEGORIES.other={label:"More Commands",emoji:"🧩",description:"Additional commands available in this version of NOTKING.",commands:extra.map(command=>"/"+command.name)};
+if(extra.length)HELP_CATEGORIES.other={label:"More category",emoji:"🧩",description:"Additional commands available in this version of NOTKING.",commands:extra.map(command=>"/"+command.name)};
 const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
 const visibleCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name));
 const selected=category&&visibleCategories[category]?category:null;
@@ -391,9 +389,9 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
  if(command.name==="favorite")return [["/favorite add","Save a song to your favorites."],["/favorite play","Play a saved favorite."],["/favorite list","View your favorite songs."],["/favorite remove","Remove a favorite."]];
  return [["/"+command.name,d]];
 }));
-const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("📂 Select a command category").addOptions(Object.entries(visibleCategories).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
+const menu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(Object.entries(visibleCategories).map(([value,group])=>({label:group.label,value,description:group.description,emoji:group.emoji,default:value===selected})));
 let embed;
-if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+visibleCommands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
+if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
 embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");}
 else{
  const commandLines=item.commands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
