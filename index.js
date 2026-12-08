@@ -343,10 +343,10 @@ const panel=(guildId)=>({embeds:[premiumEmbed(guildId||"","SUPPORT CENTER","**We
 const appPanel=(guildId)=>({embeds:[premiumEmbed(guildId||"","STAFF APPLICATION","We are looking for mature, active and respectful members who want to help the community.").addFields({name:"✦ REQUIREMENTS",value:"• Be active and respectful\n• Give detailed, honest answers\n• Treat every member fairly\n• Apply to help, not for rank"},{name:"✦ APPLICATION PROCESS",value:"Complete the form below. The staff team will review your answers and contact you with a decision."})],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("application:open").setLabel(BRAND+" Staff Application!").setEmoji("👑").setStyle(ButtonStyle.Primary))]});
 const HELP_CATEGORY_DEFS=[
  {key:"quicksetup",label:"Quicksetup commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["setup"]},
- {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm"]},
+ {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping","help","replymode"]},
  {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
  {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
- {key:"premium",label:"Premium command",emoji:"💎",description:"Premium information and server branding.",names:["premium","botcustomize","247","brandemoji"]},
+ {key:"premium",label:"Premium command",emoji:"💎",description:"Premium information and server branding.",names:["premium","botcustomize","botprofile","247","brandemoji"]},
  {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
  {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
@@ -358,7 +358,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"giveaways",label:"Giveaway commands",emoji:"🎉",description:"Start and manage giveaways.",names:["giveaway","giveawaylist"]},
  {key:"invites",label:"Invite commands",emoji:"📨",description:"Track invitations and invite leaderboards.",names:["invites","invitesleaderboard"]},
  {key:"games",label:"Games commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
- {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop"]},
+ {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop","filters","volume","skip","pause","resume","queue","nowplaying"]},
  {key:"minecraft",label:"Minecraft commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
  {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh","redeem"]}
 ];
