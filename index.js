@@ -336,7 +336,6 @@ const HELP_CATEGORY_DEFS=[
  {key:"quicksetup",label:"Quicksetup Commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["setup"]},
  {key:"general",label:"General Commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping"]},
  {key:"welcome",label:"Welcome Commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
- {key:"goodbye",label:"Goodbye Commands",emoji:"🚪",description:"Goodbye channel is configured in Setup → Welcome Setup.",names:[]},
  {key:"premium",label:"Premium Commands",emoji:"💎",description:"Premium information, redemption and server branding. Some requested premium commands are not implemented yet.",names:["247","brandemoji"]},
  {key:"moderation",label:"Moderation Commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","changelog","announce","embed","commandchannel"]},
  {key:"automod",label:"AutoMod Commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
