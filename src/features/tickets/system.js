@@ -63,6 +63,7 @@ function createTicketSystem(deps) {
       "Server: "+i.guild.name+" ("+i.guild.id+")",
       "Channel: #"+ch.name+" ("+ch.id+")",
       "Ticket owner: "+owner,
+      "Claimed by: "+(state.tickets?.[ch.id]?.claimedBy||"Unclaimed"),
       "Closed by: "+i.user.tag+" ("+i.user.id+")",
       "Created: "+(state.tickets?.[ch.id]?.createdAt?new Date(state.tickets[ch.id].createdAt).toISOString():"Unknown"),
       "Exported: "+new Date().toISOString(),
@@ -71,7 +72,7 @@ function createTicketSystem(deps) {
       ...lines
      ].join("\n");
      const safeName=String(ch.name||"ticket").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"ticket";
-     const logEmbed=new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nMessages exported: "+collected.length+(truncated?" (latest 500 maximum)":"")).setTimestamp();
+     const logEmbed=new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClaimed by: "+(state.tickets?.[ch.id]?.claimedBy?"<@"+state.tickets[ch.id].claimedBy+">":"Unclaimed")+"\nClosed by: "+i.user+"\nMessages exported: "+collected.length+(truncated?" (latest 500 maximum)":"")).setTimestamp();
      await auditChannel.send({embeds:[logEmbed],files:[{attachment:Buffer.from(transcript,"utf8"),name:safeName+"-transcript.txt"}]});
     } else {
      await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nTranscript could not be attached: audit log channel unavailable.").setTimestamp());
