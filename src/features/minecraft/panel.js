@@ -11,7 +11,7 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
       "👥 **Players:** "+playerLine,
       "",
       "**Server address**",
-      "\`"+address+"\`"
+      String.fromCharCode(96)+address+String.fromCharCode(96)
     ].join("\n");
     const embed=new EmbedBuilder()
       .setColor(online?0x35D07F:0xE05252)
