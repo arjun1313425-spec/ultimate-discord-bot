@@ -146,6 +146,8 @@ show("Reply visibility",c.replyMode||"public (default)");show("Auto-responses",(
 show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
 }else if(page===8){
 channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
+show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
+rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("setup:publishApplication").setLabel("Publish Application Panel Here").setEmoji("📝").setStyle(ButtonStyle.Success)));
 }else if(page===9){
 channel("aiChannel","AI assistant channel");
 show("AI channel",c.aiChannel?"<#"+c.aiChannel+">":"Not set");
@@ -153,8 +155,6 @@ show("AI API key",process.env.OPENAI_API_KEY?"Configured in FadeHost":"Missing O
 show("AI model",process.env.OPENAI_MODEL||"gpt-4o-mini (default)");
 show("Personality",c.aiPersonality||"Friendly, welcoming, and helpful.");
 show("Server FAQ",c.aiFaq?"Configured":"Not configured");
-show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
-rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("setup:publishApplication").setLabel("Publish Application Panel Here").setEmoji("📝").setStyle(ButtonStyle.Success)));
 }
 const nav=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("setup:navigate").setPlaceholder("Choose a feature configuration page").addOptions(pages.map((name,index)=>({label:name,value:String(index),default:index===page}))));
 const embed=premiumEmbed(guildId,"NOTKING • "+pages[page].toUpperCase(), (page===0?"Choose a dedicated setup panel from the menu.":"Configure "+pages[page].toLowerCase()+" settings below. Changes are saved for this server.")+"\n\n"+(summary.length?summary.join("\n"):"Select a setting below to configure this feature.")+"\n\n"+(page===3?"Blocked words are managed with /automod addword and /automod removeword.":page===4?"Use the publish button to post the ticket panel in this channel.":page===6?"Automation rules are managed with /autoresponse, /autoreact and /sticky.":page===8?"Use the publish button to post the application panel in this channel.":""));
