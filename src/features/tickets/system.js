@@ -28,7 +28,59 @@ function createTicketSystem(deps) {
   if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only members with the configured Staff role can close tickets.",flags:replyFlags(i.guild?.id)});
   await i.reply("🔒 Ticket closing in 5 seconds.");
   const auditId=getCfg(i.guild.id).auditLogChannel;
-  if(auditId){const ms=await ch.messages.fetch({limit:100}).catch(()=>null);const transcript=ms?[...ms.values()].reverse().map(m=>"["+m.createdAt.toISOString()+"] "+m.author.tag+": "+(m.content||"[attachment/embed]")).join("\n"):"Transcript unavailable";await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\n\nLatest messages:\n"+transcript.slice(-3000)).setTimestamp());}
+  if(auditId){
+   try {
+    const auditChannel=await i.guild.channels.fetch(auditId).catch(()=>null);
+    if(auditChannel?.isTextBased?.()){
+     const collected=[];
+     let before;
+     const maxMessages=500;
+     while(collected.length<maxMessages){
+      const batch=await ch.messages.fetch({limit:Math.min(100,maxMessages-collected.length),...(before?{before}:{})});
+      if(!batch.size)break;
+      collected.push(...batch.values());
+      before=batch.last()?.id;
+      if(batch.size<100)break;
+     }
+     collected.reverse();
+     const lines=collected.map(message=>{
+      const stamp=message.createdAt?.toISOString?.()||"Unknown time";
+      const author=(message.author?.tag||message.author?.username||"Unknown user")+" ("+(message.author?.id||"unknown")+")";
+      const parts=["["+stamp+"] "+author];
+      if(message.content)parts.push(message.content);
+      for(const attachment of message.attachments?.values?.()||[])parts.push("[Attachment: "+attachment.name+"] "+attachment.url);
+      for(const embed of message.embeds||[]){
+       const summary=[embed.title,embed.description].filter(Boolean).join(" — ");
+       if(summary)parts.push("[Embed] "+summary);
+       if(embed.url)parts.push("[Embed URL] "+embed.url);
+      }
+      if(parts.length===2)parts.push("[No text content]");
+      return parts.join("\n");
+     });
+     const truncated=collected.length>=maxMessages;
+     const transcript=[
+      "Ticket transcript",
+      "Server: "+i.guild.name+" ("+i.guild.id+")",
+      "Channel: #"+ch.name+" ("+ch.id+")",
+      "Ticket owner: "+owner,
+      "Closed by: "+i.user.tag+" ("+i.user.id+")",
+      "Created: "+(state.tickets?.[ch.id]?.createdAt?new Date(state.tickets[ch.id].createdAt).toISOString():"Unknown"),
+      "Exported: "+new Date().toISOString(),
+      "Messages included: "+collected.length+(truncated?" (limit reached; older messages may be omitted)":""),
+      "",
+      ...lines
+     ].join("\n");
+     const safeName=String(ch.name||"ticket").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"ticket";
+     const logEmbed=new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nMessages exported: "+collected.length+(truncated?" (latest 500 maximum)":"")).setTimestamp();
+     await auditChannel.send({embeds:[logEmbed],files:[{attachment:Buffer.from(transcript,"utf8"),name:safeName+"-transcript.txt"}]});
+    } else {
+     await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nTranscript could not be attached: audit log channel unavailable.").setTimestamp());
+    }
+   } catch(error) {
+    console.error("Ticket transcript export failed:",error);
+    await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed — Transcript Export Failed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nError: "+String(error.message||error).slice(0,500)).setTimestamp());
+   }
+  }
   setTimeout(async()=>{await ch.delete("Ticket closed").catch(()=>{});delete state.tickets[ch.id];saveState();},5000);
   }
   return {openTicket,createTicket,closeTicket};
