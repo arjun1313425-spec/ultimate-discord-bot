@@ -29,6 +29,7 @@ const {createCommunityAdminCommandHandler}=loadFeatureModule("commands/community
 const {createTicketsCommandHandler}=loadFeatureModule("commands/tickets",()=>require("../features/commands/tickets"),{createTicketsCommandHandler:unavailableFactory});
 const {createInformationCommandHandler}=loadFeatureModule("commands/information",()=>require("../features/commands/information"),{createInformationCommandHandler:unavailableFactory});
 const {createModerationAdminCommandHandler}=loadFeatureModule("commands/moderationAdmin",()=>require("../features/commands/moderationAdmin"),{createModerationAdminCommandHandler:unavailableFactory});
+const {createExtraCommandHandler}=loadFeatureModule("commands/extra",()=>require("../features/commands/extra"),{createExtraCommandHandler:unavailableFactory});
 
 function createInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
@@ -43,7 +44,7 @@ function createInteractionHandler(deps){
  const runIsolated=createFeatureRunner({replyFlags});
  const handleAssetCopyInteraction=createAssetCopyInteractionHandler(deps);
  const handleHelpNavigation=createHelpNavigationHandler(deps);
- const commandHandlers=[createOwnerCommandHandler(deps),createMusicCommandHandler(deps),createAssetCopyCommandHandler(deps),createServerConfigCommandHandler(deps),createCommunityCommandHandler(deps),createModerationCommandHandler(deps),createCommunityAdminCommandHandler(deps),createTicketsCommandHandler(deps),createInformationCommandHandler(deps),createModerationAdminCommandHandler(deps)];
+ const commandHandlers=[createOwnerCommandHandler(deps),createMusicCommandHandler(deps),createAssetCopyCommandHandler(deps),createServerConfigCommandHandler(deps),createCommunityCommandHandler(deps),createModerationCommandHandler(deps),createCommunityAdminCommandHandler(deps),createTicketsCommandHandler(deps),createInformationCommandHandler(deps),createModerationAdminCommandHandler(deps),createExtraCommandHandler(deps)];
  return async function handleInteraction(i){try{
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
 
