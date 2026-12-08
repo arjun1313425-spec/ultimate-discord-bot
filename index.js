@@ -226,7 +226,7 @@ shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",
 shoukaku.on("close",(name,code,reason)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason"));});
 shoukaku.on("disconnect",(name,players)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" disconnected; affected players: "+players);});
 const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE});
-const musicEngine=createMusicEngine({musicSessions,shoukaku,isLavalinkReady:()=>lavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,PermissionFlagsBits});
+const musicEngine=createMusicEngine({musicSessions,shoukaku,isLavalinkReady:()=>lavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits});
 const {musicEmbed,resolveMusicTrack,createMusicPanel,refreshMusicPanel,startMusicTrack,musicPlayNext,musicHandleTrackEnd,musicHandleTrackError,musicSessionFor,createMusicSession,maintain247Connections}=musicEngine;
 const commands=[
 new SlashCommandBuilder().setName("extraowner").setDescription("Manage trusted extra owners for this server.").addStringOption(o=>o.setName("action").setDescription("Add, remove or list").setRequired(true).addChoices({name:"Add",value:"add"},{name:"Remove",value:"remove"},{name:"List",value:"list"})).addUserOption(o=>o.setName("user").setDescription("User to add or remove").setRequired(false)),
