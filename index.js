@@ -346,7 +346,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping","help","replymode"]},
  {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
  {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
- {key:"premium",label:"Premium command",emoji:"💎",description:"Premium information and server branding.",names:["premium","botcustomize","botprofile","247","brandemoji"]},
+ {key:"premium",label:"Premium command",emoji:"💎",description:"Premium information and server branding.",names:["premium","botcustomize","redeem","247","brandemoji"]},
  {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
  {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
@@ -360,7 +360,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"games",label:"Games commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
  {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop","filters","volume","skip","pause","resume","queue","nowplaying"]},
  {key:"minecraft",label:"Minecraft commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
- {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh","redeem"]}
+ {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh"]}
 ];
 const HELP_MORE_CATEGORY_DEFS=[
  {key:"serverstats",label:"Server stats commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter"]},
@@ -383,6 +383,7 @@ const HELP_COMMAND_LABELS={
  temprole:["/temprole add","/temprole remove","/temprole list"],
  playlist:["/playlist create","/playlist add","/playlist play","/playlist list","/playlist delete"],
  favorite:["/favorite add","/favorite play","/favorite list","/favorite remove"],
+ redeem:["/redeem <key>"],
  unwarn:["/delwarn"]
 };
 const HELP_ALL_CATEGORY_DEFS=[...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS];
@@ -411,7 +412,8 @@ let embed;
 if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
 embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");}
 else{
- const commandLines=item.commands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
+ const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
+ const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
  embed=premiumEmbed(guildId,item.emoji+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600)+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
 }
 return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu)]};
