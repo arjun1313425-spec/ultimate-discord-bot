@@ -25,6 +25,7 @@ const {registerAuditEvents}=loadFeatureModule("audit events",()=>require("./src/
 const {registerMemberProtectionEvents}=loadFeatureModule("member protection events",()=>require("./src/events/memberProtection"),{registerMemberProtectionEvents:()=>{}});
 const {registerMemberLogEvents}=loadFeatureModule("member log events",()=>require("./src/events/memberLogs"),{registerMemberLogEvents:()=>{}});
 const {registerGuildLifecycleEvents}=loadFeatureModule("guild lifecycle events",()=>require("./src/events/guildLifecycle"),{registerGuildLifecycleEvents:()=>{}});
+const {registerAiAssistantEvents}=loadFeatureModule("AI assistant events",()=>require("./src/events/aiAssistant"),{registerAiAssistantEvents:()=>{}});
 const {createInteractionHandler}=loadFeatureModule("interaction router",()=>require("./src/events/interactionHandler"),{createInteractionHandler:()=>async i=>{if(i?.isRepliable?.())await i.reply({content:"NOTKING interactions are temporarily unavailable. Other bot features remain online.",flags:MessageFlags.Ephemeral}).catch(()=>{});return true;}});
 const {createGiveawayFeature}=loadFeatureModule("giveaway feature",()=>require("./src/features/giveaways/feature"),{createGiveawayFeature:()=>({endGiveaway:async()=>{}})});
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
@@ -108,7 +109,7 @@ function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKET
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
 const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder});
 function setupPanel(guildId,page=0,channelId=null){
-const c=getCfg(guildId),pages=["Overview","Roles","Logs","Moderation","Ticket Setup","Welcome Setup","Automation","Branding","Application Setup"];
+const c=getCfg(guildId),pages=["Overview","Roles","Logs","Moderation","Ticket Setup","Welcome Setup","Automation","Branding","Application Setup","AI Assistant"];
 page=Math.max(0,Math.min(pages.length-1,Number(page)||0));
 const rows=[],summary=[];
 const channel=(key,label,type=ChannelType.GuildText)=>rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("setup:channel:"+page+":"+key).setPlaceholder(label).setChannelTypes(type).setMinValues(0).setMaxValues(1)));
@@ -145,6 +146,13 @@ show("Reply visibility",c.replyMode||"public (default)");show("Auto-responses",(
 show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
 }else if(page===8){
 channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
+}else if(page===9){
+channel("aiChannel","AI assistant channel");
+show("AI channel",c.aiChannel?"<#"+c.aiChannel+">":"Not set");
+show("AI API key",process.env.OPENAI_API_KEY?"Configured in FadeHost":"Missing OPENAI_API_KEY in FadeHost");
+show("AI model",process.env.OPENAI_MODEL||"gpt-4o-mini (default)");
+show("Personality",c.aiPersonality||"Friendly, welcoming, and helpful.");
+show("Server FAQ",c.aiFaq?"Configured":"Not configured");
 show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
 rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("setup:publishApplication").setLabel("Publish Application Panel Here").setEmoji("📝").setStyle(ButtonStyle.Success)));
 }
@@ -162,6 +170,7 @@ const BOT_OWNER_ID="1227425503384698967";
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
 registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
+registerAiAssistantEvents({client:eventClient,getCfg});
 registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
 registerVoiceEvents({client:eventClient,sendLog,EmbedBuilder});
 registerAuditEvents({client:eventClient,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
