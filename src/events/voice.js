@@ -1,12 +1,20 @@
 "use strict";
 
-function registerVoiceEvents({client,sendLog,EmbedBuilder}) {
+function registerVoiceEvents({client,sendLog,EmbedBuilder,getCfg}) {
  if(!client||typeof sendLog!=="function"||!EmbedBuilder) throw new TypeError("Voice event dependencies are required");
  client.on("voiceStateUpdate",async(oldState,newState)=>{
   try {
    const member=newState.member||oldState.member;
    const guild=newState.guild||oldState.guild;
    if(!guild||!member||member.user?.bot)return;
+   const configuredRoleId=getCfg?.(guild.id)?.voiceRole;
+   if(configuredRoleId&&oldState.channelId!==newState.channelId){
+    const role=guild.roles.cache.get(configuredRoleId);
+    if(role&&role.position<guild.members.me.roles.highest.position){
+     if(newState.channelId&&!member.roles.cache.has(role.id))await member.roles.add(role,"Automatic voice role").catch(e=>console.error("Voice role add failed:",e.message));
+     else if(!newState.channelId&&member.roles.cache.has(role.id))await member.roles.remove(role,"Member left voice").catch(e=>console.error("Voice role remove failed:",e.message));
+    }
+   }
    const before=oldState.channel,after=newState.channel;
    let title="",detail="";
    if(!before&&after){title="🔊 Member joined voice";detail=member.user.tag+" joined <#"+after.id+">.";}
