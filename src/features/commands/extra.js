@@ -8,13 +8,16 @@ function createExtraCommandHandler(d){
    return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
   }
   if(n==="redeem"){
-   const key=i.options.getString("key").trim(),keys=state.premiumKeys||{};
-   for(const configured of String(process.env.PREMIUM_KEYS||"").split(",").map(x=>x.trim()).filter(Boolean)){if(!keys[configured])keys[configured]={};}
-   const entry=keys[key];
-   if(!entry||entry.redeemedBy)return reply("This key is invalid or already redeemed.");
-   keys[key]={...entry,redeemedBy:i.user.id,redeemedGuild:i.guild.id,redeemedAt:Date.now()};state.premiumKeys=keys;saveState();
-   setCfg(i.guild.id,"premium",{active:true,redeemedBy:i.user.id,redeemedAt:Date.now(),expiresAt:entry.expiresAt||null});
-   return reply("Premium key redeemed for this server.");
+   if(!d.isBotOwner?.(i.user))return reply("🔒 Only the bot owner can grant premium.");
+   const code=i.options.getString("key").trim().toLowerCase();
+   const durations={ "1mon":30, "2mon":60, "5mon":150, "1yea":365, "5yea":1825, "lifetime":null };
+   if(!Object.prototype.hasOwnProperty.call(durations,code))return reply("Invalid duration. Use: `1mon`, `2mon`, `5mon`, `1yea`, `5yea`, or `lifetime`.");
+   const now=Date.now(),days=durations[code],previous=cfg.premium||{};
+   const baseExpiry=previous.active&&previous.expiresAt&&previous.expiresAt>now?previous.expiresAt:now;
+   const expiresAt=days===null?null:baseExpiry+days*24*60*60*1000;
+   const premium={active:true,duration:code,activatedAt:previous.active?(previous.activatedAt||now):now,expiresAt,grantedBy:i.user.id,grantedAt:now};
+   setCfg(i.guild.id,"premium",premium);
+   return reply(days===null?"💎 Lifetime premium activated for this server.":"💎 Premium activated for "+days+" days ("+code+"). Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
   }
   if(n==="botcustomize"){
    const name=i.options.getString("name"),description=i.options.getString("description");
