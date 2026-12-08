@@ -1,4 +1,4 @@
-function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,PermissionFlagsBits}) {
+function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits}) {
   function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({text:"NOTKING Music"}).setTimestamp();}
   async function resolveMusicTrack(query,requesterId){
    if(!isLavalinkReady())throw new Error("The Lavalink node is not connected yet.");
@@ -97,7 +97,16 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
   }
   async function maintain247Connections(){
    for(const guild of client.guilds.cache.values()){
-    const channelId=getCfg(guild.id).music247Channel;if(!channelId)continue;
+    const cfg=getCfg(guild.id),channelId=cfg.music247Channel;if(!channelId)continue;
+    const premium=cfg.premium;
+    if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now()))){
+     setCfg(guild.id,"music247Channel",null);
+     const expiredSession=musicSessions.get(guild.id);
+     if(expiredSession){expiredSession.queue=[];expiredSession.current=null;expiredSession.loading=false;expiredSession.stopping=true;musicSessions.delete(guild.id);await expiredSession.player.stopTrack().catch(()=>{});}
+     await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
+     console.log("24/7 mode disabled because premium expired in "+guild.name);
+     continue;
+    }
     try{
      const channel=await guild.channels.fetch(channelId).catch(()=>null);
      if(!channel?.isVoiceBased?.()){console.warn("Saved 24/7 music channel is missing in "+guild.name);continue;}
