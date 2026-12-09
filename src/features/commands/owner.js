@@ -59,11 +59,11 @@ function createOwnerCommandHandler(deps){
     if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can refresh bot data.",flags:MessageFlags.Ephemeral});
     await i.deferReply({flags:MessageFlags.Ephemeral});
     try{
-     if(fs.existsSync(statePath)){state={...state,...JSON.parse(fs.readFileSync(statePath,"utf8"))};}
+     if(fs.existsSync(statePath)){Object.assign(state,JSON.parse(fs.readFileSync(statePath,"utf8")));}
      state.tickets ||= {};state.warnings ||= {};state.mcPanels ||= {};state.giveaways ||= {};state.afk ||= {};state.games ||= {};state.tempRoles ||= {};state.playlists ||= {};state.favorites ||= {};state.raidLocks ||= {};state.afkNotices ||= {};
-     if(fs.existsSync(configPath))configs=JSON.parse(fs.readFileSync(configPath,"utf8"));
+     if(fs.existsSync(configPath)){const latestConfigs=JSON.parse(fs.readFileSync(configPath,"utf8"));for(const key of Object.keys(configs))delete configs[key];Object.assign(configs,latestConfigs);}
      const rest=new REST({version:"10"}).setToken(token);
-     const commandPayload=commands.map(command=>({...command,default_member_permissions:null}));await rest.put(Routes.applicationCommands(client.application.id),{body:commandPayload});if(guildId)await rest.put(Routes.applicationGuildCommands(client.application.id,guildId),{body:commandPayload});
+     const commandPayload=commands.map(command=>({...command,default_member_permissions:null}));await rest.put(Routes.applicationCommands(client.application.id),{body:commandPayload});
      return i.editReply("🔄 NOTKING refresh complete. Saved configuration/data was reloaded and slash commands were re-registered. The bot process and music connections were not restarted. Code changes still require a Redeploy.");
     }catch(error){console.error("Owner refresh failed:",error);return i.editReply("Refresh failed: "+String(error.message||error).slice(0,300));}
    }
