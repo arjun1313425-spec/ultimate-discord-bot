@@ -102,7 +102,7 @@ async function pollYouTubeSubscriptions(){
 
 
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
-const brandMark=guildId=>state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
+const brandMark=guildId=>state.globalEmojis?.brand||state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
 const {updateMemberCounter}=createMemberCounter({getCfg});
 const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:state.globalCustomization?.footerText||BRAND+"  •  Premium Server Suite"}).setTimestamp();};
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
