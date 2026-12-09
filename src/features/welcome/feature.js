@@ -25,10 +25,6 @@ function createWelcomeFeature({getCfg,EmbedBuilder}) {
     if(cfg.welcomeImage)embed.setImage(cfg.welcomeImage);
     if(cfg.welcomeFooter)embed.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048),...(guild.iconURL?{iconURL:guild.iconURL()}:{})});
     else embed.setFooter({text:"Member #"+String(guild.memberCount||0)+" • "+guild.name,...(guild.iconURL?{iconURL:guild.iconURL()}:{})});
-    embed.addFields({
-      name:"🌐 Official NOTKING Community",
-      value:"[Join our official Discord server](https://discord.gg/59JzufZ9uy)"
-    });
     return embed;
   }
   return {welcomeEmbed};
