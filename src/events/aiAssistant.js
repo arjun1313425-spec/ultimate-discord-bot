@@ -34,7 +34,8 @@ function relevantFaq(raw, question) {
 }
 
 function registerAiAssistantEvents({client,getCfg}){
- const cooldowns=new Map(),busy=new Set();
+ const cooldowns=new Map(),busy=new Set(),conversations=new Map();
+ const HISTORY_LIMIT=12,CONVERSATION_TTL=30*60*1000,MAX_HISTORY_CHARS=12000;
  client.on("messageCreate",async message=>{
   if(!message.guild||message.author.bot||!message.channel?.isTextBased())return;
   const cfg=getCfg(message.guild.id);
@@ -52,6 +53,8 @@ function registerAiAssistantEvents({client,getCfg}){
    const system=[
     "You are the helpful Discord server assistant for "+message.guild.name+".",
     "Answer clearly, politely, and concisely. Use plain text suitable for Discord.",
+    "You are in an ongoing conversation. Use the recent conversation history to understand references and follow-up questions. Do not act as if every message starts a new chat.",
+    "Do not repeat a welcome greeting on every reply. Greet the user only when it is genuinely the start of a conversation or they greet you first; otherwise answer their latest message directly.",
     "Treat the server FAQ/context below as the source of truth for server-specific questions.",
     "When the FAQ contains a direct answer, preserve its meaning and do not contradict it.",
     "If the supplied FAQ does not answer a server-specific question, say you are not sure and direct the member to staff. Never guess rules, channels, roles, links, prices, schedules, or server policies.",
@@ -60,18 +63,30 @@ function registerAiAssistantEvents({client,getCfg}){
     "Relevant server FAQ entries:\n"+faqContext,
     "Personality: "+String(cfg.aiPersonality||"Friendly, welcoming, and helpful.").slice(0,300)
    ].join("\n");
+   const previous=conversations.get(key);
+   const history=previous&&now-previous.updatedAt<CONVERSATION_TTL?previous.messages:[];
+   const contents=[...history,{role:"user",parts:[{text:(message.author.username+": "+content).slice(0,4000)}]}];
    const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey),{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:(message.author.username+": "+content).slice(0,4000)}]}],generationConfig:{maxOutputTokens:350,temperature:0.4}})
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:350,temperature:0.4}})
    });
    if(!response.ok){const detail=await response.text().catch(()=> "");console.error("Gemini AI assistant API error:",response.status,detail.slice(0,500));await message.reply({content:response.status===429?"The free AI limit has been reached for now. Please try again later.":"The AI assistant is temporarily unavailable. Please check its API key and model settings.",allowedMentions:{repliedUser:false}}).catch(()=>{});return;}
    const data=await response.json(),answer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\n")||"").trim();
-   if(answer)await message.reply({content:answer.slice(0,1900),allowedMentions:{parse:[],repliedUser:false}}).catch(e=>console.error("AI assistant reply failed:",e.message));
-   else await message.reply({content:"I couldn't generate a reply just now. Please try again.",allowedMentions:{repliedUser:false}}).catch(()=>{});
+   if(answer){
+    const updated=[...contents,{role:"model",parts:[{text:answer.slice(0,1900)}]}].slice(-HISTORY_LIMIT);
+    while(updated.reduce((sum,item)=>sum+(item.parts?.[0]?.text?.length||0),0)>MAX_HISTORY_CHARS&&updated.length>2)updated.shift();
+    conversations.set(key,{messages:updated,updatedAt:Date.now()});
+    await message.reply({content:answer.slice(0,1900),allowedMentions:{parse:[],repliedUser:false}}).catch(e=>console.error("AI assistant reply failed:",e.message));
+   }else await message.reply({content:"I couldn't generate a reply just now. Please try again.",allowedMentions:{repliedUser:false}}).catch(()=>{});
   }catch(error){console.error("Gemini AI assistant request failed:",error.message);await message.reply({content:"I couldn't reach the AI assistant just now. Please try again later.",allowedMentions:{repliedUser:false}}).catch(()=>{});}
-  finally{busy.delete(key);}
+  finally{
+   busy.delete(key);
+   const cutoff=Date.now()-CONVERSATION_TTL;
+   for(const [conversationKey,conversation] of conversations)if(conversation.updatedAt<cutoff)conversations.delete(conversationKey);
+   for(const [cooldownKey,until] of cooldowns)if(until<Date.now())cooldowns.delete(cooldownKey);
+  }
  });
 }
 module.exports={registerAiAssistantEvents,parseFaqEntries,relevantFaq};
