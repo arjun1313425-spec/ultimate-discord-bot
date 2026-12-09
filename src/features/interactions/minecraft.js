@@ -10,7 +10,7 @@ function createMinecraftInteractionHandler(deps){
   if(!/^[a-f0-9]{32}$/i.test(uuid))return "Unknown player";
   if(nameCache.has(uuid))return nameCache.get(uuid);
   try{
-   const response=await fetch("https://api.mojang.com/user/profile/"+encodeURIComponent(uuid)+"/name",{signal:AbortSignal.timeout(5000)});
+   const response=await fetch("https://sessionserver.mojang.com/session/minecraft/profile/"+encodeURIComponent(uuid),{signal:AbortSignal.timeout(5000)});
    if(response.ok){const data=await response.json();if(data?.name){nameCache.set(uuid,data.name);return data.name;}}
   }catch(error){}
   return "Unknown player";
