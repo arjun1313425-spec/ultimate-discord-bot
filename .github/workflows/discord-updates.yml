@@ -28,7 +28,7 @@ jobs:
             const botToken = process.env.DISCORD_BOT_TOKEN;
             const channelId = process.env.DISCORD_UPDATES_CHANNEL_ID;
             if (!botToken || !channelId) throw new Error("Configure DISCORD_BOT_TOKEN and DISCORD_UPDATES_CHANNEL_ID.");
-            if (!/^\\d{17,20}$/.test(channelId)) throw new Error("DISCORD_UPDATES_CHANNEL_ID must be the numeric channel ID.");
+            if (!/^\d{17,20}$/.test(channelId)) throw new Error("DISCORD_UPDATES_CHANNEL_ID must be the numeric channel ID.");
             const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
             const commits = (event.commits || []).filter(commit => commit && commit.message);
             if (!commits.length) {
