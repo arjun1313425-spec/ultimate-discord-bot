@@ -410,7 +410,7 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.helpEmojis?.[key]||null;
-const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
+const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
 const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More category").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
 let embed;
