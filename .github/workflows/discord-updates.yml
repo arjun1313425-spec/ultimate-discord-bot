@@ -15,7 +15,6 @@ jobs:
       - name: Publish a friendly Discord update
         env:
           DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_BEFORE: ${{ github.event.before }}
