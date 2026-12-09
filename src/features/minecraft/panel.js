@@ -26,8 +26,6 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
       ].join("\n"))
       .setThumbnail(iconUrl)
       .addFields(
-        {name:"🎮 VERSION",value:"`"+String(s.version||"Unknown").slice(0,80)+"`",inline:true},
-        {name:"⚙️ SOFTWARE",value:"`"+String(s.software||"Unknown").slice(0,80)+"`",inline:true},
         {name:"📡 SERVER MOTD",value:cleanMotd?cleanMotd.slice(0,900):"*No server description provided.*",inline:false}
       )
       .setFooter({text:"NOTKING • Status provided by mcstatus.io"})
