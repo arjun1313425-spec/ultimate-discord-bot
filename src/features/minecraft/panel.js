@@ -1,35 +1,42 @@
 "use strict";
 function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus}) {
   function mcPanelPayload(host,port,result){
-    const s=mcStatusText(result),address=host+(port===25565?"":":"+port);
-    const serverName=(s.motd.split(/\r?\n/)[0]||"").trim().slice(0,180)||host;
+    const s=mcStatusText(result),address=host+(port===25565?"":":"+port),online=s.online;
+    const cleanMotd=String(s.motd||"").replace(/§[0-9A-FK-OR]/gi,"").replace(/\s+/g," ").trim();
+    const serverName=cleanMotd.split(/\r?\n/)[0]?.slice(0,120)||host;
     const iconUrl="https://api.mcstatus.io/v2/icon/"+encodeURIComponent(address);
-    const online=s.online;
-    const playerLine=online?String(s.playersOnline)+" / "+String(s.playersMax):"0 / "+String(s.playersMax);
-    const description=[
-      (online?"🟢 **ONLINE**":"🔴 **OFFLINE**")+"  •  ⚡ **"+(online?s.ping+" ms":"—")+"**",
-      "👥 **Players:** "+playerLine,
-      "",
-      "**Server address**",
-      String.fromCharCode(96)+address+String.fromCharCode(96)
-    ].join("\n");
+    const count=Math.max(0,s.playersOnline),max=Math.max(0,s.playersMax);
+    const ratio=max>0?Math.min(1,count/max):0;
+    const filled=Math.round(ratio*12),playerBar="▰".repeat(filled)+"▱".repeat(12-filled);
+    const playerValue=online?count+" / "+(max||"—"):"0 / "+(max||"—");
+    const statusLine=online?"🟢 **ONLINE**":"🔴 **OFFLINE**";
     const embed=new EmbedBuilder()
       .setColor(online?0x35D07F:0xE05252)
+      .setAuthor({name:"MINECRAFT JAVA • LIVE SERVER STATUS",iconURL:"https://www.minecraft.net/content/dam/minecraftnet/games/minecraft/logos/Java.png"})
       .setTitle("⛏️ "+serverName)
-      .setDescription(description)
+      .setDescription([
+        statusLine+"  ·  "+(online?"⚡ **"+s.ping+" ms**":"Connection unavailable"),
+        "",
+        "**PLAYERS ONLINE**",
+        "`"+playerBar+"`",
+        "**"+playerValue+"**",
+        "",
+        "**SERVER ADDRESS**",
+        "`"+address+"`"
+      ].join("\n"))
       .setThumbnail(iconUrl)
       .addFields(
-        {name:"🎮 Minecraft Version",value:String(s.version||"Unknown").slice(0,200),inline:true},
-        {name:"⚙️ Server Software",value:String(s.software||"Unknown").slice(0,200),inline:true},
-        {name:"📡 MOTD",value:String(s.motd||"No server description provided.").slice(0,1000),inline:false}
+        {name:"🎮 VERSION",value:"`"+String(s.version||"Unknown").slice(0,80)+"`",inline:true},
+        {name:"⚙️ SOFTWARE",value:"`"+String(s.software||"Unknown").slice(0,80)+"`",inline:true},
+        {name:"📡 SERVER MOTD",value:cleanMotd?cleanMotd.slice(0,900):"*No server description provided.*",inline:false}
       )
-      .setFooter({text:"NOTKING • Live Minecraft Server Status"})
+      .setFooter({text:"NOTKING • Status provided by mcstatus.io"})
       .setTimestamp();
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("mc:refresh").setLabel("Refresh").setEmoji("🔄").setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("mc:copy").setLabel("Copy IP").setEmoji("🔗").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("mc:copy").setLabel("Copy IP").setEmoji("📋").setStyle(ButtonStyle.Primary),
       new ButtonBuilder().setCustomId("mc:players").setLabel("Players").setEmoji("👥").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("mc:stats").setLabel("Stats").setEmoji("📊").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("mc:stats").setLabel("More stats").setEmoji("📊").setStyle(ButtonStyle.Secondary)
     );
     return {embeds:[embed],components:[row]};
   }
