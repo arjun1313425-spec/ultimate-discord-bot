@@ -12,7 +12,6 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
     const statusLine=online?"🟢 **ONLINE**":"🔴 **OFFLINE**";
     const embed=new EmbedBuilder()
       .setColor(online?0x35D07F:0xE05252)
-      .setAuthor({name:"MINECRAFT JAVA • LIVE SERVER STATUS",iconURL:"https://www.minecraft.net/content/dam/minecraftnet/games/minecraft/logos/Java.png"})
       .setTitle("⛏️ "+serverName)
       .setDescription([
         statusLine+"  ·  "+(online?"⚡ **"+s.ping+" ms**":"Connection unavailable"),
@@ -25,9 +24,6 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
         "`"+address+"`"
       ].join("\n"))
       .setThumbnail(iconUrl)
-      .addFields(
-        {name:"📡 SERVER MOTD",value:cleanMotd?cleanMotd.slice(0,900):"*No server description provided.*",inline:false}
-      )
       ;
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("mc:refresh").setLabel("Refresh").setEmoji("🔄").setStyle(ButtonStyle.Success),
