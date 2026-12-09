@@ -28,8 +28,7 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
       .addFields(
         {name:"📡 SERVER MOTD",value:cleanMotd?cleanMotd.slice(0,900):"*No server description provided.*",inline:false}
       )
-      .setFooter({text:"NOTKING • Status provided by mcstatus.io"})
-      .setTimestamp();
+      ;
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("mc:refresh").setLabel("Refresh").setEmoji("🔄").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("mc:copy").setLabel("Copy IP").setEmoji("📋").setStyle(ButtonStyle.Primary),
