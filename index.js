@@ -102,9 +102,9 @@ async function pollYouTubeSubscriptions(){
 
 
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
-const brandMark=guildId=>getCfg(guildId).brandEmoji||"✦";
+const brandMark=guildId=>state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
 const {updateMemberCounter}=createMemberCounter({getCfg});
-const premiumEmbed=(guildId,title,description)=>new EmbedBuilder().setColor(PURPLE).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:BRAND+"  •  Premium Server Suite"}).setTimestamp();
+const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:state.globalCustomization?.footerText||BRAND+"  •  Premium Server Suite"}).setTimestamp();};
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
 const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder});
@@ -233,7 +233,8 @@ new SlashCommandBuilder().setName("extraowner").setDescription("Manage trusted e
 new SlashCommandBuilder().setName("automod").setDescription("Manage Discord native AutoMod rules.").addStringOption(o=>o.setName("action").setDescription("AutoMod setting").setRequired(true).addChoices({name:"Enable all native protections",value:"enable"},{name:"Disable NOTKING native rules",value:"disable"},{name:"Block invite links",value:"invites_on"},{name:"Allow invite links",value:"invites_off"},{name:"Block external links",value:"links_on"},{name:"Allow external links",value:"links_off"},{name:"Add blocked word",value:"addword"},{name:"Remove blocked word",value:"removeword"},{name:"List AutoMod rules",value:"list"})).addStringOption(o=>o.setName("word").setDescription("Word or phrase to add or remove").setRequired(false).setMaxLength(60)),
 new SlashCommandBuilder().setName("botname").setDescription("Change the global bot username (bot owner only).").addStringOption(o=>o.setName("name").setDescription("New bot username").setRequired(true).setMinLength(2).setMaxLength(32)),
 new SlashCommandBuilder().setName("botavatar").setDescription("Change the global bot avatar (bot owner only).").addStringOption(o=>o.setName("image_url").setDescription("HTTPS image URL").setRequired(true).setMaxLength(500)),
-new SlashCommandBuilder().setName("emoji-manager").setDescription("Manage global Help Panel emojis (NOTKING bot owner only)."),
+new SlashCommandBuilder().setName("emoji-manager").setDescription("Manage legacy Help Panel emoji overrides (NOTKING bot owner only)."),
+new SlashCommandBuilder().setName("customize").setDescription("Open the global NOTKING owner customization dashboard."),
 new SlashCommandBuilder().setName("create").setDescription("Create a channel (NOTKING bot owner only).").addStringOption(o=>o.setName("name").setDescription("New channel name").setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName("type").setDescription("Channel type").setRequired(true).addChoices({name:"Text",value:"text"},{name:"Forum",value:"forum"},{name:"Voice",value:"voice"})).addBooleanOption(o=>o.setName("private").setDescription("Hide it from everyone except you and the bot").setRequired(false)).addChannelOption(o=>o.setName("category").setDescription("Optional category to put the channel in").setRequired(false).addChannelTypes(ChannelType.GuildCategory)),
 new SlashCommandBuilder().setName("refresh").setDescription("Refresh saved bot data and slash commands without restarting (bot owner only)."),
 new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bot profile in this server only.").addStringOption(o=>o.setName("name").setDescription("Server nickname (use none to reset)").setRequired(false).setMinLength(2).setMaxLength(32)).addStringOption(o=>o.setName("description").setDescription("Server bio/description (max 190 chars; use none to clear)").setRequired(false).setMaxLength(190)).addStringOption(o=>o.setName("avatar_url").setDescription("HTTPS image URL for this server avatar (use none to reset)").setRequired(false).setMaxLength(500)).addStringOption(o=>o.setName("banner_url").setDescription("HTTPS image URL for this server banner (use none to reset)").setRequired(false).setMaxLength(500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
@@ -363,7 +364,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"games",label:"Games commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
  {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop","filters","volume","skip","pause","resume","queue","nowplaying"]},
  {key:"minecraft",label:"Minecraft commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
- {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh","emoji-manager"]}
+ {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","refresh","emoji-manager","customize"]}
 ];
 const HELP_MORE_CATEGORY_DEFS=[
  {key:"serverstats",label:"Server stats commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter"]},
@@ -409,7 +410,7 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
 }));
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
-const emojiMarkup=key=>state.helpEmojis?.[key]||null;
+const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
 const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
 const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More category").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
