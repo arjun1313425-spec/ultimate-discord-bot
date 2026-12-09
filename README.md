@@ -62,3 +62,7 @@ Enable **Message Content Intent** in the Discord Developer Portal for auto-respo
 - \`/suggest idea\` posts a community suggestion with 👍 and 👎 reactions.
 
 Warning records are stored in \`data/state.json\`. Keep the FadeHost data directory persistent and back it up before replacing or clearing host files. The new commands still enforce staff or Discord permission checks at runtime.
+
+## Discord update announcements
+
+Pushes to `main` trigger the **NOTKING Discord Update Announcements** GitHub Actions workflow. When the `DISCORD_UPDATES_WEBHOOK` repository secret is configured, the workflow posts a friendly summary to the selected NOTKING announcements channel. This documentation change also serves as a test of the announcement workflow.
