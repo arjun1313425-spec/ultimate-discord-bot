@@ -220,14 +220,21 @@ const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
 const LAVALINK_PASSWORD=process.env.LAVALINK_PASSWORD||"free";
 const LAVALINK_SECURE=String(process.env.LAVALINK_SECURE??"true").toLowerCase()==="true";
-const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),[{name:"TriniumHost-V4",url:LAVALINK_HOST+":"+LAVALINK_PORT,auth:LAVALINK_PASSWORD,secure:LAVALINK_SECURE}],{resume:true,resumeTimeout:60,reconnectTries:5,reconnectInterval:10,restTimeout:30,voiceConnectionTimeout:20});
-let lavalinkReady=false;
-shoukaku.on("ready",(name)=>{lavalinkReady=true;console.log("Lavalink node "+name+" connected.");});
+const lavalinkNodes=[{name:process.env.LAVALINK_NAME||"TriniumHost-V4",url:LAVALINK_HOST+":"+LAVALINK_PORT,auth:LAVALINK_PASSWORD,secure:LAVALINK_SECURE}];
+for(let nodeNumber=2;nodeNumber<=3;nodeNumber++){
+ const host=process.env["LAVALINK_"+nodeNumber+"_HOST"],password=process.env["LAVALINK_"+nodeNumber+"_PASSWORD"];
+ if(!host||!password)continue;
+ const port=process.env["LAVALINK_"+nodeNumber+"_PORT"]||"443";
+ const secure=String(process.env["LAVALINK_"+nodeNumber+"_SECURE"]??"true").toLowerCase()==="true";
+ lavalinkNodes.push({name:process.env["LAVALINK_"+nodeNumber+"_NAME"]||"Lavalink-"+nodeNumber,url:host+":"+port,auth:password,secure});
+}
+const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:true,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:5,reconnectInterval:10,restTimeout:30,voiceConnectionTimeout:20});
+shoukaku.on("ready",(name)=>console.log("Lavalink node "+name+" connected."));
 shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",error));
-shoukaku.on("close",(name,code,reason)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason"));});
-shoukaku.on("disconnect",(name,players)=>{lavalinkReady=false;console.warn("Lavalink node "+name+" disconnected; affected players: "+players);});
+shoukaku.on("close",(name,code,reason)=>console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason")));
+shoukaku.on("disconnect",(name,players)=>console.warn("Lavalink node "+name+" disconnected; affected players: "+players));
 const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE});
-const musicEngine=createMusicEngine({musicSessions,shoukaku,isLavalinkReady:()=>lavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits});
+const musicEngine=createMusicEngine({musicSessions,shoukaku,isLavalinkReady:()=>Boolean(shoukaku.getIdealNode()),musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits});
 const {musicEmbed,resolveMusicTrack,createMusicPanel,refreshMusicPanel,startMusicTrack,musicPlayNext,musicHandleTrackEnd,musicHandleTrackError,musicSessionFor,createMusicSession,maintain247Connections}=musicEngine;
 const commands=[
 new SlashCommandBuilder().setName("extraowner").setDescription("Manage trusted extra owners for this server.").addStringOption(o=>o.setName("action").setDescription("Add, remove or list").setRequired(true).addChoices({name:"Add",value:"add"},{name:"Remove",value:"remove"},{name:"List",value:"list"})).addUserOption(o=>o.setName("user").setDescription("User to add or remove").setRequired(false)),
