@@ -416,13 +416,16 @@ const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
 const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
 const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More category").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
+const showOfficialCommunityLink=guildId!=="1577472983856058448";
 let embed;
-if(!item){embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
-embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");}
-else{
+if(!item){
+ embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
+ if(showOfficialCommunityLink)embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
+}else{
  const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
  const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
- embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600)+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
+ const categoryDescription=item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600);
+ embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),categoryDescription+(showOfficialCommunityLink?"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)":""));
 }
 return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu)]};
 }
