@@ -21,6 +21,7 @@ function createCustomizationHandler(deps){
   {key:"security",label:"Security",fallback:"🔐"},
   {key:"settings",label:"Settings",fallback:"⚙️"}
  ];
+ let activeGuild=null;
  const current=()=>{state.globalCustomization ||= {};state.globalEmojis ||= {};return state.globalCustomization;};
  const color=()=>{const raw=String(current().embedColor||"7B2CFF").replace(/^#/,"");return /^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):0x7B2CFF;};
  const panel=(page="home",slot=null,pageNo=0,note="")=>{
@@ -36,13 +37,14 @@ function createCustomizationHandler(deps){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary)));
    embed.addFields({name:"Global embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Brand mark",value:state.globalBrandEmoji||"✦",inline:true},{name:"Custom emoji slots",value:String(Object.keys(state.globalEmojis||{}).length),inline:true});
   }else if(page==="emojis"){
-   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot").setPlaceholder("Choose which bot emoji to customize").addOptions(slots.slice(0,25).map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
+   const helpSlots=slots.filter(s=>groups.some(g=>g.key===s.key));
+   const commonSlots=slots.filter(s=>!groups.some(g=>g.key===s.key));
+   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:help").setPlaceholder("Choose a Help Panel category icon").addOptions(helpSlots.slice(0,25).map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
+   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:common").setPlaceholder("Choose a common bot UI emoji").addOptions(commonSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
    if(slot){
     const selected=slots.find(s=>s.key===slot);
     if(selected){
-     const all=[...((deps.guildEmojis||[]) )];
-     const guild=deps.client?.guilds?.cache?.get(deps.guildId);
-     const emojis=guild?[...guild.emojis.cache.values()].sort((a,b)=>a.name.localeCompare(b.name)):[];
+     const emojis=activeGuild?[...activeGuild.emojis.cache.values()].sort((a,b)=>a.name.localeCompare(b.name)):[];
      const pageSize=24,total=Math.max(1,Math.ceil(emojis.length/pageSize)),p=Math.max(0,Math.min(total-1,pageNo));
      const options=emojis.slice(p*pageSize,(p+1)*pageSize).map(e=>({label:(e.animated?"GIF • ":"")+e.name.slice(0,80),value:e.id,emoji:{id:e.id,name:e.name,animated:Boolean(e.animated)},default:state.globalEmojis?.[slot]===e.toString()}));
      options.push({label:"Restore default",value:"__default__",description:"Use the built-in emoji for this slot.",default:!state.globalEmojis?.[slot]});
@@ -66,15 +68,15 @@ function createCustomizationHandler(deps){
   if(i.isChatInputCommand?.()&&i.commandName==="customize"){
    if(!owner(i))return i.reply({content:"🔒 Only the NOTKING bot owner can open this dashboard.",flags:MessageFlags.Ephemeral});
    if(!i.guild)return i.reply({content:"Run /customize in a server where NOTKING can access your custom emojis.",flags:MessageFlags.Ephemeral});
-   current();
+   activeGuild=i.guild;current();
    return i.reply({...panel("home"),flags:MessageFlags.Ephemeral});
   }
   if(!customId.startsWith("customize:"))return false;
   if(!owner(i))return i.reply({content:"🔒 Only the NOTKING bot owner can change global bot customization.",flags:MessageFlags.Ephemeral});
   if(!i.guild)return i.reply({content:"Use this dashboard in a server where NOTKING can access your custom emojis.",flags:MessageFlags.Ephemeral});
-  current();
+  activeGuild=i.guild;current();
   if(i.isButton()&&customId.startsWith("customize:page:"))return i.update(panel(customId.split(":")[2]||"home"));
-  if(i.isStringSelectMenu()&&customId==="customize:slot"){
+  if(i.isStringSelectMenu()&&(customId==="customize:slot:help"||customId==="customize:slot:common")){
    const slot=i.values[0];if(!slots.some(s=>s.key===slot))return i.reply({content:"Unknown emoji slot.",flags:MessageFlags.Ephemeral});
    return i.update(panel("emojis",slot,0));
   }
