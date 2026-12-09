@@ -37,9 +37,11 @@ function createCustomizationHandler(deps){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary)));
    embed.addFields({name:"Global embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Brand mark",value:state.globalBrandEmoji||"✦",inline:true},{name:"Custom emoji slots",value:String(Object.keys(state.globalEmojis||{}).length),inline:true});
   }else if(page==="emojis"){
-   const helpSlots=slots.filter(s=>groups.some(g=>g.key===s.key));
+   const mainSlots=slots.filter(s=>HELP_CATEGORY_DEFS.some(g=>g.key===s.key&&g.key!=="owner"));
+   const moreSlots=slots.filter(s=>HELP_MORE_CATEGORY_DEFS.some(g=>g.key===s.key));
    const commonSlots=slots.filter(s=>!groups.some(g=>g.key===s.key));
-   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:help").setPlaceholder("Choose a Help Panel category icon").addOptions(helpSlots.slice(0,25).map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
+   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:main").setPlaceholder("Choose a main Help Panel category icon").addOptions(mainSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
+   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:more").setPlaceholder("Choose a More category icon").addOptions(moreSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:common").setPlaceholder("Choose a common bot UI emoji").addOptions(commonSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
    if(slot){
     const selected=slots.find(s=>s.key===slot);
@@ -49,7 +51,7 @@ function createCustomizationHandler(deps){
      const options=emojis.slice(p*pageSize,(p+1)*pageSize).map(e=>({label:(e.animated?"GIF • ":"")+e.name.slice(0,80),value:e.id,emoji:{id:e.id,name:e.name,animated:Boolean(e.animated)},default:state.globalEmojis?.[slot]===e.toString()}));
      options.push({label:"Restore default",value:"__default__",description:"Use the built-in emoji for this slot.",default:!state.globalEmojis?.[slot]});
      rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:emoji:"+slot+":"+p).setPlaceholder("Select an emoji").addOptions(options)));
-     if(total>1)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.max(0,p-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(p===0),new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.min(total-1,p+1)).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(p===total-1)));
+     if(total>1)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.max(0,p-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(p===0),new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.min(total-1,p+1)).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(p===total-1),new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Back").setStyle(ButtonStyle.Secondary)));
      embed.addFields({name:"Selected slot",value:selected.label,inline:true},{name:"Current emoji",value:state.globalEmojis?.[slot]||selected.fallback,inline:true},{name:"Server emoji library",value:String(emojis.length)+" available • Page "+(p+1)+"/"+total,inline:true});
     }
    }
@@ -60,7 +62,7 @@ function createCustomizationHandler(deps){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:branding").setLabel("Edit global brand mark").setStyle(ButtonStyle.Primary)));
    embed.addFields({name:"Global brand mark",value:state.globalBrandEmoji||"✦"},{name:"Bot username / avatar",value:"Use /botname and /botavatar. These change the actual global Discord bot profile."});
   }
-  if(page!=="home")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));
+  if(page==="emojis"&&slot){if(!rows.some(r=>r.components?.some(c=>c.data?.custom_id?.startsWith("customize:pageemoji:"))))rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));}else if(page!=="home")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));
   return {embeds:[embed],components:rows};
  };
  return async function handleCustomization(i){
@@ -76,7 +78,7 @@ function createCustomizationHandler(deps){
   if(!i.guild)return i.reply({content:"Use this dashboard in a server where NOTKING can access your custom emojis.",flags:MessageFlags.Ephemeral});
   activeGuild=i.guild;current();
   if(i.isButton()&&customId.startsWith("customize:page:"))return i.update(panel(customId.split(":")[2]||"home"));
-  if(i.isStringSelectMenu()&&(customId==="customize:slot:help"||customId==="customize:slot:common")){
+  if(i.isStringSelectMenu()&&(customId==="customize:slot:main"||customId==="customize:slot:more"||customId==="customize:slot:common")){
    const slot=i.values[0];if(!slots.some(s=>s.key===slot))return i.reply({content:"Unknown emoji slot.",flags:MessageFlags.Ephemeral});
    return i.update(panel("emojis",slot,0));
   }
