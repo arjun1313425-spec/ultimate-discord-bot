@@ -29,7 +29,7 @@ function createCustomizationHandler(deps){
   const desc={
    home:"Customize NOTKING globally from Discord. Changes are saved to persistent bot data and apply across all servers where supported.",
    emojis:"Choose a UI slot, then select any custom emoji uploaded to this server. Your choice is stored globally. Help Panel category icons update immediately; common UI slots are ready for use as the bot's shared emoji library.",
-   appearance:"Set the global embed colour and footer label used by NOTKING's shared embed builder.",
+   appearance:"Set the global embed colour used by NOTKING's shared embed builder.",
    branding:"Set the global brand mark used by shared NOTKING embeds. Bot username and avatar can still be changed with /botname and /botavatar."
   };
   const embed=new EmbedBuilder().setColor(color()).setTitle("🛠️ NOTKING • OWNER CUSTOMIZATION").setDescription((desc[page]||desc.home)+(note?"\n\n"+note:""));
@@ -61,8 +61,8 @@ function createCustomizationHandler(deps){
     }
    }
   }else if(page==="appearance"){
-   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:appearance").setLabel("Edit embed colour & footer").setStyle(ButtonStyle.Primary)));
-   embed.addFields({name:"Embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Footer label",value:cfg.footerText||"NOTKING • Premium Server Suite",inline:true});
+   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:appearance").setLabel("Edit embed colour").setStyle(ButtonStyle.Primary)));
+   embed.addFields({name:"Embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true});
   }else if(page==="branding"){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:branding").setLabel("Edit global brand mark").setStyle(ButtonStyle.Primary)));
    embed.addFields({name:"Global brand mark",value:state.globalBrandEmoji||"✦"},{name:"Bot username / avatar",value:"Use /botname and /botavatar. These change the actual global Discord bot profile."});
@@ -100,7 +100,7 @@ function createCustomizationHandler(deps){
   }
   if(i.isButton()&&customId==="customize:edit:appearance"){
    const cfg=current(),modal=new ModalBuilder().setCustomId("customize:modal:appearance").setTitle("Global Appearance");
-   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("color").setLabel("Embed colour (hex, e.g. 7B2CFF)").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(7).setValue(String(cfg.embedColor||"7B2CFF"))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("footer").setLabel("Global embed footer text").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(100).setValue(String(cfg.footerText||"NOTKING • Premium Server Suite"))));
+   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("color").setLabel("Embed colour (hex, e.g. 7B2CFF)").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(7).setValue(String(cfg.embedColor||"7B2CFF"))));
    return i.showModal(modal);
   }
   if(i.isButton()&&customId==="customize:edit:branding"){
@@ -109,10 +109,9 @@ function createCustomizationHandler(deps){
    return i.showModal(modal);
   }
   if(i.isModalSubmit()&&customId==="customize:modal:appearance"){
-   const colorValue=i.fields.getTextInputValue("color").trim().replace(/^#/,""),footer=i.fields.getTextInputValue("footer").trim();
+   const colorValue=i.fields.getTextInputValue("color").trim().replace(/^#/,"");
    if(!/^[0-9a-f]{6}$/i.test(colorValue))return i.reply({content:"Enter a valid 6-digit hex colour, such as 7B2CFF.",flags:MessageFlags.Ephemeral});
-   if(!footer)return i.reply({content:"Footer text cannot be empty.",flags:MessageFlags.Ephemeral});
-   current().embedColor=colorValue.toUpperCase();current().footerText=footer.slice(0,100);saveState();
+   current().embedColor=colorValue.toUpperCase();delete current().footerText;saveState();
    return i.reply({...panel("appearance",null,0,"Global appearance saved. New shared embeds will use these settings."),flags:MessageFlags.Ephemeral});
   }
   if(i.isModalSubmit()&&customId==="customize:modal:branding"){
