@@ -18,6 +18,7 @@ const {createGameCommandHandler,createGameComponentHandler}=loadFeatureModule("i
 const {createPollSuggestionHandler}=loadFeatureModule("interactions/pollsSuggestions",()=>require("../features/interactions/pollsSuggestions"),{createPollSuggestionHandler:unavailableFactory});
 const {createAssetCopyInteractionHandler}=loadFeatureModule("interactions/assetCopy",()=>require("../features/interactions/assetCopy"),{createAssetCopyInteractionHandler:unavailableFactory});
 const {createHelpNavigationHandler}=loadFeatureModule("interactions/helpNavigation",()=>require("../features/interactions/helpNavigation"),{createHelpNavigationHandler:unavailableFactory});
+const {createEmojiManagerHandler}=loadFeatureModule("interactions/emojiManager",()=>require("../features/interactions/emojiManager"),{createEmojiManagerHandler:unavailableFactory});
 
 const {createOwnerCommandHandler}=loadFeatureModule("commands/owner",()=>require("../features/commands/owner"),{createOwnerCommandHandler:unavailableFactory});
 const {createMusicCommandHandler}=loadFeatureModule("commands/music",()=>require("../features/commands/music"),{createMusicCommandHandler:unavailableFactory});
@@ -44,6 +45,7 @@ function createInteractionHandler(deps){
  const runIsolated=createFeatureRunner({replyFlags});
  const handleAssetCopyInteraction=createAssetCopyInteractionHandler(deps);
  const handleHelpNavigation=createHelpNavigationHandler(deps);
+ const handleEmojiManager=createEmojiManagerHandler({...deps,HELP_CATEGORY_DEFS:deps.HELP_CATEGORY_DEFS||[],HELP_MORE_CATEGORY_DEFS:deps.HELP_MORE_CATEGORY_DEFS||[]});
  const commandHandlers=[createOwnerCommandHandler(deps),createMusicCommandHandler(deps),createAssetCopyCommandHandler(deps),createServerConfigCommandHandler(deps),createCommunityCommandHandler(deps),createModerationCommandHandler(deps),createCommunityAdminCommandHandler(deps),createTicketsCommandHandler(deps),createInformationCommandHandler(deps),createModerationAdminCommandHandler(deps),createExtraCommandHandler(deps)];
  return async function handleInteraction(i){try{
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
@@ -66,6 +68,7 @@ if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.gu
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
 if(await runIsolated("game components",handleGameComponentInteraction,i))return;
 if(await runIsolated("asset copy",handleAssetCopyInteraction,i))return;
+ if(await runIsolated("emoji manager",handleEmojiManager,i))return;
  if(await runIsolated("help navigation",handleHelpNavigation,i))return;
 
 if(await runIsolated("setup selectors",handleSetupSelectorInteraction,i))return;
