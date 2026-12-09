@@ -103,8 +103,9 @@ async function pollYouTubeSubscriptions(){
 
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
 const brandMark=guildId=>state.globalEmojis?.brand||state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
+const uiText=value=>{let out=String(value??"");const fallbacks={success:"✅",error:"❌",warning:"⚠️",info:"ℹ️",loading:"⏳",welcome:"👋",goodbye:"🚪",ticket:"🎫",moderation:"🛡️",music:"🎵",games:"🎮",premium:"💎",security:"🔐",settings:"⚙️"};for(const [key,emoji] of Object.entries(fallbacks)){const custom=state.globalEmojis?.[key];if(custom)out=out.split(emoji).join(custom);}return out;};
 const {updateMemberCounter}=createMemberCounter({getCfg});
-const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(brandMark(guildId)+"  "+title).setDescription(description).setFooter({text:state.globalCustomization?.footerText||BRAND+"  •  Premium Server Suite"}).setTimestamp();};
+const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(uiText(brandMark(guildId)+"  "+title)).setDescription(uiText(description)).setFooter({text:state.globalCustomization?.footerText||BRAND+"  •  Premium Server Suite"}).setTimestamp();};
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
 const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder});
