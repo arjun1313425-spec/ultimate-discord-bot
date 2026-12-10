@@ -184,7 +184,7 @@ const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMo
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
-const {Aki,answers:AkiAnswers}=require("aki-api");
+const {AkinatorClient,Themes:AkinatorThemes}=require("akinator-client");
 const akinatorSessions=new Map();
 const akinatorTimers=new Map();
 function resetAkinatorTimeout(message,userId){
@@ -202,19 +202,21 @@ function stopAkinatorTimeout(messageId){const timer=akinatorTimers.get(messageId
 function akinatorStartRow(userId){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:start:"+userId).setLabel("Start").setStyle(ButtonStyle.Success));}
 function akinatorPayload(session){
  const requested="**Requested by:** <@"+session.userId+">\n\n";
+ if(session.notice)return {embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+session.notice+"\n\n**Question "+((session.aki.step||0)+1)+":** "+(session.aki.question||"Loading…")+"\n\n**Progress:** "+Math.round(session.aki.progression||0)+"%")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:answer:0").setLabel("Yes").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("akinator:answer:1").setLabel("No").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("akinator:answer:2").setLabel("Don't know").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("akinator:answer:3").setLabel("Probably").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("akinator:answer:4").setLabel("Probably not").setStyle(ButtonStyle.Primary))]};
+ if(session.phase==="ko"){const embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 YOU BEAT AKINATOR!").setDescription(requested+"Akinator couldn't guess your character. You win!");return {embeds:[embed],components:[akinatorStartRow(session.userId)]};}
  if(session.phase==="guess"){
   const guess=session.guess||{};
-  const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"I think your character is **"+(guess.name_proposition||"this character")+"**!\n\n"+(guess.description_proposition||"Is this your character?")+"\n\n**Progress:** "+Math.round(session.aki.progress||0)+"%");
+  const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"I think your character is **"+(guess.name_proposition||"this character")+"**!\n\n"+(guess.description_proposition||"Is this your character?")+"\n\n**Progress:** "+Math.round(session.aki.progression||0)+"%");
   if(guess.photo&&/^https?:\/\//i.test(guess.photo))embed.setImage(guess.photo);
   const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("akinator:correct").setLabel("Yes, that's it!").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("akinator:wrong").setLabel("No, continue").setStyle(ButtonStyle.Danger));
   return {embeds:[embed],components:[row]};
  }
- const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"Think of any **real or fictional person/character**. I'll try to guess who it is!\n\n**Question "+((session.aki.currentStep||0)+1)+":** "+(session.aki.question||"Loading…")+"\n\n**Progress:** "+Math.round(session.aki.progress||0)+"%");
+ const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🧞 NOTKING AKINATOR").setDescription(requested+"Think of any **real or fictional person/character**. I'll try to guess who it is!\n\n**Question "+((session.aki.step||0)+1)+":** "+(session.aki.question||"Loading…")+"\n\n**Progress:** "+Math.round(session.aki.progression||0)+"%");
  const labels=["Yes","No","Don't know","Probably","Probably not"];
  const row=new ActionRowBuilder().addComponents(labels.map((label,index)=>new ButtonBuilder().setCustomId("akinator:answer:"+index).setLabel(label).setStyle(index===0?ButtonStyle.Success:index===1?ButtonStyle.Danger:index===2?ButtonStyle.Secondary:ButtonStyle.Primary)));
  return {embeds:[embed],components:[row]};
 }
-async function startAkinatorGame(userId){const aki=new Aki({region:"en",childMode:false});await aki.start();return {userId,aki,phase:"questions",guess:null};}
+async function startAkinatorGame(userId){const options={language:"en",theme:AkinatorThemes.Character,childMode:false,retries:3};if(process.env.SCRAPERAPI_KEY)options.scraperApiKey=process.env.SCRAPERAPI_KEY;const aki=new AkinatorClient(options);await aki.start();return {userId,aki,phase:"questions",guess:null,notice:null};}
 const musicSessions=new Map();
 const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
