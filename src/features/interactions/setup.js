@@ -9,7 +9,7 @@ function createSetupInteractionHandler(deps){
   const cfg=getCfg(guildId);
   const entries=Array.isArray(cfg.aiFaqEntries)?cfg.aiFaqEntries:[];
   const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI Assistant Setup").setDescription("Select the reply channel and build a server FAQ. Each saved question is matched against member messages and its answer is supplied to the AI.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**FAQ entries:** "+entries.length+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nOnly the server owner or NOTKING bot owner can edit these settings.");
-  for(const entry of entries.slice(0,20))embed.addFields({name:"Q: "+entry.question.slice(0,240),value:"A: "+entry.answer.slice(0,900)});
+  for(const entry of entries.slice(0,5))embed.addFields({name:"Q: "+entry.question.slice(0,180),value:"A: "+entry.answer.slice(0,500)});
   const channelMenu=new ChannelSelectMenuBuilder().setCustomId("ai-setup:channel").setPlaceholder("Select the AI assistant channel").setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1);
   return {embeds:[embed],components:[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))]};
  };
@@ -17,6 +17,9 @@ function createSetupInteractionHandler(deps){
   if(!i.guild)return false;
   const customId=String(i.customId||"");
   const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
+  const isBrandEmojiSetup=(customId==="setup:edit:brandEmoji"||customId==="setup:modal:brandEmoji");
+  if(isBrandEmojiSetup&&!hasPremium(i.guild.id))return i.reply({content:"💎 Brand Emoji requires active NOTKING Premium for this server.",flags:replyFlags(i.guild.id)});
+  if(isBrandEmojiSetup&&!(i.user.id===i.guild.ownerId||i.user.id===BOT_OWNER_ID))return i.reply({content:"🔒 Only the server owner or NOTKING bot owner can change the Brand Emoji.",flags:replyFlags(i.guild.id)});
   if(isAiSetup&&!hasPremium(i.guild.id))return premiumRequired(i);
   if(isAiSetup&&!canConfigure(i))return ownerOnly(i);
   if(i.isChatInputCommand()&&i.commandName==="ai-setup"){
