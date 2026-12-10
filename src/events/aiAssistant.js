@@ -92,7 +92,7 @@ function registerAiAssistantEvents({client,getCfg}){
    const chunks=grounding?.groundingChunks||grounding?.grounding_chunks||[];
    const sources=[...new Map(chunks.map(chunk=>chunk.web||chunk.webSource||{}).filter(web=>typeof web.uri==="string"&&/^https:\/\//i.test(web.uri)).map(web=>[web.uri,{uri:web.uri,title:String(web.title||"Source").slice(0,100)}])).values()].slice(0,4);
    if(answer&&searchEnabled&&sources.length){
-    const sourceText="\\n\\nSources:\\n"+sources.map((source,index)=>(index+1)+". "+source.title+" — "+source.uri).join("\n");
+    const sourceText="\n\nSources:\n"+sources.map((source,index)=>(index+1)+". "+source.title+" — "+source.uri).join("\n");
     answer+=sourceText;
    }
    if(answer){
