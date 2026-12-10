@@ -7,6 +7,36 @@ function createExtraCommandHandler(d){
  const extendExpiry=(current,days)=>days===null?null:Math.max(Date.now(),Number(current)||0)+days*86400000;
  return async function handleExtra(i,n){
   const cfg=getCfg(i.guild.id),reply=(content,extra={})=>i.reply({content,...extra,flags:replyFlags(i.guild.id)});
+  if(n==="downtime"){
+   if(!d.isBotOwner?.(i.user))return i.reply({content:"🔒 Only the NOTKING bot owner can configure downtime alerts.",flags:MessageFlags.Ephemeral});
+   const sub=i.options.getSubcommand();
+   if(sub==="setup"){
+    if(state.downtimeGuildId&&state.downtimeGuildId!==i.guild.id)return i.reply({content:"🔒 Downtime alerts are already assigned to the owner's designated server. This command cannot configure alerts in another server.",flags:MessageFlags.Ephemeral});
+    const channel=i.options.getChannel("channel",true);
+    if(!channel?.isTextBased?.()||typeof channel.createWebhook!=="function")return i.reply({content:"Choose a regular text or announcement channel.",flags:MessageFlags.Ephemeral});
+    let webhook;
+    try{
+     const previous=state.downtime;
+     if(previous?.guildId===i.guild.id&&previous.channelId===channel.id&&previous.webhookUrl)webhook={id:previous.webhookId,url:previous.webhookUrl};
+     else webhook=await channel.createWebhook({name:"UptimeRobot • NOTKING"});
+    }catch(error){
+     console.error("Downtime webhook creation failed:",error);
+     return i.reply({content:"I couldn't create a webhook in that channel. Give NOTKING the Manage Webhooks permission there, then try again.",flags:MessageFlags.Ephemeral});
+    }
+    state.downtimeGuildId=i.guild.id;
+    state.downtime={guildId:i.guild.id,channelId:channel.id,webhookId:webhook.id,webhookUrl:webhook.url,configuredBy:i.user.id,configuredAt:Date.now()};
+    saveState();
+    const port=Number(process.env.PORT||process.env.SERVER_PORT||0);
+    return i.reply({content:"✅ **Downtime alert channel saved:** "+channel+"\n\n**Next steps to connect UptimeRobot (free):**\n1. Copy this private Discord webhook URL: <"+webhook.url+">\n2. In UptimeRobot, open **Integrations & API** and add the **Discord** integration using that URL.\n3. Create an **HTTP(s)** monitor for your FadeHost public address followed by /health"+(port?" (the bot health endpoint is configured on port "+port+").":" (FadeHost must expose the bot's PORT or SERVER_PORT publicly).")+"\n4. Attach the Discord integration to that monitor and enable both Down and Up alerts.\n\nThe free plan checks every 5 minutes, so alerts may be delayed. Keep the webhook URL private.",flags:MessageFlags.Ephemeral});
+   }
+   if(sub==="status"){
+    if(state.downtimeGuildId&&state.downtimeGuildId!==i.guild.id)return i.reply({content:"Downtime alerts are configured for the owner's designated server, not this server.",flags:MessageFlags.Ephemeral});
+    const config=state.downtime;
+    if(!config||config.guildId!==i.guild.id)return i.reply({content:"Downtime alerts are not configured yet. Run /downtime setup and choose a channel.",flags:MessageFlags.Ephemeral});
+    const ready=Boolean(d.client?.isReady?.());
+    return i.reply({content:"**NOTKING Downtime Configuration**\n• Alert channel: <#"+config.channelId+">\n• Discord webhook: Created\n• Bot connection: "+(ready?"🟢 Online":"🔴 Not ready")+"\n• UptimeRobot: Not verified by NOTKING — confirm the Discord integration and /health monitor in your UptimeRobot dashboard.\n• Monitoring interval: Free plan checks every 5 minutes.",flags:MessageFlags.Ephemeral});
+   }
+  }
   if(n==="premium"){
    const sub=i.options.getSubcommand?.(false)||"plans";
    if(["add","remove","status"].includes(sub)){
