@@ -1,6 +1,8 @@
 "use strict";
 function createSetupInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
+ const hasPremium=guildId=>{const p=getCfg(guildId)?.premium;return Boolean(p?.active&&(p.expiresAt==null||p.expiresAt>Date.now()));};
+ const premiumRequired=i=>i.reply({content:"💎 AI Assistant requires active NOTKING Premium for this server. Ask the NOTKING bot owner to activate it.",flags:replyFlags(i.guild?.id)});
  const aiSetupPanel=guildId=>{
   const cfg=getCfg(guildId);
   const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI-Assistance Setup").setDescription("Choose the channel where the AI assistant should reply, then customize its server FAQ and personality.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**Server FAQ:** "+(cfg.aiFaq?"Configured ("+cfg.aiFaq.length+" characters)":"Not configured")+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nThe Gemini API key and model are managed in FadeHost environment variables.");
@@ -9,6 +11,9 @@ function createSetupInteractionHandler(deps){
  };
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
+  const customId=String(i.customId||"");
+  const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
+  if(isAiSetup&&!hasPremium(i.guild.id))return premiumRequired(i);
   if(i.isChatInputCommand()&&i.commandName==="ai-setup"){
    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can configure AI-Assistance.",flags:replyFlags(i.guild.id)});
    return i.reply({...aiSetupPanel(i.guild.id),flags:MessageFlags.Ephemeral});
