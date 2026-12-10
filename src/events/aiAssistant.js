@@ -67,15 +67,37 @@ function registerAiAssistantEvents({client,getCfg}){
    const history=previous&&now-previous.updatedAt<CONVERSATION_TTL?previous.messages:[];
    const contents=[...history,{role:"user",parts:[{text:(message.author.username+": "+content).slice(0,4000)}]}];
    const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey),{
+   const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
+   const requestBody={systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:350,temperature:0.4}};
+   let response=await fetch(endpoint,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:350,temperature:0.4}})
+    body:JSON.stringify({...requestBody,tools:[{googleSearch:{}}]})
    });
-   if(!response.ok){const detail=await response.text().catch(()=> "");console.error("Gemini AI assistant API error:",response.status,detail.slice(0,500));await message.reply({content:response.status===429?"The free AI limit has been reached for now. Please try again later.":"The AI assistant is temporarily unavailable. Please check its API key and model settings.",allowedMentions:{repliedUser:false}}).catch(()=>{});return;}
-   const data=await response.json(),answer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\n")||"").trim();
+   let searchEnabled=true;
+   if(!response.ok&&[400,403,429].includes(response.status)){
+    const detail=await response.text().catch(()=> "");
+    console.warn("Gemini Google Search grounding unavailable; retrying without web search:",response.status,detail.slice(0,300));
+    searchEnabled=false;
+    response=await fetch(endpoint,{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({...requestBody,systemInstruction:{parts:[{text:system+"\\nGoogle Search grounding is unavailable for this request. Do not claim to have searched the internet or provide invented source links. If the user asks for current information, clearly say you cannot verify live information right now."}]}})
+    });
+   }
+   if(!response.ok){const detail=await response.text().catch(()=> "");console.error("Gemini AI assistant API error:",response.status,detail.slice(0,500));await message.reply({content:response.status===429?"The AI usage limit has been reached for now. Please try again later.":"The AI assistant is temporarily unavailable. Please check its API key and model settings.",allowedMentions:{repliedUser:false}}).catch(()=>{});return;}
+   const data=await response.json();
+   let answer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\\n")||"").trim();
+   const grounding=data.candidates?.[0]?.groundingMetadata||data.candidates?.[0]?.grounding_metadata;
+   const chunks=grounding?.groundingChunks||grounding?.grounding_chunks||[];
+   const sources=[...new Map(chunks.map(chunk=>chunk.web||chunk.webSource||{}).filter(web=>typeof web.uri==="string"&&/^https:\\/\\//i.test(web.uri)).map(web=>[web.uri,{uri:web.uri,title:String(web.title||"Source").slice(0,100)}])).values()].slice(0,4);
+   if(answer&&searchEnabled&&sources.length){
+    const sourceText="\\n\\nSources:\\n"+sources.map((source,index)=>(index+1)+". "+source.title+" — "+source.uri).join("\\n");
+    answer+=sourceText;
+   }
    if(answer){
-    const updated=[...contents,{role:"model",parts:[{text:answer.slice(0,1900)}]}].slice(-HISTORY_LIMIT);
+    const historyAnswer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\\n")||"").trim();
+    const updated=[...contents,{role:"model",parts:[{text:historyAnswer.slice(0,1900)}]}].slice(-HISTORY_LIMIT);
     while(updated.reduce((sum,item)=>sum+(item.parts?.[0]?.text?.length||0),0)>MAX_HISTORY_CHARS&&updated.length>2)updated.shift();
     conversations.set(key,{messages:updated,updatedAt:Date.now()});
     await message.reply({content:answer.slice(0,1900),allowedMentions:{parse:[],repliedUser:false}}).catch(e=>console.error("AI assistant reply failed:",e.message));
