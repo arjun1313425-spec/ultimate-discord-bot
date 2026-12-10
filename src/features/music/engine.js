@@ -1,4 +1,7 @@
 function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits}) {
+  const reconnectState=new Map();
+  let maintenanceBusy=false;
+  const reconnectDelay=(attempt)=>Math.min(600000,30000*Math.pow(2,Math.min(4,Math.max(0,attempt-1))));
   function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({text:"NOTKING Music"}).setTimestamp();}
   async function resolveMusicTrack(query,requesterId){
    if(!isLavalinkReady())throw new Error("The Lavalink node is not connected yet.");
@@ -96,29 +99,49 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    return session;
   }
   async function maintain247Connections(){
-   for(const guild of client.guilds.cache.values()){
-    const cfg=getCfg(guild.id),channelId=cfg.music247Channel;if(!channelId)continue;
-    const premium=cfg.premium;
-    if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now()))){
-     setCfg(guild.id,"music247Channel",null);
-     const expiredSession=musicSessions.get(guild.id);
-     if(expiredSession){expiredSession.queue=[];expiredSession.current=null;expiredSession.loading=false;expiredSession.stopping=true;musicSessions.delete(guild.id);await expiredSession.player.stopTrack().catch(()=>{});}
-     await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
-     console.log("24/7 mode disabled because premium expired in "+guild.name);
-     continue;
-    }
-    try{
-     const channel=await guild.channels.fetch(channelId).catch(()=>null);
-     if(!channel?.isVoiceBased?.()){console.warn("Saved 24/7 music channel is missing in "+guild.name);continue;}
+   if(maintenanceBusy)return;
+   maintenanceBusy=true;
+   try{
+    for(const guild of client.guilds.cache.values()){
+     const cfg=getCfg(guild.id),channelId=cfg.music247Channel;if(!channelId)continue;
+     const premium=cfg.premium;
+     if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now()))){
+      setCfg(guild.id,"music247Channel",null);
+      const expiredSession=musicSessions.get(guild.id);
+      if(expiredSession){expiredSession.queue=[];expiredSession.current=null;expiredSession.loading=false;expiredSession.stopping=true;musicSessions.delete(guild.id);await expiredSession.player.stopTrack().catch(()=>{});}
+      await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
+      reconnectState.delete(guild.id);
+      console.log("24/7 mode disabled because premium expired in "+guild.name);
+      continue;
+     }
      const session=musicSessions.get(guild.id);
-     if(session&&session.voiceChannelId===channel.id&&shoukaku.players.has(guild.id)){session.persistent=true;continue;}
-     if(shoukaku.players.has(guild.id))await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
-     if(session)musicSessions.delete(guild.id);
-     const restored=await createMusicSession(guild,channel,true);
-     console.log("24/7 Lavalink connection restored in "+guild.name);
-     if(restored)restored.persistent=true;
-    }catch(error){console.error("24/7 Lavalink reconnect failed in "+guild.name+":",error.message);}
-   }
+     if(session&&session.voiceChannelId===channelId&&shoukaku.players.has(guild.id)){session.persistent=true;reconnectState.delete(guild.id);continue;}
+     const retry=reconnectState.get(guild.id)||{attempt:0,nextAt:0};
+     if(Date.now()<retry.nextAt)continue;
+     // Do not churn voice connections while every Lavalink node is offline or rate-limiting.
+     if(!shoukaku.getIdealNode()){
+      retry.attempt=Math.min(retry.attempt+1,5);
+      retry.nextAt=Date.now()+reconnectDelay(retry.attempt);
+      reconnectState.set(guild.id,retry);
+      console.warn("24/7 reconnect postponed in "+guild.name+": no healthy Lavalink node; retry in "+Math.round((retry.nextAt-Date.now())/1000)+"s.");
+      continue;
+     }
+     try{
+      const channel=await guild.channels.fetch(channelId).catch(()=>null);
+      if(!channel?.isVoiceBased?.()){console.warn("Saved 24/7 music channel is missing in "+guild.name);continue;}
+      if(shoukaku.players.has(guild.id))await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
+      if(session){session.stopping=true;musicSessions.delete(guild.id);}
+      const restored=await createMusicSession(guild,channel,true);
+      if(restored){restored.persistent=true;reconnectState.delete(guild.id);}
+      console.log("24/7 Lavalink connection restored in "+guild.name);
+     }catch(error){
+      retry.attempt=Math.min(retry.attempt+1,5);
+      retry.nextAt=Date.now()+reconnectDelay(retry.attempt);
+      reconnectState.set(guild.id,retry);
+      console.error("24/7 Lavalink reconnect failed in "+guild.name+"; retry in "+Math.round((retry.nextAt-Date.now())/1000)+"s:",error.message);
+     }
+    }
+   }finally{maintenanceBusy=false;}
   }
   return {musicEmbed,resolveMusicTrack,createMusicPanel,refreshMusicPanel,startMusicTrack,musicPlayNext,musicHandleTrackEnd,musicHandleTrackError,musicSessionFor,createMusicSession,maintain247Connections};
 }
