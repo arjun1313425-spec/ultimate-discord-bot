@@ -1,5 +1,7 @@
 "use strict";
 
+const {Answers:AkinatorAnswers}=require("akinator-client");
+
 function akinatorFailureMessage(error) {
  const status=Number(error?.response?.status||error?.status||error?.statusCode||0);
  if(status===403)return "Akinator is temporarily unavailable because its website is blocking automated requests (HTTP 403). This is an issue with Akinator, not NOTKING. Please try again later.";
@@ -56,6 +58,7 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
  if(action==="correct"){
   stopAkinatorTimeout(messageId);akinatorSessions.delete(messageId);
+  await session.aki.submitWin().catch(e=>console.warn("Akinator win confirmation failed:",e.message));
   const g=gameUser(i.guild.id,i.user.id);g.coins=(g.coins||0)+2;saveState();
   const guess=session.guess||{},embed=new EmbedBuilder().setColor(0x2ECC71).setTitle("🎉 NOTKING GUESSED IT!").setDescription("**Requested by:** <@"+session.userId+">\n\nNOTKING guessed **"+(guess.name_proposition||"your character")+"**!\n"+(guess.description_proposition||"")+"\n\n🪙 **You earned 2 coins.**");
   if(guess.photo&&/^https?:\/\//i.test(guess.photo))embed.setImage(guess.photo);
@@ -63,16 +66,18 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  }
  if(action==="wrong"){
   await i.deferUpdate();
-  try{const result=await session.aki.continue();session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;}
-  catch(e){return endAkinatorAfterFailure(i,session,deps,"continue",e);}
+  try{let result;session.notice=null;try{result=await session.aki.continue();}catch(continueError){console.warn("Akinator continue unavailable; starting a fresh round:",String(continueError?.message||continueError).slice(0,180));result=await session.aki.start();session.notice="Akinator started a fresh round because its continue service is currently protected. Your previous answers were not carried over.";}session.phase=result?.ko?"ko":"questions";session.guess=null;await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;}
+  catch(e){return endAkinatorAfterFailure(i,session,deps,"continue/restart",e);}
  }
  if(action.startsWith("answer:")){
   const answer=Number(action.slice("answer:".length));if(!Number.isInteger(answer)||answer<0||answer>4)return i.reply({content:"That answer button is invalid.",flags:MessageFlags.Ephemeral});
   await i.deferUpdate();
   try{
-   const result=await session.aki.step(answer);
-   if(result?.id_base_proposition){session.phase="guess";session.guess=result;}
-   else{session.phase="questions";session.guess=null;session.aki.question=result.question||session.aki.question;session.aki.progress=Number(result.progression)||session.aki.progress;session.aki.currentStep=Number(result.step)||session.aki.currentStep;}
+   const result=await session.aki.answer([AkinatorAnswers.Yes,AkinatorAnswers.No,AkinatorAnswers.IDontKnow,AkinatorAnswers.Probably,AkinatorAnswers.ProbablyNot][answer]);
+   session.notice=null;
+   if(result?.won){session.phase="guess";const guess=session.aki.winResult||{};session.guess={name_proposition:guess.name||"this character",description_proposition:guess.description||"",photo:guess.pictureUrl||null};}
+   else if(result?.ko){session.phase="ko";session.guess=null;}
+   else{session.phase="questions";session.guess=null;}
    await i.message.edit(akinatorPayload(session));resetAkinatorTimeout(i.message,session.userId);return;
   }catch(e){return endAkinatorAfterFailure(i,session,deps,"answer",e);}
  }
