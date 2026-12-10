@@ -35,7 +35,7 @@ function createExtraCommandHandler(d){
     const config=state.downtime;
     if(!config||config.guildId!==i.guild.id)return i.reply({content:"Downtime alerts are not configured yet. Run /downtime setup and choose a channel.",flags:MessageFlags.Ephemeral});
     const ready=Boolean(d.client?.isReady?.()),port=Number(process.env.PORT||process.env.SERVER_PORT||0);
-    return i.reply({content:"**NOTKING Downtime Configuration**\n• Alert channel: <#"+config.channelId+">\n• Discord webhook: Created\n• Bot connection: "+(ready?"🟢 Online":"🔴 Not ready")+"\n• UptimeRobot: Not verified by NOTKING — confirm the Discord integration and /health monitor in your UptimeRobot dashboard.\n• Monitoring interval: Free plan checks every 5 minutes.",flags:MessageFlags.Ephemeral});
+    return i.reply({content:"**NOTKING Downtime Configuration**\n• Alert channel: <#"+config.channelId+">\n• Discord webhook: Created\n• Bot connection: "+(ready?"🟢 Online":"🔴 Not ready")+"\n• Health endpoint: "+(port?"/health on port "+port:"No PORT or SERVER_PORT is configured")+"\n• UptimeRobot: Not verified by NOTKING — confirm the Discord integration and /health monitor in your UptimeRobot dashboard.\n• Monitoring interval: Free plan checks every 5 minutes.",flags:MessageFlags.Ephemeral});
    }
   }
   if(n==="premium"){
