@@ -234,7 +234,7 @@ const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
 const LAVALINK_PASSWORD=process.env.LAVALINK_PASSWORD||"free";
 const LAVALINK_SECURE=String(process.env.LAVALINK_SECURE??"true").toLowerCase()==="true";
-const lavalinkNodes=[{name:process.env.LAVALINK_NAME||"TriniumHost-V4",url:LAVALINK_HOST+":"+LAVALINK_PORT,auth:LAVALINK_PASSWORD,secure:LAVALINK_SECURE}];
+const lavalinkNodes=[{name:process.env.LAVALINK_NAME||"Lavalink-1",url:LAVALINK_HOST+":"+LAVALINK_PORT,auth:LAVALINK_PASSWORD,secure:LAVALINK_SECURE}];
 for(let nodeNumber=2;nodeNumber<=3;nodeNumber++){
  const host=process.env["LAVALINK_"+nodeNumber+"_HOST"],password=process.env["LAVALINK_"+nodeNumber+"_PASSWORD"];
  if(!host||!password)continue;
