@@ -184,7 +184,7 @@ const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMo
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
-const {AkinatorClient,Themes:AkinatorThemes}=require("akinator-client");
+
 const akinatorSessions=new Map();
 const akinatorTimers=new Map();
 function resetAkinatorTimeout(message,userId){
@@ -216,7 +216,7 @@ function akinatorPayload(session){
  const row=new ActionRowBuilder().addComponents(labels.map((label,index)=>new ButtonBuilder().setCustomId("akinator:answer:"+index).setLabel(label).setStyle(index===0?ButtonStyle.Success:index===1?ButtonStyle.Danger:index===2?ButtonStyle.Secondary:ButtonStyle.Primary)));
  return {embeds:[embed],components:[row]};
 }
-async function startAkinatorGame(userId){const options={language:"en",theme:AkinatorThemes.Character,childMode:false,retries:3};if(process.env.SCRAPERAPI_KEY)options.scraperApiKey=process.env.SCRAPERAPI_KEY;const aki=new AkinatorClient(options);await aki.start();return {userId,aki,phase:"questions",guess:null,notice:null};}
+async function startAkinatorGame(userId){const {AkinatorClient,Themes:AkinatorThemes}=await import("akinator-client");const options={language:"en",theme:AkinatorThemes.Character,childMode:false,retries:3};if(process.env.SCRAPERAPI_KEY)options.scraperApiKey=process.env.SCRAPERAPI_KEY;const aki=new AkinatorClient(options);await aki.start();return {userId,aki,phase:"questions",guess:null,notice:null};}
 const musicSessions=new Map();
 const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
