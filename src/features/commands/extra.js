@@ -2,11 +2,35 @@
 function createExtraCommandHandler(d){
  const {EmbedBuilder,PermissionFlagsBits,ChannelType,MessageFlags,getCfg,setCfg,state,saveState,replyFlags}=d;
  const hasPremium=cfg=>Boolean(cfg?.premium?.active&&(cfg.premium.expiresAt==null||cfg.premium.expiresAt>Date.now()));
+ const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===d.BOT_OWNER_ID));
+ const durationDays={"1w":7,"3w":21,"1mon":30,"3mon":90,"6mon":180,"1yea":365,"3yea":1095,"lifetime":null};
+ const extendExpiry=(current,days)=>days===null?null:Math.max(Date.now(),Number(current)||0)+days*86400000;
  return async function handleExtra(i,n){
   const cfg=getCfg(i.guild.id),reply=(content,extra={})=>i.reply({content,...extra,flags:replyFlags(i.guild.id)});
   if(n==="premium"){
-   const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Premium").setDescription("Unlock exclusive features for your server with active NOTKING Premium.\n\n**Premium features**\n• AI Assistant with server FAQ and live web search\n• 24/7 music voice-channel connection\n• Server-specific bot name, description, avatar and banner customization\n• Custom server Brand Emoji\n\n**Activation**\nAsk the NOTKING bot owner about Premium access. The owner activates it for your server with `/redeem`.\n\nThis bot does not process payments.");
+   const sub=i.options.getSubcommand?.(false)||"plans";
+   if(["add","remove","status"].includes(sub)){
+    if(!d.isBotOwner?.(i.user))return reply("🔒 Only the NOTKING bot owner can manage server Premium.");
+    const current=getCfg(i.guild.id).premium||{};
+    if(sub==="remove"){setCfg(i.guild.id,"premium",{active:false,expiresAt:Date.now(),removedAt:Date.now(),removedBy:i.user.id});return reply("Premium has been removed from this server.");}
+    if(sub==="status")return reply(current.active&&(current.expiresAt==null||current.expiresAt>Date.now())?"💎 Premium is active"+(current.expiresAt?" until <t:"+Math.floor(current.expiresAt/1000)+":F>.":" for lifetime."):"Premium is inactive or expired.");
+    const code=i.options.getString("duration",true),days=durationDays[code];if(!Object.prototype.hasOwnProperty.call(durationDays,code))return reply("Invalid duration.");
+    const expiresAt=extendExpiry(current.expiresAt,days),premium={active:true,duration:code,activatedAt:current.active?(current.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};setCfg(i.guild.id,"premium",premium);
+    return reply(days===null?"💎 Lifetime Premium activated for this server.":"💎 Added "+days+" days of Premium. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
+   }
+   const premiumPrices="**💎 NOTKING Premium (USD)**\n• 1 Week — $0.35\n• 3 Weeks — $0.75\n• 1 Month — $1.09\n• 3 Months — $2.69\n• 6 Months — $4.31\n• 1 Year — $7.55\n• 3 Years — $12.95\n• Lifetime — $21.60";
+   const noPrefixPrices="**⚡ No-Prefix (USD)**\n• 1 Week — $0.25\n• 3 Weeks — $0.55\n• 1 Month — $0.65\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03";
+   const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Plans & Pricing").setDescription("**Premium includes**\n• AI Assistant with editable Q&A FAQ and live web search\n• 24/7 music voice-channel connection\n• Server-specific bot name, description, avatar and banner\n• Custom server Brand Emoji\n\n"+premiumPrices+"\n\n"+noPrefixPrices+"\n\n**Payment**\nOpen a ticket in the support server. Our team will share the payment details and activate Premium or No-Prefix after payment is confirmed.\n\nNo payments are processed by this bot.");
    return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
+  }
+  if(n==="noprefix"){
+   const sub=i.options.getSubcommand?.(false)||"plans";
+   if(sub==="plans")return reply("⚡ No-Prefix lets an activated user run NOTKING text commands by typing the command name without `!` or `/`. Open a support ticket for payment and activation.");
+   if(!d.isBotOwner?.(i.user))return reply("🔒 Only the NOTKING bot owner can activate or remove No-Prefix.");
+   const target=i.options.getUser("user",true),code=i.options.getString("duration",false),key=target.id;state.noPrefix ||= {};
+   if(sub==="remove"){delete state.noPrefix[key];saveState();return reply("No-Prefix access removed for "+target+".");}
+   const days=durationDays[code];if(!Object.prototype.hasOwnProperty.call(durationDays,code))return reply("Choose a valid duration: 1w, 3w, 1mon, 3mon, 6mon, 1yea, 3yea or lifetime.");
+   const previous=state.noPrefix[key]||{},expiresAt=extendExpiry(previous.expiresAt,days);state.noPrefix[key]={active:true,activatedAt:previous.active?(previous.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};saveState();return reply(days===null?"⚡ Lifetime No-Prefix activated for "+target+".":"⚡ No-Prefix activated for "+target+" for "+days+" days. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
   }
   if(n==="redeem"){
    if(!d.isBotOwner?.(i.user))return reply("🔒 Only the bot owner can grant premium.");
@@ -21,8 +45,8 @@ function createExtraCommandHandler(d){
    return reply(days===null?"💎 Lifetime premium activated for this server.":"💎 Premium activated for "+days+" days ("+code+"). Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
   }
   if(n==="botcustomize"){
-   if(!hasPremium(cfg))return reply("💎 This feature requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.");
-   if(!d.staff?.(i.member,i.guild.id,i.guild.ownerId))return reply("Only the server owner, administrators or configured staff can customize this server profile.");
+   if(!hasPremium(cfg))return reply("💎 This feature requires active NOTKING Premium for this server. Ask the bot owner to activate it with /premium add.");
+   if(!canConfigure(i))return reply("🔒 Only the server owner or NOTKING bot owner can customize this server profile.");
    const name=i.options.getString("name"),description=i.options.getString("description"),avatarUrl=i.options.getString("avatar_url"),bannerUrl=i.options.getString("banner_url");
    if(name===null&&description===null&&avatarUrl===null&&bannerUrl===null)return reply("Provide at least one field: name, description, avatar_url or banner_url.");
    try{
@@ -36,8 +60,8 @@ function createExtraCommandHandler(d){
    }catch(e){console.error("Premium bot customization failed:",e);return reply("Could not update the server profile. Check the HTTPS image URLs and Discord's server profile eligibility/permissions.");}
   }
   if(n==="brandemoji"){
-   if(!hasPremium(cfg))return reply("💎 Brand Emoji requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.");
-   if(!d.staff?.(i.member,i.guild.id,i.guild.ownerId))return reply("Only the server owner, administrators or configured staff can change the brand emoji.");
+   if(!hasPremium(cfg))return reply("💎 Brand Emoji requires active NOTKING Premium for this server. Ask the bot owner to activate it with /premium add.");
+   if(!canConfigure(i))return reply("🔒 Only the server owner or NOTKING bot owner can change the Brand Emoji.");
    const emoji=i.options.getString("emoji",true).trim();
    if(!emoji)return reply("Enter a Unicode or custom server emoji.");
    setCfg(i.guild.id,"brandEmoji",emoji);
@@ -59,6 +83,7 @@ function createExtraCommandHandler(d){
    setCfg(i.guild.id,"serverCounters",created);return i.editReply("Created counters: "+created.map(x=>"<#"+x+">").join(", "));
   }
   if(n==="prefix"){
+   if(!hasPremium(cfg))return reply("💎 Changing the server prefix requires active NOTKING Premium. Ask the NOTKING team to activate it.");
    const value=i.options.getString("value");if(/[\\s\x60]/.test(value))return reply("Prefix cannot contain spaces or backticks.");
    setCfg(i.guild.id,"prefix",value);return reply("Prefix changed to "+value+".");
   }
