@@ -1,13 +1,14 @@
 "use strict";
 function createExtraCommandHandler(d){
  const {EmbedBuilder,PermissionFlagsBits,ChannelType,MessageFlags,getCfg,setCfg,state,saveState,replyFlags}=d;
+ const commandNames=new Set(["downtime"]);
  const hasPremium=cfg=>Boolean(cfg?.premium?.active&&(cfg.premium.expiresAt==null||cfg.premium.expiresAt>Date.now()));
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===d.BOT_OWNER_ID));
  const durationDays={"1w":7,"3w":21,"1mon":30,"3mon":90,"6mon":180,"1yea":365,"3yea":1095,"lifetime":null};
  const extendExpiry=(current,days)=>days===null?null:Math.max(Date.now(),Number(current)||0)+days*86400000;
  return async function handleExtra(i,n){
   const cfg=getCfg(i.guild.id),reply=(content,extra={})=>i.reply({content,...extra,flags:replyFlags(i.guild.id)});
-  if(n==="downtime"){
+  if(commandNames.has(n)){
    if(!d.isBotOwner?.(i.user))return i.reply({content:"🔒 Only the NOTKING bot owner can configure downtime alerts.",flags:MessageFlags.Ephemeral});
    const sub=i.options.getSubcommand();
    if(sub==="setup"){
