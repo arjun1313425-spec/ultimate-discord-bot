@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# New pushes cancel the waiting run, so only the latest run announces the batch.
+concurrency:
+  group: notking-discord-announcements-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -12,44 +17,66 @@ jobs:
   announce:
     runs-on: ubuntu-latest
     steps:
-      - name: Publish a friendly Discord update
+      - name: Check out recent commit history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Wait for more pushes to arrive
+        run: sleep 60
+
+      - name: Publish one combined Discord update
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_UPDATES_CHANNEL_ID: ${{ vars.DISCORD_UPDATES_CHANNEL_ID }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SERVER_URL: ${{ github.server_url }}
-          GITHUB_BEFORE: ${{ github.event.before }}
-          GITHUB_SHA: ${{ github.sha }}
         run: |
           node <<'NODE'
-          const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
 
           async function main() {
             const botToken = process.env.DISCORD_BOT_TOKEN;
             const channelId = process.env.DISCORD_UPDATES_CHANNEL_ID;
-            if (!botToken || !channelId) throw new Error("Configure DISCORD_BOT_TOKEN and DISCORD_UPDATES_CHANNEL_ID.");
-            if (!/^\d{17,20}$/.test(channelId)) throw new Error("DISCORD_UPDATES_CHANNEL_ID must be the numeric channel ID.");
-            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-            const commits = (event.commits || []).filter(commit => commit && commit.message);
+            if (!botToken || !channelId) {
+              throw new Error("Configure DISCORD_BOT_TOKEN and DISCORD_UPDATES_CHANNEL_ID.");
+            }
+            if (!/^\d{17,20}$/.test(channelId)) {
+              throw new Error("DISCORD_UPDATES_CHANNEL_ID must be the numeric channel ID.");
+            }
+
+            // The debounce run waits 60 seconds. Include recent commit subjects so
+            // pushes made close together are collected into this single message.
+            const raw = execFileSync("git", [
+              "log", "-n", "30", "--since=2 minutes ago",
+              "--no-merges", "--format=%s"
+            ], { encoding: "utf8" });
+
+            const commits = [...new Set(raw.split("\n").map(s => s.trim()).filter(Boolean))];
             if (!commits.length) {
-              console.log("This push contains no commit summaries; nothing to announce.");
+              console.log("No recent commit summaries; nothing to announce.");
               return;
             }
 
-            const groups = { "✨ New features": [], "🛠️ Improvements": [], "🐛 Fixes": [] };
-            for (const commit of commits) {
-              const title = String(commit.message).split("\n")[0]
+            const groups = {
+              "✨ New features": [],
+              "🛠️ Improvements": [],
+              "🐛 Fixes": []
+            };
+
+            for (const message of commits) {
+              const original = message.toLowerCase();
+              const title = message
                 .replace(/^(feat|feature|fix|bugfix|chore|docs|refactor|perf)(\([^)]*\))?:\s*/i, "")
-                .replace(/[\x60*_#]/g, "")
+                .replace(/[`*_#]/g, "")
                 .trim()
                 .slice(0, 180);
               if (!title) continue;
-              const original = String(commit.message).split("\n")[0].toLowerCase();
+
               const target = /^(feat|feature)(\(|:)|\b(add|introduc|new feature)\b/.test(original)
                 ? groups["✨ New features"]
                 : /^(fix|bugfix)(\(|:)|\b(fix|resolve|prevent|repair)\b/.test(original)
                   ? groups["🐛 Fixes"]
                   : groups["🛠️ Improvements"];
+
               if (!target.includes(title)) target.push(title);
             }
 
@@ -57,7 +84,7 @@ jobs:
               .filter(([, items]) => items.length)
               .map(([name, items]) => ({
                 name,
-                value: items.slice(0, 6).map(item => "• " + item).join("\n").slice(0, 1000)
+                value: items.slice(0, 10).map(item => "• " + item).join("\n").slice(0, 1000)
               }));
 
             const payload = {
@@ -65,22 +92,32 @@ jobs:
                 title: "📢 NOTKING • What's New",
                 description: "A fresh update has been pushed to NOTKING! Here's a quick look at what's changed.",
                 color: 0x7138D8,
-                fields: fields.length ? fields : [{ name: "✨ Latest update", value: "NOTKING has received a new update. We're always working to make your experience smoother." }],
+                fields: fields.length ? fields : [{
+                  name: "✨ Latest update",
+                  value: "NOTKING has received a new update."
+                }],
                 timestamp: new Date().toISOString()
               }],
               allowed_mentions: { parse: [] }
             };
 
-            const response = await fetch("https://discord.com/api/v10/channels/" + channelId + "/messages", {
-              method: "POST",
-              headers: { "content-type": "application/json", "authorization": "Bot " + botToken },
-              body: JSON.stringify(payload)
-            });
+            const response = await fetch(
+              "https://discord.com/api/v10/channels/" + channelId + "/messages",
+              {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  "authorization": "Bot " + botToken
+                },
+                body: JSON.stringify(payload)
+              }
+            );
+
             if (!response.ok) {
               const detail = await response.text();
-              throw new Error("Discord webhook returned " + response.status + ": " + detail.slice(0, 300));
+              throw new Error("Discord API returned " + response.status + ": " + detail.slice(0, 300));
             }
-            console.log("NOTKING update announcement delivered.");
+            console.log("Combined NOTKING update announcement delivered.");
           }
 
           main().catch(error => {
