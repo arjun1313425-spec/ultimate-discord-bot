@@ -167,6 +167,18 @@ return {embeds:[embed],components:[nav,...rows]};
 const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
+// Optional HTTP health endpoint for external uptime monitors (e.g. UptimeRobot).
+const healthPort=Number(process.env.PORT||process.env.SERVER_PORT||0);
+if(Number.isInteger(healthPort)&&healthPort>0){
+ const healthServer=http.createServer((req,res)=>{
+  if(req.method!=="GET"||String(req.url||"").split("?")[0]!=="/health"){res.writeHead(404,{"content-type":"text/plain"});return res.end("Not found");}
+  const online=client.isReady();
+  res.writeHead(online?200:503,{"content-type":"application/json","cache-control":"no-store"});
+  res.end(JSON.stringify({bot:"NOTKING",status:online?"online":"offline"}));
+ });
+ healthServer.on("error",error=>console.error("Health endpoint failed to start:",error.message));
+ healthServer.listen(healthPort,"0.0.0.0",()=>console.log("NOTKING health endpoint listening on port "+healthPort+" (/health)."));
+}
 const eventClient=createIsolatedClient(client);
 const BOT_OWNER_ID="1227425503384698967";
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
