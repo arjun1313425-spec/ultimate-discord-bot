@@ -68,7 +68,7 @@ function registerAiAssistantEvents({client,getCfg}){
    const contents=[...history,{role:"user",parts:[{text:(message.author.username+": "+content).slice(0,4000)}]}];
    const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
    const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey);
-   const wantsWebSearch=/(\b(latest|current|currently|today|tonight|yesterday|recent|news|weather|forecast|price|prices|score|scores|update|updates|release|released|202[5-9]|2030|search|look up|find online|on the internet|internet)\b)/i.test(content);
+   const wantsWebSearch=/(\b(latest|current|currently|today|tonight|yesterday|recent|news|weather|forecast|price|prices|score|scores|update|updates|release|released|202[5-9]|2030|search|find|look up|browse|google|online|internet|tutorial|guide|documentation|docs)\b)/i.test(content);
    let webResults=[];
    if(wantsWebSearch){
     try{
@@ -78,15 +78,15 @@ function registerAiAssistantEvents({client,getCfg}){
       const html=await searchResponse.text();
       const decodeHtml=value=>String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const matches=[...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
-      webResults=matches.slice(0,4).map(match=>{
+      webResults=matches.slice(0,3).map(match=>{
        let uri=match[1].replace(/&amp;/g,"&");
        try{const parsed=new URL(uri);if(parsed.hostname.includes("duckduckgo.com")&&parsed.searchParams.has("uddg"))uri=parsed.searchParams.get("uddg");}catch{}
-       const title=decodeHtml(match[2]).slice(0,160);
+       const title=decodeHtml(match[2]).slice(0,90);
        const index=match.index+match[0].length;
        const tail=html.slice(index,index+1400);
        const snippetMatch=tail.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
        const snippet=decodeHtml(snippetMatch?.[1]||"").slice(0,500);
-       return {title,uri,snippet};
+       return {title,uri:uri.slice(0,450),snippet};
       }).filter(item=>item.title&&/^https:\/\//i.test(item.uri));
      }else console.warn("NOTKING web search returned HTTP",searchResponse.status);
     }catch(error){console.warn("NOTKING free web search unavailable:",error.message);}
