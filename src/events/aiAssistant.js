@@ -34,12 +34,21 @@ function relevantFaq(raw, question) {
 }
 
 function registerAiAssistantEvents({client,getCfg}){
- const cooldowns=new Map(),busy=new Set(),conversations=new Map();
+ const cooldowns=new Map(),busy=new Set(),conversations=new Map(),premiumNotices=new Map();
  const HISTORY_LIMIT=12,CONVERSATION_TTL=30*60*1000,MAX_HISTORY_CHARS=12000;
  client.on("messageCreate",async message=>{
   if(!message.guild||message.author.bot||!message.channel?.isTextBased())return;
   const cfg=getCfg(message.guild.id);
   if(!cfg.aiChannel||message.channel.id!==cfg.aiChannel)return;
+  const premium=cfg.premium;
+  if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now()))){
+   const lastNotice=premiumNotices.get(message.guild.id)||0;
+   if(Date.now()-lastNotice>6*60*60*1000){
+    premiumNotices.set(message.guild.id,Date.now());
+    await message.reply({content:"💎 The AI Assistant is a NOTKING Premium feature. Ask your server owner to activate Premium with the NOTKING team.",allowedMentions:{repliedUser:false}}).catch(()=>{});
+   }
+   return;
+  }
   const apiKey=process.env.GEMINI_API_KEY;
   if(!apiKey)return;
   const key=message.guild.id+":"+message.author.id,now=Date.now();
