@@ -18,8 +18,8 @@ function createExtraCommandHandler(d){
     const expiresAt=extendExpiry(current.expiresAt,days),premium={active:true,duration:code,activatedAt:current.active?(current.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};setCfg(i.guild.id,"premium",premium);
     return reply(days===null?"💎 Lifetime Premium activated for this server.":"💎 Added "+days+" days of Premium. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
    }
-   const premiumPrices="**💎 NOTKING Premium (USD)**\n• 1 Week — $0.35\n• 3 Weeks — $0.75\n• 1 Month — $1.09\n• 3 Months — $2.69\n• 6 Months — $4.31\n• 1 Year — $7.55\n• 3 Years — $12.95\n• Lifetime — $21.60";
-   const noPrefixPrices="**⚡ No-Prefix (USD)**\n• 1 Week — $0.25\n• 3 Weeks — $0.55\n• 1 Month — $0.65\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03";
+   const premiumPrices="**💎 NOTKING Premium (USD)**\n• 1 Week — $0.31\n• 3 Weeks — $0.75\n• 1 Month — $1.07\n• 3 Months — $2.69\n• 6 Months — $4.31\n• 1 Year — $7.55\n• 3 Years — $12.95\n• Lifetime — $21.60";
+   const noPrefixPrices="**⚡ No-Prefix (USD)**\n• 1 Week — $0.21\n• 3 Weeks — $0.53\n• 1 Month — $0.64\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03";
    const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Plans & Pricing").setDescription("**Premium includes**\n• AI Assistant with editable Q&A FAQ and live web search\n• 24/7 music voice-channel connection\n• Server-specific bot name, description, avatar and banner\n• Custom server Brand Emoji\n\n"+premiumPrices+"\n\n"+noPrefixPrices+"\n\n**Payment**\nOpen a ticket in the support server. Our team will share the payment details and activate Premium or No-Prefix after payment is confirmed.\n\nNo payments are processed by this bot.");
    return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
   }
