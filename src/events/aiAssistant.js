@@ -21,8 +21,7 @@ function parseFaqEntries(raw) {
 
 function relevantFaq(raw, question) {
  const entries=parseFaqEntries(raw);
- if(!entries.length)return "No server FAQ has been configured.";
- if(!entries.length)return text.slice(0,3000);
+ if(!entries.length){const legacy=typeof raw==="string"?raw.trim():"";return legacy?legacy.slice(0,3000):"No server FAQ has been configured."; }
  const terms=String(question||"").toLowerCase().match(/[a-z0-9]{3,}/g)||[];
  const unique=[...new Set(terms)];
  const scored=entries.map(entry=>{
