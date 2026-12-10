@@ -2,7 +2,8 @@
 function createCustomizationHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,EmbedBuilder,MessageFlags,ModalBuilder,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,state,saveState,isBotOwner,HELP_CATEGORY_DEFS,HELP_MORE_CATEGORY_DEFS}=deps;
  const owner=i=>Boolean(isBotOwner?.(i.user)||i.user?.id===BOT_OWNER_ID);
- const groups=[...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS].filter(x=>x.key!=="owner");
+ const uniqueByKey=items=>[...new Map(items.map(x=>[x.key,x])).values()];
+ const groups=uniqueByKey([...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS].filter(x=>x.key!=="owner"));
  const slots=[
   ...groups.map(x=>({key:x.key,label:"Help • "+x.label,fallback:x.emoji})),
   {key:"brand",label:"Brand mark",fallback:"✦"},
@@ -37,14 +38,14 @@ function createCustomizationHandler(deps){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary)));
    embed.addFields({name:"Global embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Brand mark",value:state.globalBrandEmoji||"✦",inline:true},{name:"Custom emoji slots",value:String(Object.keys(state.globalEmojis||{}).length),inline:true});
   }else if(page==="emojis"){
-   const mainSlotsAll=slots.filter(s=>HELP_CATEGORY_DEFS.some(g=>g.key===s.key&&g.key!=="owner"));
-   const moreSlotsAll=slots.filter(s=>HELP_MORE_CATEGORY_DEFS.some(g=>g.key===s.key));
+   const mainSlotsAll=uniqueByKey(slots.filter(s=>HELP_CATEGORY_DEFS.some(g=>g.key===s.key&&g.key!=="owner")));
+   const moreSlotsAll=uniqueByKey(slots.filter(s=>HELP_MORE_CATEGORY_DEFS.some(g=>g.key===s.key)));
    // Discord string select menus allow at most 25 options. Keep every slot reachable:
    // show the first 25 in their category menus and place any overflow in Common UI.
    const mainSlots=mainSlotsAll.slice(0,25);
    const moreSlots=moreSlotsAll.slice(0,25);
    const visibleSlotKeys=new Set([...mainSlots,...moreSlots].map(s=>s.key));
-   const commonSlots=slots.filter(s=>!visibleSlotKeys.has(s.key));
+   const commonSlots=uniqueByKey(slots.filter(s=>!visibleSlotKeys.has(s.key)));
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:main").setPlaceholder("Choose a main Help Panel category icon").addOptions(mainSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:more").setPlaceholder("Choose a More category icon").addOptions(moreSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:slot:common").setPlaceholder("Choose a common bot UI emoji").addOptions(commonSlots.map(s=>({label:s.label.slice(0,100),value:s.key,description:"Current: "+String(state.globalEmojis?.[s.key]||s.fallback).slice(0,80),default:s.key===slot})))));
