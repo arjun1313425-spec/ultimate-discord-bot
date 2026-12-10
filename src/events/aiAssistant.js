@@ -59,7 +59,7 @@ function registerAiAssistantEvents({client,getCfg}){
   busy.add(key);cooldowns.set(key,now+8000);
   try{
    await message.channel.sendTyping().catch(()=>{});
-   const faqContext=relevantFaq(cfg.aiFaq,content);
+   const faqContext=relevantFaq(cfg.aiFaqEntries?.length?cfg.aiFaqEntries:cfg.aiFaq,content);
    const system=[
     "You are the helpful Discord server assistant for "+message.guild.name+".",
     "Answer clearly, politely, and concisely. Use plain text suitable for Discord.",
