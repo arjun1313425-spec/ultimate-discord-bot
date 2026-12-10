@@ -84,6 +84,7 @@ function createExtraCommandHandler(d){
   }
   if(n==="prefix"){
    if(!hasPremium(cfg))return reply("💎 Changing the server prefix requires active NOTKING Premium. Ask the NOTKING team to activate it.");
+   if(!canConfigure(i))return reply("🔒 Only the server owner or NOTKING bot owner can change this server prefix.");
    const value=i.options.getString("value");if(/[\\s\x60]/.test(value))return reply("Prefix cannot contain spaces or backticks.");
    setCfg(i.guild.id,"prefix",value);return reply("Prefix changed to "+value+".");
   }
