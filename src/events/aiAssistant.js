@@ -78,7 +78,7 @@ function registerAiAssistantEvents({client,getCfg}){
       const html=await searchResponse.text();
       const decodeHtml=value=>String(value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const matches=[...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
-      webResults=matches.slice(0,3).map(match=>{
+      webResults=matches.slice(0,2).map(match=>{
        let uri=match[1].replace(/&amp;/g,"&");
        try{const parsed=new URL(uri);if(parsed.hostname.includes("duckduckgo.com")&&parsed.searchParams.has("uddg"))uri=parsed.searchParams.get("uddg");}catch{}
        const title=decodeHtml(match[2]).slice(0,90);
@@ -86,7 +86,7 @@ function registerAiAssistantEvents({client,getCfg}){
        const tail=html.slice(index,index+1400);
        const snippetMatch=tail.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
        const snippet=decodeHtml(snippetMatch?.[1]||"").slice(0,500);
-       return {title,uri:uri.slice(0,450),snippet};
+       return {title,uri:uri.slice(0,350),snippet};
       }).filter(item=>item.title&&/^https:\/\//i.test(item.uri));
      }else console.warn("NOTKING web search returned HTTP",searchResponse.status);
     }catch(error){console.warn("NOTKING free web search unavailable:",error.message);}
