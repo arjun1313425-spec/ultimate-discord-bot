@@ -100,9 +100,9 @@ function registerAiAssistantEvents({client,getCfg}){
    });
    if(!response.ok){const detail=await response.text().catch(()=> "");console.error("Gemini AI assistant API error:",response.status,detail.slice(0,500));await message.reply({content:response.status===429?"The AI usage limit has been reached for now. Please try again later.":"The AI assistant is temporarily unavailable. Please check its API key and model settings.",allowedMentions:{repliedUser:false}}).catch(()=>{});return;}
    const data=await response.json();
-   let answer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\\n")||"").trim();
+   let answer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\n")||"").trim();
    if(answer&&webResults.length){
-    const sourceText="\\n\\nSources:\\n"+webResults.map((source,index)=>(index+1)+". "+source.title+" — "+source.uri).join("\\n");
+    const sourceText="\n\nSources:\n"+webResults.map((source,index)=>(index+1)+". "+source.title+" — "+source.uri).join("\n");
     answer+=sourceText;
    }
    if(answer){
