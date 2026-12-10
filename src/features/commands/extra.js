@@ -15,7 +15,7 @@ function createExtraCommandHandler(d){
     if(sub==="remove"){setCfg(i.guild.id,"premium",{active:false,expiresAt:Date.now(),removedAt:Date.now(),removedBy:i.user.id});return reply("Premium has been removed from this server.");}
     if(sub==="status")return reply(current.active&&(current.expiresAt==null||current.expiresAt>Date.now())?"💎 Premium is active"+(current.expiresAt?" until <t:"+Math.floor(current.expiresAt/1000)+":F>.":" for lifetime."):"Premium is inactive or expired.");
     const code=i.options.getString("duration",true),days=durationDays[code];if(!Object.prototype.hasOwnProperty.call(durationDays,code))return reply("Invalid duration.");
-    const expiresAt=extendExpiry(current.expiresAt,days),premium={active:true,duration:code,activatedAt:current.active?(current.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};setCfg(i.guild.id,"premium",premium);
+    const expiresAt=current.active&&current.expiresAt==null?null:extendExpiry(current.expiresAt,days),premium={active:true,duration:code,activatedAt:current.active?(current.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};setCfg(i.guild.id,"premium",premium);
     return reply(days===null?"💎 Lifetime Premium activated for this server.":"💎 Added "+days+" days of Premium. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
    }
    const premiumPrices="**💎 NOTKING Premium (USD)**\n• 1 Week — $0.31\n• 3 Weeks — $0.75\n• 1 Month — $1.07\n• 3 Months — $2.69\n• 6 Months — $4.31\n• 1 Year — $7.55\n• 3 Years — $12.95\n• Lifetime — $21.60";
@@ -30,7 +30,7 @@ function createExtraCommandHandler(d){
    const target=i.options.getUser("user",true),code=i.options.getString("duration",false),key=target.id;state.noPrefix ||= {};
    if(sub==="remove"){delete state.noPrefix[key];saveState();return reply("No-Prefix access removed for "+target+".");}
    const days=durationDays[code];if(!Object.prototype.hasOwnProperty.call(durationDays,code))return reply("Choose a valid duration: 1w, 3w, 1mon, 3mon, 6mon, 1yea, 3yea or lifetime.");
-   const previous=state.noPrefix[key]||{},expiresAt=extendExpiry(previous.expiresAt,days);state.noPrefix[key]={active:true,activatedAt:previous.active?(previous.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};saveState();return reply(days===null?"⚡ Lifetime No-Prefix activated for "+target+".":"⚡ No-Prefix activated for "+target+" for "+days+" days. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
+   const previous=state.noPrefix[key]||{},expiresAt=previous.active&&previous.expiresAt==null?null:extendExpiry(previous.expiresAt,days);state.noPrefix[key]={active:true,activatedAt:previous.active?(previous.activatedAt||Date.now()):Date.now(),expiresAt,grantedBy:i.user.id,grantedAt:Date.now()};saveState();return reply(days===null?"⚡ Lifetime No-Prefix activated for "+target+".":"⚡ No-Prefix activated for "+target+" for "+days+" days. Expires <t:"+Math.floor(expiresAt/1000)+":F>.");
   }
   if(n==="redeem"){
    if(!d.isBotOwner?.(i.user))return reply("🔒 Only the bot owner can grant premium.");
