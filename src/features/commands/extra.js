@@ -5,7 +5,7 @@ function createExtraCommandHandler(d){
  return async function handleExtra(i,n){
   const cfg=getCfg(i.guild.id),reply=(content,extra={})=>i.reply({content,...extra,flags:replyFlags(i.guild.id)});
   if(n==="premium"){
-   const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Premium").setDescription("Premium pricing and availability are being finalized. Contact the NOTKING team for current details.\n\n**Planned perks**\n• Premium server customization\n• Expanded automation options\n• Priority support\n\nThis bot does not process payments.");
+   const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Premium").setDescription("Unlock exclusive features for your server with active NOTKING Premium.\n\n**Premium features**\n• AI Assistant with server FAQ and live web search\n• 24/7 music voice-channel connection\n• Server-specific bot name, description, avatar and banner customization\n• Custom server Brand Emoji\n\n**Activation**\nAsk the NOTKING bot owner about Premium access. The owner activates it for your server with `/redeem`.\n\nThis bot does not process payments.");
    return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
   }
   if(n==="redeem"){
@@ -22,6 +22,7 @@ function createExtraCommandHandler(d){
   }
   if(n==="botcustomize"){
    if(!hasPremium(cfg))return reply("💎 This feature requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.");
+   if(!d.staff?.(i.member,i.guild.id,i.guild.ownerId))return reply("Only the server owner, administrators or configured staff can customize this server profile.");
    const name=i.options.getString("name"),description=i.options.getString("description"),avatarUrl=i.options.getString("avatar_url"),bannerUrl=i.options.getString("banner_url");
    if(name===null&&description===null&&avatarUrl===null&&bannerUrl===null)return reply("Provide at least one field: name, description, avatar_url or banner_url.");
    try{
