@@ -2,18 +2,23 @@
 function createSetupInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
  const hasPremium=guildId=>{const p=getCfg(guildId)?.premium;return Boolean(p?.active&&(p.expiresAt==null||p.expiresAt>Date.now()));};
+ const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
+ const ownerOnly=i=>i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can configure the AI Assistant.",flags:replyFlags(i.guild?.id)});
  const premiumRequired=i=>i.reply({content:"💎 AI Assistant requires active NOTKING Premium for this server. Ask the NOTKING bot owner to activate it.",flags:replyFlags(i.guild?.id)});
  const aiSetupPanel=guildId=>{
   const cfg=getCfg(guildId);
-  const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI-Assistance Setup").setDescription("Choose the channel where the AI assistant should reply, then customize its server FAQ and personality.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**Server FAQ:** "+(cfg.aiFaq?"Configured ("+cfg.aiFaq.length+" characters)":"Not configured")+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nThe Gemini API key and model are managed in FadeHost environment variables.");
+  const entries=Array.isArray(cfg.aiFaqEntries)?cfg.aiFaqEntries:[];
+  const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI Assistant Setup").setDescription("Select the reply channel and build a server FAQ. Each saved question is matched against member messages and its answer is supplied to the AI.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**FAQ entries:** "+entries.length+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nOnly the server owner or NOTKING bot owner can edit these settings.");
+  for(const entry of entries.slice(0,20))embed.addFields({name:"Q: "+entry.question.slice(0,240),value:"A: "+entry.answer.slice(0,900)});
   const channelMenu=new ChannelSelectMenuBuilder().setCustomId("ai-setup:channel").setPlaceholder("Select the AI assistant channel").setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1);
-  return {embeds:[embed],components:[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:edit:faq").setLabel("Edit Server FAQ").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))]};
+  return {embeds:[embed],components:[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))]};
  };
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
   const customId=String(i.customId||"");
   const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
   if(isAiSetup&&!hasPremium(i.guild.id))return premiumRequired(i);
+  if(isAiSetup&&!canConfigure(i))return ownerOnly(i);
   if(i.isChatInputCommand()&&i.commandName==="ai-setup"){
    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can configure AI-Assistance.",flags:replyFlags(i.guild.id)});
    return i.reply({...aiSetupPanel(i.guild.id),flags:MessageFlags.Ephemeral});
@@ -23,6 +28,12 @@ function createSetupInteractionHandler(deps){
    setCfg(i.guild.id,"aiChannel",i.values[0]||null);
    return i.update(aiSetupPanel(i.guild.id));
   }
+  if(i.isButton()&&i.customId==="ai-setup:faq:add"){
+   if(!canConfigure(i))return ownerOnly(i);
+   const modal=new ModalBuilder().setCustomId("ai-setup:faq:save").setTitle("Add FAQ Question & Answer");
+   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("question").setLabel("Question").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(180)),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel("Answer").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(900)));
+   return i.showModal(modal);
+  }
   if(i.isButton()&&i.customId.startsWith("ai-setup:edit:")){
    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change AI settings.",flags:replyFlags(i.guild.id)});
    const key=i.customId.endsWith(":faq")?"aiFaq":"aiPersonality",cfg=getCfg(i.guild.id);
@@ -30,6 +41,14 @@ function createSetupInteractionHandler(deps){
    const input=new TextInputBuilder().setCustomId("value").setLabel(faq?"Server FAQ and common answers":"Describe the assistant tone and style").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(faq?4000:1000).setValue(String(cfg[key]||(faq?"Add your server FAQ here...":"Friendly, welcoming, and helpful.")).slice(0,faq?4000:1000));
    modal.addComponents(new ActionRowBuilder().addComponents(input));
    return i.showModal(modal);
+  }
+  if(i.isModalSubmit()&&i.customId==="ai-setup:faq:save"){
+   if(!canConfigure(i))return ownerOnly(i);
+   const question=i.fields.getTextInputValue("question").trim(),answer=i.fields.getTextInputValue("answer").trim(),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?[...getCfg(i.guild.id).aiFaqEntries]:[];
+   if(!question||!answer)return i.reply({content:"Both a question and an answer are required.",flags:MessageFlags.Ephemeral});
+   if(entries.length>=20)return i.reply({content:"The FAQ is limited to 20 entries for now.",flags:MessageFlags.Ephemeral});
+   entries.push({question,answer});setCfg(i.guild.id,"aiFaqEntries",entries);
+   return i.reply({...aiSetupPanel(i.guild.id),content:"✅ FAQ entry saved. Add another question whenever you need.",flags:MessageFlags.Ephemeral});
   }
   if(i.isModalSubmit()&&i.customId.startsWith("ai-setup:modal:")){
    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change AI settings.",flags:replyFlags(i.guild.id)});
