@@ -242,7 +242,7 @@ for(let nodeNumber=2;nodeNumber<=3;nodeNumber++){
  const secure=String(process.env["LAVALINK_"+nodeNumber+"_SECURE"]??"true").toLowerCase()==="true";
  lavalinkNodes.push({name:process.env["LAVALINK_"+nodeNumber+"_NAME"]||"Lavalink-"+nodeNumber,url:host+":"+port,auth:password,secure});
 }
-const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:true,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:5,reconnectInterval:10,restTimeout:30,voiceConnectionTimeout:20});
+const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:true,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:5,reconnectInterval:30,restTimeout:30,voiceConnectionTimeout:20});
 shoukaku.on("ready",(name)=>console.log("Lavalink node "+name+" connected."));
 shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",error));
 shoukaku.on("close",(name,code,reason)=>console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason")));
