@@ -8,6 +8,7 @@ function createStorage({fs,path,rootDir=process.cwd()}) {
   state.mcPanels ||= {};
   state.giveaways ||= {};
   state.afk ||= {};
+  state.noPrefix ||= {};
   state.games ||= {};
   state.tempRoles ||= {};
   state.playlists ||= {};
