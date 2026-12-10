@@ -2,12 +2,13 @@
 function createMusicCommandHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
  const commandNames=new Set(["247","play","skip","stop","pause","resume","nowplaying","queue"]);
+ const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
  return async function handleMusicCommand(i,n){
   if(!commandNames.has(n))return false;
   await (async()=>{
    if(n==="247"){
     const premium=getCfg(i.guild.id).premium;if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now())))return i.reply({content:"💎 24/7 Music requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.",flags:MessageFlags.Ephemeral});
-    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators or configured staff can set the 24/7 music channel.",flags:MessageFlags.Ephemeral});
+    if(!canConfigure(i))return i.reply({content:"🔒 Only the server owner or NOTKING bot owner can configure 24/7 Music.",flags:MessageFlags.Ephemeral});
     const action=i.options.getString("action",true),selected=i.options.getChannel("channel"),saved=getCfg(i.guild.id).music247Channel;
     if(action==="status")return i.reply({content:saved?"24/7 mode is enabled in <#"+saved+">.":"24/7 mode is disabled. Use /247 with action Enable and select a voice channel.",flags:MessageFlags.Ephemeral});
     if(action==="disable"){setCfg(i.guild.id,"music247Channel",null);const active=musicSessions.get(i.guild.id);if(active){active.queue=[];active.current=null;active.loading=false;active.stopping=true;musicSessions.delete(i.guild.id);await active.player.stopTrack().catch(()=>{});await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});}return i.reply({content:"24/7 mode disabled. NOTKING has left the voice channel.",flags:MessageFlags.Ephemeral});}
