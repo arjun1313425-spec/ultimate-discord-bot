@@ -274,7 +274,7 @@ new SlashCommandBuilder().setName("dm").setDescription("DM a member.").addUserOp
 new SlashCommandBuilder().setName("setup").setDescription("Open the owner-only interactive server configuration panel."),
 new SlashCommandBuilder().setName("ai-setup").setDescription("Configure the AI assistant channel, server FAQ and personality.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("ticketpanel").setDescription("Post the NOTKING support panel.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-new SlashCommandBuilder().setName("ticketcategory").setDescription("Add or remove a ticket category.").addStringOption(o=>o.setName("action").setDescription("Add or remove").setRequired(true).addChoices({name:"Add",value:"add"},{name:"Remove",value:"remove"})).addStringOption(o=>o.setName("name").setDescription("Category name").setRequired(true).setMaxLength(40)).addStringOption(o=>o.setName("emoji").setDescription("Optional category emoji (for add)").setRequired(false).setMaxLength(16)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("ticket-setup").setDescription("Open the interactive ticket panel setup."),
 new SlashCommandBuilder().setName("ticketadd").setDescription("Give a member access to this ticket.").addUserOption(o=>o.setName("member").setDescription("Member to add").setRequired(true)),
 new SlashCommandBuilder().setName("ticketremove").setDescription("Remove a member from this ticket.").addUserOption(o=>o.setName("member").setDescription("Member to remove").setRequired(true)),
  new SlashCommandBuilder().setName("lock").setDescription("Lock this ticket so non-staff members can only view it."),
