@@ -426,7 +426,6 @@ const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
 if(extra.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extra.map(command=>"/"+command.name)};
 const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
-const visibleCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name));
 const selected=category&&visibleCategories[category]?category:null;
 const item=selected?visibleCategories[selected]:null;
 const descriptions=Object.fromEntries(commands.flatMap(command=>{
@@ -439,21 +438,33 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>{
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
-const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
+const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
-const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More category").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
-const showOfficialCommunityLink=guildId!=="1577472983856058448";
+const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
+const countCommand=command=>1+(command.options||[]).reduce((sum,option)=>sum+(option.type===1||option.type===2?countCommand(option):0),0);
+const totalCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name)).reduce((sum,command)=>sum+countCommand(command),0);
+const categoryCount=mainGroups.length+moreGroups.length;
+const prefix=getCfg(guildId).prefix||"!";
+const inviteUrl="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
+const links=new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel("Invite NOTKING").setEmoji("➕").setStyle(ButtonStyle.Link).setURL(inviteUrl),new ButtonBuilder().setLabel("Support Server").setEmoji("💜").setStyle(ButtonStyle.Link).setURL("https://discord.gg/59JzufZ9uy"));
 let embed;
 if(!item){
- embed=premiumEmbed(guildId,"📚 "+BRAND+" COMMANDS","Choose a category from the menu below to explore all **"+commands.length+"** available commands. Each category is kept in sync with the registered slash commands.");
- if(showOfficialCommunityLink)embed.setDescription(embed.data.description+"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)");
+ const greeting=requesterId?"Hey <@"+requesterId+">! ":"";
+ const description=greeting+"I'm **"+BRAND+"** — your all-in-one server companion.\n\n"+
+ "**Default prefix:** \`"+prefix+"\`\n"+
+ "**Total commands:** \`"+totalCommands+"\` (including subcommands)\n"+
+ "**Categories:** \`"+categoryCount+"\`\n\n"+
+ "Pick a category, or run \`"+prefix+"help <command>\` for one command.\n\n"+
+ "**Select a category** below, or browse **More categories**.";
+ embed=premiumEmbed(guildId,"👑 NOTKING HELP",description);
 }else{
  const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
  const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
  const categoryDescription=item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600);
- embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),categoryDescription+(showOfficialCommunityLink?"\n\n🌐 **Official Discord:** [Join NOTKING Community](https://discord.gg/59JzufZ9uy)":""));
+ embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),categoryDescription);
 }
-return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu)]};
+embed.setFooter({text:"NOTKING • Help & Commands"});
+return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu),links]};
 }
 function mentionPanel(guildId,userId,view="home"){
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
