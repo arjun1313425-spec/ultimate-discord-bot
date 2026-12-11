@@ -123,7 +123,7 @@ function createSetupInteractionHandler(deps){
    const index=Number(i.customId.split(":").pop()),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?[...getCfg(i.guild.id).aiFaqEntries]:[];
    if(!Number.isInteger(index)||!entries[index])return i.update({content:"That FAQ entry no longer exists.",components:[]});
    const removed=entries.splice(index,1)[0];setCfg(i.guild.id,"aiFaqEntries",entries);
-   return i.update({...aiSetupPanel(i.guild.id),content:"🗑️ Deleted FAQ entry: **"+removed.question.slice(0,180)+"**"});
+    await refreshAiSetupPanel(i);return i.reply({content:"🗑️ FAQ question and answer deleted.",flags:MessageFlags.Ephemeral});
   }
   if(i.isButton()&&i.customId==="ai-setup:faq:delete-cancel")return i.update({content:"Deletion cancelled.",components:[]});
   if(i.isModalSubmit()&&i.customId.startsWith("ai-setup:faq:edit:save:")){
@@ -133,7 +133,7 @@ function createSetupInteractionHandler(deps){
    const question=i.fields.getTextInputValue("question").trim(),answer=i.fields.getTextInputValue("answer").trim();
    if(!question||!answer)return i.reply({content:"Both a question and an answer are required.",flags:MessageFlags.Ephemeral});
    entries[index]={question,answer};setCfg(i.guild.id,"aiFaqEntries",entries);
-   return i.reply({...aiSetupPanel(i.guild.id),content:"✏️ FAQ question and answer updated.",flags:MessageFlags.Ephemeral});
+    await refreshAiSetupPanel(i);return i.reply({content:"✏️ FAQ question and answer updated.",flags:MessageFlags.Ephemeral});
   }
   if(i.isButton()&&i.customId.startsWith("ai-setup:edit:")){
    if(!canConfigure(i))return ownerOnly(i);
@@ -149,14 +149,14 @@ function createSetupInteractionHandler(deps){
    if(!question||!answer)return i.reply({content:"Both a question and an answer are required.",flags:MessageFlags.Ephemeral});
    if(entries.length>=20)return i.reply({content:"The FAQ is limited to 20 entries for now.",flags:MessageFlags.Ephemeral});
    entries.push({question,answer});setCfg(i.guild.id,"aiFaqEntries",entries);
-   return i.reply({...aiSetupPanel(i.guild.id),content:"✅ FAQ entry saved. Add another question whenever you need.",flags:MessageFlags.Ephemeral});
+    await refreshAiSetupPanel(i);return i.reply({content:"✅ FAQ question and answer added.",flags:MessageFlags.Ephemeral});
   }
   if(i.isModalSubmit()&&i.customId.startsWith("ai-setup:modal:")){
    if(!canConfigure(i))return ownerOnly(i);
    const key=i.customId.slice("ai-setup:modal:".length),value=i.fields.getTextInputValue("value").trim();
    if(!["aiFaq","aiPersonality"].includes(key))return i.reply({content:"Unknown AI setting.",flags:MessageFlags.Ephemeral});
    setCfg(i.guild.id,key,value);
-   return i.reply({content:"AI "+(key==="aiFaq"?"server FAQ":"personality")+" saved for this server.",flags:MessageFlags.Ephemeral});
+    await refreshAiSetupPanel(i);return i.reply({content:"✏️ AI "+(key==="aiFaq"?"FAQ":"personality")+" updated.",flags:MessageFlags.Ephemeral});
   }
   if(i.isButton()&&(i.customId.startsWith("setup:page:")||i.customId==="setup:welcomePreview"||i.customId.startsWith("setup:edit:"))){
    if(i.customId.startsWith("setup:page:")){if(!canConfigure(i))return ownerOnly(i);return i.update(setupPanel(i.guild.id,Number(i.customId.split(":")[2])));}
