@@ -5,6 +5,7 @@ function createSetupInteractionHandler(deps){
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
  const ownerOnly=i=>i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /setup and change server settings.",flags:replyFlags(i.guild?.id)});
  const premiumRequired=i=>i.reply({content:"💎 AI Assistant requires active NOTKING Premium for this server. Ask the NOTKING bot owner to activate it.",flags:replyFlags(i.guild?.id)});
+ const refreshAiSetupPanel=async i=>{if(i.message?.edit)await i.message.edit(aiSetupPanel(i.guild.id));};
  const aiSetupPanel=guildId=>{
   const cfg=getCfg(guildId);
   const entries=Array.isArray(cfg.aiFaqEntries)?cfg.aiFaqEntries:[];
