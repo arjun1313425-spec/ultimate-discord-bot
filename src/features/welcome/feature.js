@@ -6,7 +6,7 @@ function createWelcomeFeature({getCfg,EmbedBuilder}) {
     const user=member?.user||null;
     const avatar=user?.displayAvatarURL?.({extension:"png",size:256})||null;
     const fill=value=>String(value||"")
-      .replaceAll("{user}",member?member.toString():"@NewMember")
+      .replaceAll("{user}",member?"<@"+member.id+">":"@NewMember")
       .replaceAll("{username}",user?.username||"New Member")
       .replaceAll("{tag}",user?.tag||user?.username||"New Member")
       .replaceAll("{server}",guild.name)
