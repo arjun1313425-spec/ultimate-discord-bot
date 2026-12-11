@@ -272,7 +272,6 @@ new SlashCommandBuilder().setName("announce").setDescription("Post an announceme
 new SlashCommandBuilder().setName("dm").setDescription("DM a member.").addUserOption(o=>o.setName("member").setDescription("Recipient").setRequired(true)).addStringOption(o=>o.setName("message").setDescription("Message").setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 new SlashCommandBuilder().setName("setup").setDescription("Open the owner-only interactive server configuration panel."),
 new SlashCommandBuilder().setName("ai-setup").setDescription("Configure the AI assistant channel, server FAQ and personality.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-new SlashCommandBuilder().setName("ticketpanel").setDescription("Post the NOTKING support panel.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("ticket-setup").setDescription("Open the interactive ticket panel setup."),
 new SlashCommandBuilder().setName("ticketadd").setDescription("Give a member access to this ticket.").addUserOption(o=>o.setName("member").setDescription("Member to add").setRequired(true)),
 new SlashCommandBuilder().setName("ticketremove").setDescription("Remove a member from this ticket.").addUserOption(o=>o.setName("member").setDescription("Member to remove").setRequired(true)),
@@ -384,7 +383,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
  {key:"security",label:"Security commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
- {key:"tickets",label:"Ticket commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticket-setup","ticketpanel","ticketadd","ticketremove"]},
+ {key:"tickets",label:"Ticket commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticket-setup","ticketadd","ticketremove","lock","unlock"]},
  {key:"applications",label:"Application commands",emoji:"📝",description:"Publish the staff application panel.",names:["applicationpanel"]},
  {key:"youtube",label:"Youtube commands",emoji:"▶️",description:"Configure YouTube upload and livestream notifications.",names:["ytnotify"]},
  {key:"polls",label:"Poll commands",emoji:"📊",description:"Create interactive community polls.",names:["poll"]},
@@ -463,7 +462,7 @@ let title=guildId&&client.guilds.cache.get(guildId)?.name||"NOTKING";
 let description="💜 **Hey <@"+userId+">! Welcome to NOTKING.**\n\nI'm your all-in-one server bot for moderation, music, games, tickets, welcome messages and server tools.\n\n**Quick start**\n• `/help` or `!help` — browse every available command\n• `/setup` — configure server features\n• `/automod` — manage Discord's native AutoMod rules\n\n**Prefix:** `!`  •  **Slash commands:** `/`\n\n🌐 [Official NOTKING Community]("+community+")";
 if(view==="developer"){title="NOTKING • DEVELOPER";description="👑 **NOTKING Developer**\n\n**Bot Owner:** <@"+BOT_OWNER_ID+">\n\nThanks for using NOTKING and helping the project grow.";}
 else if(view==="links"){title="NOTKING • USEFUL LINKS";description="🔗 **Useful NOTKING links**\n\n• [Invite NOTKING to a server]("+invite+")\n• [Join NOTKING Community]("+community+")\n• Use `/help` to browse commands\n\nInvite NOTKING, then run `/setup` in your server.";}
-else if(view==="help"){title="NOTKING • QUICK HELP";description="📚 **Need a command?**\n\nUse `/help` or `!help` to browse all commands by category.\n\n**Popular commands**\n• `/setup` — server configuration\n• `/automod` — Discord native AutoMod\n• `/play` — music\n• `/mcstatus` — Minecraft server status\n• `/ticketpanel` — publish support tickets\n\n🌐 [Join NOTKING Community]("+community+")";}
+else if(view==="help"){title="NOTKING • QUICK HELP";description="📚 **Need a command?**\n\nUse `/help` or `!help` to browse all commands by category.\n\n**Popular commands**\n• `/setup` — server configuration\n• `/automod` — Discord native AutoMod\n• `/play` — music\n• `/mcstatus` — Minecraft server status\n• `/ticket-setup` — configure and publish support tickets\n\n🌐 [Join NOTKING Community]("+community+")";}
 const embed=premiumEmbed(guildId,title,description).setFooter({text:"NOTKING • Bot information"});
 const primary=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("mention:home").setLabel("Home").setEmoji("🏠").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("mention:help").setLabel("Quick Help").setEmoji("📚").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("mention:developer").setLabel("Developer").setEmoji("👑").setStyle(ButtonStyle.Secondary));
 const links=new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel("Invite Bot").setEmoji("🤖").setStyle(ButtonStyle.Link).setURL(invite),new ButtonBuilder().setLabel("Community").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(community));
