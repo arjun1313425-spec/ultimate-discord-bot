@@ -1,7 +1,7 @@
 "use strict";
 function createCommunityAdminCommandHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,ticketPanel:panel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
- const commandNames=new Set(["suggest","brandemoji","membercount","roleinfo","channelinfo","nick","vclimit","snipe","ping","help","setup","ticketpanel","applicationpanel"]);
+ const commandNames=new Set(["suggest","brandemoji","membercount","roleinfo","channelinfo","nick","vclimit","snipe","ping","help","setup","applicationpanel"]);
  return async function handleCommunityAdminCommand(i,n){
   if(!commandNames.has(n))return false;
   await (async()=>{
@@ -17,7 +17,6 @@ function createCommunityAdminCommandHandler(deps){
    if(n==="ping")return i.reply({content:"Pong! WebSocket: "+client.ws.ping+"ms",flags:replyFlags(i.guild.id)});
    if(n==="help"){const q=(i.options.getString("command")||"").replace(/^\//,"").toLowerCase();if(q){const found=commands.find(c=>c.name===q);return i.reply(found?{embeds:[premiumEmbed(i.guild.id,"📘 /"+found.name,found.description||"Command details unavailable.")],flags:replyFlags(i.guild.id)}:{content:"I could not find that command. Use `/help` to browse categories.",flags:replyFlags(i.guild.id)});}return i.reply({...helpPanel(i.guild.id,null,i.user.id),flags:replyFlags(i.guild.id)});}
    if(n==="setup")return i.reply(setupPanel(i.guild.id,0,i.channelId));
-   if(n==="ticketpanel"){await i.channel.send(panel(i.guild.id));return i.reply({content:"Ticket panel posted.",flags:replyFlags(i.guild?.id)});}
    if(n==="applicationpanel"){await i.channel.send(appPanel(i.guild.id));return i.reply({content:"Application panel posted.",flags:replyFlags(i.guild?.id)});}
   })();
   return true;
