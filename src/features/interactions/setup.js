@@ -64,7 +64,7 @@ function createSetupInteractionHandler(deps){
    const index=Number(i.customId.split(":").pop()),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?[...getCfg(i.guild.id).aiFaqEntries]:[];
    if(!Number.isInteger(index)||!entries[index])return i.update({content:"That FAQ entry no longer exists.",components:[]});
    const removed=entries.splice(index,1)[0];setCfg(i.guild.id,"aiFaqEntries",entries);
-   return i.update({...aiSetupPanel(i.guild.id),content:"🗑️ Deleted FAQ entry: **"+removed.question.slice(0,180)+"**",flags:MessageFlags.Ephemeral});
+   return i.update({...aiSetupPanel(i.guild.id),content:"🗑️ Deleted FAQ entry: **"+removed.question.slice(0,180)+"**"});
   }
   if(i.isButton()&&i.customId==="ai-setup:faq:delete-cancel")return i.update({content:"Deletion cancelled.",components:[]});
   if(i.isModalSubmit()&&i.customId.startsWith("ai-setup:faq:edit:save:")){
