@@ -394,7 +394,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"games",label:"Games commands",emoji:"🎮",description:"Play games, collect creatures and manage game items.",names:["coinflip","dice","truthdare","hunt","daily","collection","gameprofile","battle","akinator","inventory","shop","use","transfer"]},
  {key:"music",label:"Music commands",emoji:"🎵",description:"Play music and manage playlists and favorites.",names:["play","playlist","favorite","stop","filters","volume","skip","pause","resume","queue","nowplaying"]},
  {key:"minecraft",label:"Minecraft commands",emoji:"⛏️",description:"Check Minecraft Java server status.",names:["mcstatus"]},
- {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","emoji-manager","customize","update-channel"]}
+ {key:"owner",label:"Bot Owner Commands",emoji:"👑",description:"Private maintenance and owner-only redemption commands. Only visible to the bot owner.",names:["botname","botavatar","create","emoji-manager","customize"]}
 ];
 const HELP_MORE_CATEGORY_DEFS=[
  {key:"serverstats",label:"Server stats commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter"]},
