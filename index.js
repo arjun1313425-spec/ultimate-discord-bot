@@ -182,7 +182,7 @@ if(Number.isInteger(healthPort)&&healthPort>0){
 const eventClient=createIsolatedClient(client);
 const BOT_OWNER_ID="1227425503384698967";
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
-registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE});
+registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE,getCfg});
 registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
 registerAiAssistantEvents({client:eventClient,getCfg});
 registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
