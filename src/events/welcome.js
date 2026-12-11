@@ -4,10 +4,12 @@ function registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed})
  if(!client||typeof getCfg!=="function"||!EmbedBuilder||typeof welcomeEmbed!=="function") throw new TypeError("Welcome event dependencies are required");
  client.on("guildMemberAdd",async member=>{
   try {
-   const cfg=getCfg(member.guild.id),roleId=cfg.autoRole;
+   const cfg=getCfg(member.guild.id);
+   const roleId=member.user.bot?(cfg.autoRoleBot||null):(cfg.autoRoleHuman||cfg.autoRole||null);
    if(roleId) {
-    const role=member.guild.roles.cache.get(roleId);
-    if(role) await member.roles.add(role,"Automatic role");
+    const role=member.guild.roles.cache.get(roleId),me=member.guild.members.me;
+    if(role&&me?.permissions.has("ManageRoles")&&role.position<me.roles.highest.position)await member.roles.add(role,member.user.bot?"Automatic bot role":"Automatic human role");
+    else console.warn("Automatic role skipped in "+member.guild.name+": role missing or NOTKING lacks role hierarchy/Manage Roles access.");
    }
    const channel=cfg.welcomeChannel&&member.guild.channels.cache.get(cfg.welcomeChannel);
    if(channel?.isTextBased()&&cfg.welcomeEnabled!==false) {
