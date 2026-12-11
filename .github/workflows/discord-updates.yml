@@ -97,7 +97,7 @@ jobs:
             const fields = groups.filter(group => group.items.length).map(group => ({
               name: group.name + " · " + group.items.length,
               value: group.items.slice(0, 8).map(item =>
-                "• [" + item.title + "](" + item.url + ")  `" + item.sha + "`"
+                "• **" + item.title + "**\n  Commit: `" + item.sha + "`\n  GitHub: " + item.url
               ).join("\n").slice(0, 1024),
               inline: false
             }));
@@ -116,7 +116,7 @@ jobs:
                 url: compareUrl,
                 description:
                   "A new batch of changes has landed on **main**. Here's what's included in this update.\n\n" +
-                  "📦 **" + total + "** commit" + (total === 1 ? "" : "s") + " included",
+                  "📦 **" + total + "** commit" + (total === 1 ? "" : "s") + " included\n🔗 GitHub: " + compareUrl,
                 color: 0x7138D8,
                 fields: fields.length ? fields : [{
                   name: "✨ LATEST UPDATE",
