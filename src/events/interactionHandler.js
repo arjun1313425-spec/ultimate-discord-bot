@@ -78,7 +78,7 @@ if(await runIsolated("asset copy",handleAssetCopyInteraction,i))return;
 
 if(await runIsolated("setup selectors",handleSetupSelectorInteraction,i))return;
 if(i.isButton()){
-  if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only server staff can publish setup panels.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishTicket")await i.channel.send(panel(i.guild.id));else await i.channel.send(appPanel(i.guild.id));return i.reply({content:i.customId==="setup:publishTicket"?"Ticket panel published in this channel.":"Application panel published in this channel.",flags:MessageFlags.Ephemeral});}
+  if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(i.user.id!==i.guild?.ownerId&&i.user.id!==BOT_OWNER_ID)return i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /setup and publish setup panels.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishTicket")await i.channel.send(panel(i.guild.id));else await i.channel.send(appPanel(i.guild.id));return i.reply({content:i.customId==="setup:publishTicket"?"Ticket panel published in this channel.":"Application panel published in this channel.",flags:MessageFlags.Ephemeral});}
 
  if(await runIsolated("polls/suggestions",handlePollSuggestionInteraction,i))return;
 
