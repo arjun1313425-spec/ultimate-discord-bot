@@ -25,6 +25,60 @@ function createSetupInteractionHandler(deps){
    if(!canConfigure(i))return ownerOnly(i);
    return i.reply({...setupPanel(i.guild.id,0,i.channelId),flags:MessageFlags.Ephemeral});
   }
+
+  const ticketSetupPanel=guildId=>{
+   const cfg=getCfg(guildId),types=deps.ticketTypes(guildId),target=cfg.ticketPanelChannel;
+   const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🎟️ "+(cfg.ticketPanelTitle||"SURVIVAL SMP SUPPORT")).setDescription((cfg.ticketPanelDescription||"Need assistance from the Staff team?\\nChoose a category below to open a private support ticket.")+"\\n\\n**Categories**\\n"+types.map(t=>(t.emoji||"🎟️")+" "+t.label).join(", ")+"\\n\\n**Panel Channel**\\n"+(target?"<#"+target+">":"Not selected")+"\\n**Opening Type**\\n"+(cfg.ticketOpeningType==="select"?"Dropdown":"Buttons"));
+   const rows=[
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket-setup:add").setLabel("Add Category").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("ticket-setup:remove").setLabel("Remove Category").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("ticket-setup:edit-category").setLabel("Edit Category").setStyle(ButtonStyle.Primary)),
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket-setup:customize").setLabel("Customize Panel").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket-setup:opening").setLabel("Opening Type").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("ticket-setup:post").setLabel("Post Panel").setStyle(ButtonStyle.Success)),
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket-setup:save").setLabel("Save").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("ticket-setup:reset").setLabel("Reset").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("ticket-setup:close").setLabel("Close").setStyle(ButtonStyle.Secondary)),
+    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("ticket-setup:channel").setPlaceholder("Select the panel channel").setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1))
+   ];
+   return {embeds:[embed],components:rows};
+  };
+  const ticketSetupAllowed=i=>canConfigure(i);
+  const ticketSetupDenied=i=>ownerOnly(i);
+  const ticketSetupIds=["ticket-setup:add","ticket-setup:remove","ticket-setup:edit-category","ticket-setup:customize","ticket-setup:opening","ticket-setup:post","ticket-setup:save","ticket-setup:reset","ticket-setup:close"];
+  if(i.isChatInputCommand?.()&&i.commandName==="ticket-setup"){
+   if(!ticketSetupAllowed(i))return ticketSetupDenied(i);
+   return i.reply({...ticketSetupPanel(i.guild.id),flags:MessageFlags.Ephemeral});
+  }
+  if(i.isChannelSelectMenu?.()&&i.customId==="ticket-setup:channel"){
+   if(!ticketSetupAllowed(i))return ticketSetupDenied(i);
+   setCfg(i.guild.id,"ticketPanelChannel",i.values[0]||null);
+   return i.update(ticketSetupPanel(i.guild.id));
+  }
+  if(i.isButton?.()&&ticketSetupIds.includes(i.customId)){
+   if(!ticketSetupAllowed(i))return ticketSetupDenied(i);
+   const types=deps.ticketTypes(i.guild.id),cfg=getCfg(i.guild.id);
+   if(i.customId==="ticket-setup:close")return i.update({content:"Ticket setup closed.",embeds:[],components:[]});
+   if(i.customId==="ticket-setup:save")return i.update({...ticketSetupPanel(i.guild.id),content:"✅ Ticket settings saved for this server."});
+   if(i.customId==="ticket-setup:reset"){setCfg(i.guild.id,"ticketPanelTitle","");setCfg(i.guild.id,"ticketPanelDescription","");setCfg(i.guild.id,"ticketPanelChannel",null);setCfg(i.guild.id,"ticketOpeningType","button");setCfg(i.guild.id,"ticketTypes",[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}]);return i.update({...ticketSetupPanel(i.guild.id),content:"♻️ Ticket panel settings reset to defaults."});}
+   if(i.customId==="ticket-setup:post"){
+    const channelId=cfg.ticketPanelChannel||i.channelId,channel=await i.guild.channels.fetch(channelId).catch(()=>null);
+    if(!channel?.isTextBased?.())return i.reply({content:"Select a valid text channel before posting the ticket panel.",flags:MessageFlags.Ephemeral});
+    await channel.send(deps.ticketPanel(i.guild.id));
+    return i.update({...ticketSetupPanel(i.guild.id),content:"✅ Ticket panel posted in <#"+channel.id+">."});
+   }
+   if(i.customId==="ticket-setup:opening"){
+    const menu=new StringSelectMenuBuilder().setCustomId("ticket-setup:opening-select").setPlaceholder("Choose how members open tickets").addOptions({label:"Buttons",value:"button",default:cfg.ticketOpeningType!=="select"},{label:"Dropdown menu",value:"select",default:cfg.ticketOpeningType==="select"});
+    return i.reply({content:"Choose the ticket opening style:",components:[new ActionRowBuilder().addComponents(menu)],flags:MessageFlags.Ephemeral});
+   }
+   if(i.customId==="ticket-setup:add"||i.customId==="ticket-setup:edit-category"||i.customId==="ticket-setup:customize"){
+    const add=i.customId==="ticket-setup:add",edit=i.customId==="ticket-setup:edit-category",custom=i.customId==="ticket-setup:customize";
+    if(edit){if(!types.length)return i.reply({content:"There are no categories to edit.",flags:MessageFlags.Ephemeral});const menu=new StringSelectMenuBuilder().setCustomId("ticket-setup:edit-pick").setPlaceholder("Select a category to edit").addOptions(types.map(t=>({label:t.label.slice(0,100),value:t.key,emoji:t.emoji||undefined})));return i.reply({content:"Select the category you want to edit:",components:[new ActionRowBuilder().addComponents(menu)],flags:MessageFlags.Ephemeral});}
+    const modal=new ModalBuilder().setCustomId(custom?"ticket-setup:customize-save":"ticket-setup:add-save").setTitle(custom?"Customize Ticket Panel":"Add Ticket Category");
+    if(custom){modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Panel title").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(256).setValue(String(cfg.ticketPanelTitle||"SURVIVAL SMP SUPPORT").slice(0,256))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Ticket description").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(1500).setValue(String(cfg.ticketPanelDescription||"Need assistance from the Staff team?\\nChoose a category below to open a private support ticket.").slice(0,1500))));}
+    else{if(types.length>=5)return i.reply({content:"You can add up to 5 ticket categories.",flags:MessageFlags.Ephemeral});modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("name").setLabel("Category name").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(40)),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("emoji").setLabel("Category emoji").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(16).setValue("🎟️")));}
+    return i.showModal(modal);
+   }
+   if(i.customId==="ticket-setup:remove"){if(types.length<=1)return i.reply({content:"Keep at least one ticket category.",flags:MessageFlags.Ephemeral});const menu=new StringSelectMenuBuilder().setCustomId("ticket-setup:remove-pick").setPlaceholder("Select a category to remove").addOptions(types.map(t=>({label:t.label.slice(0,100),value:t.key,emoji:t.emoji||undefined})));return i.reply({content:"Select the category to remove:",components:[new ActionRowBuilder().addComponents(menu)],flags:MessageFlags.Ephemeral});}
+  }
+  if(i.isStringSelectMenu?.()&&i.customId==="ticket-setup:opening-select"){if(!ticketSetupAllowed(i))return ticketSetupDenied(i);setCfg(i.guild.id,"ticketOpeningType",i.values[0]);return i.update({content:"Opening type saved.",components:[]});}
+  if(i.isStringSelectMenu?.()&&(i.customId==="ticket-setup:remove-pick"||i.customId==="ticket-setup:edit-pick")){if(!ticketSetupAllowed(i))return ticketSetupDenied(i);const key=i.values[0],types=deps.ticketTypes(i.guild.id),picked=types.find(t=>t.key===key);if(!picked)return i.reply({content:"That category no longer exists. Reopen /ticket-setup.",flags:MessageFlags.Ephemeral});if(i.customId==="ticket-setup:remove-pick"){setCfg(i.guild.id,"ticketTypes",types.filter(t=>t.key!==key));return i.update({content:"Removed **"+picked.label+"**.",components:[]});}const modal=new ModalBuilder().setCustomId("ticket-setup:edit-save:"+key).setTitle("Edit Ticket Category");modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("name").setLabel("Category name").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(40).setValue(picked.label)),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("emoji").setLabel("Category emoji").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(16).setValue(picked.emoji||"🎟️")));return i.showModal(modal);}
+  if(i.isModalSubmit?.()&&i.customId.startsWith("ticket-setup:")){if(!ticketSetupAllowed(i))return ticketSetupDenied(i);const types=deps.ticketTypes(i.guild.id);if(i.customId==="ticket-setup:add-save"||i.customId.startsWith("ticket-setup:edit-save:")){const name=i.fields.getTextInputValue("name").trim(),emoji=i.fields.getTextInputValue("emoji").trim()||"🎟️",key=deps.slugify(name);if(!name||!key)return i.reply({content:"Enter a valid category name.",flags:MessageFlags.Ephemeral});const old=i.customId.startsWith("ticket-setup:edit-save:")?i.customId.split(":").pop():null;if(types.some(t=>t.key===key&&t.key!==old))return i.reply({content:"A category with that name already exists.",flags:MessageFlags.Ephemeral});const next=old?types.map(t=>t.key===old?{key,label:name,emoji}:t):[...types,{key,label:name,emoji}];setCfg(i.guild.id,"ticketTypes",next);return i.reply({...ticketSetupPanel(i.guild.id),content:"✅ Ticket category saved.",flags:MessageFlags.Ephemeral});}if(i.customId==="ticket-setup:customize-save"){const title=i.fields.getTextInputValue("title").trim(),description=i.fields.getTextInputValue("description").trim();setCfg(i.guild.id,"ticketPanelTitle",title);setCfg(i.guild.id,"ticketPanelDescription",description);return i.reply({...ticketSetupPanel(i.guild.id),content:"✅ Ticket panel customized.",flags:MessageFlags.Ephemeral});}}
+
   const customId=String(i.customId||"");
   const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
   const isBrandEmojiSetup=(customId==="setup:edit:brandEmoji"||customId==="setup:modal:brandEmoji");
