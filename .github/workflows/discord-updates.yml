@@ -36,18 +36,18 @@ jobs:
             const token = process.env.DISCORD_BOT_TOKEN;
             const channelId = process.env.DISCORD_UPDATES_CHANNEL_ID;
             if (!token || !channelId) throw new Error('Configure DISCORD_BOT_TOKEN secret and DISCORD_UPDATES_CHANNEL_ID variable.');
-            if (!/^\\d{17,20}$/.test(channelId)) throw new Error('DISCORD_UPDATES_CHANNEL_ID must be a Discord channel ID.');
+            if (!/^\d{17,20}$/.test(channelId)) throw new Error('DISCORD_UPDATES_CHANNEL_ID must be a Discord channel ID.');
             const raw = execFileSync('git', ['log','-n','30','--since=2 minutes ago','--no-merges','--format=%H%x09%s'], { encoding: 'utf8' });
             const seen = new Set();
             const commits = raw.split('\n').map(line => { const tab=line.indexOf('\t'); return tab<0?null:{sha:line.slice(0,tab),subject:line.slice(tab+1).trim()}; }).filter(c => { if(!c||!c.sha||!c.subject||seen.has(c.sha))return false; seen.add(c.sha); return true; });
             if (!commits.length) { console.log('No recent commits to announce.'); return; }
             const groups = [
-              { name: '✨ NEW FEATURES', test: /^(feat|feature)(\\(|:)|\\b(add|introduc|new feature)\\b/i, items: [] },
-              { name: '🛠️ IMPROVEMENTS', test: /^(chore|docs|refactor|perf)(\\(|:)|\\b(improv|updat|enhanc|redesign|polish)\\b/i, items: [] },
-              { name: '🐛 FIXES', test: /^(fix|bugfix)(\\(|:)|\\b(fix|resolve|prevent|repair)\\b/i, items: [] }
+              { name: '✨ NEW FEATURES', test: /^(feat|feature)(\(|:)|\b(add|introduc|new feature)\b/i, items: [] },
+              { name: '🛠️ IMPROVEMENTS', test: /^(chore|docs|refactor|perf)(\(|:)|\b(improv|updat|enhanc|redesign|polish)\b/i, items: [] },
+              { name: '🐛 FIXES', test: /^(fix|bugfix)(\(|:)|\b(fix|resolve|prevent|repair)\b/i, items: [] }
             ];
             for (const commit of commits) {
-              const title=commit.subject.replace(/^(feat|feature|fix|bugfix|chore|docs|refactor|perf)(\\([^)]*\\))?:\\s*/i,'').replace(/[*_#]/g,'').replace(/\\s+/g,' ').trim().slice(0,150);
+              const title=commit.subject.replace(/^(feat|feature|fix|bugfix|chore|docs|refactor|perf)(\([^)]*\))?:\s*/i,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim().slice(0,150);
               if (!title) continue;
               (groups.find(g=>g.test.test(commit.subject))||groups[1]).items.push(title);
             }
