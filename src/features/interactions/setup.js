@@ -23,7 +23,7 @@ function createSetupInteractionHandler(deps){
   if(!i.guild)return false;
   if(i.isChatInputCommand?.()&&i.commandName==="setup"){
    if(!canConfigure(i))return ownerOnly(i);
-   return i.reply({...setupPanel(i.guild.id,0,i.channelId),flags:MessageFlags.Ephemeral});
+   return i.reply(setupPanel(i.guild.id,0,i.channelId));
   }
 
   const ticketSetupPanel=guildId=>{
@@ -42,7 +42,7 @@ function createSetupInteractionHandler(deps){
   const ticketSetupIds=["ticket-setup:add","ticket-setup:remove","ticket-setup:edit-category","ticket-setup:customize","ticket-setup:opening","ticket-setup:post","ticket-setup:save","ticket-setup:reset","ticket-setup:close"];
   if(i.isChatInputCommand?.()&&i.commandName==="ticket-setup"){
    if(!ticketSetupAllowed(i))return ticketSetupDenied(i);
-   return i.reply({...ticketSetupPanel(i.guild.id),flags:MessageFlags.Ephemeral});
+   return i.reply(ticketSetupPanel(i.guild.id));
   }
   if(i.isChannelSelectMenu?.()&&i.customId==="ticket-setup:channel"){
    if(!ticketSetupAllowed(i))return ticketSetupDenied(i);
