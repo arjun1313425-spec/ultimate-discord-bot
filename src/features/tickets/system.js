@@ -3,7 +3,7 @@ function createTicketSystem(deps) {
   async function openTicket(i,type){
   const typeInfo=ticketTypes(i.guild.id).find(t=>t.key===type);if(!typeInfo)return i.reply({content:"That ticket category is no longer available.",flags:replyFlags(i.guild?.id)});
   const old=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&ticketOwner(c)===i.user.id&&(state.tickets?.[c.id]?.type===type||c.topic?.includes("ticket-type:"+type)));
-  if(old)return i.reply({content:"You already have an open ticket: "+old,flags:replyFlags(i.guild?.id)});
+  if(old)return i.reply({content:"🔒 **You already have an open ticket!**\nPlease continue your conversation here: <#"+old.id+">",flags:replyFlags(i.guild?.id),allowedMentions:{parse:[]}});
   const modal=new ModalBuilder().setCustomId("ticket:submit:"+type).setTitle(("Ticket • "+typeInfo.label).slice(0,45));
   const qs=[["subject","What do you need help with?","Short summary of your issue",TextInputStyle.Short,100],["details","Describe your issue","Include all important details",TextInputStyle.Paragraph,1000],["tried","What have you tried so far?","Tell us what you already attempted",TextInputStyle.Paragraph,1000]];
   modal.addComponents(...qs.map(q=>new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId(q[0]).setLabel(q[1]).setPlaceholder(q[2]).setStyle(q[3]).setRequired(true).setMaxLength(q[4]))));
@@ -12,7 +12,7 @@ function createTicketSystem(deps) {
   async function createTicket(i,type){
   const g=i.guild,typeInfo=ticketTypes(g.id).find(t=>t.key===type);if(!typeInfo)return i.reply({content:"That ticket category is no longer available.",flags:replyFlags(g.id)});
   const old=g.channels.cache.find(c=>c.type===ChannelType.GuildText&&ticketOwner(c)===i.user.id&&(state.tickets?.[c.id]?.type===type||c.topic?.includes("ticket-type:"+type)));
-  if(old)return i.reply({content:"You already have an open ticket: "+old,flags:replyFlags(g.id)});
+  if(old)return i.reply({content:"🔒 **You already have an open ticket!**\nPlease continue your conversation here: <#"+old.id+">",flags:replyFlags(g.id),allowedMentions:{parse:[]}});
   const cfg=getCfg(g.id),role=cfg.staffRole,controlRole=cfg.ticketControlRole;
   const perms=[{id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},{id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}];
   if(role&&g.roles.cache.has(role))perms.push({id:role,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]});if(controlRole&&g.roles.cache.has(controlRole)&&controlRole!==role)perms.push({id:controlRole,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]});
@@ -20,7 +20,8 @@ function createTicketSystem(deps) {
   const subject=i.fields.getTextInputValue("subject").trim(),details=i.fields.getTextInputValue("details").trim(),tried=i.fields.getTextInputValue("tried").trim();
   state.tickets[ch.id]={owner:i.user.id,type,createdAt:Date.now(),subject};saveState();
   const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎟️ "+typeInfo.label+" Ticket").setDescription("**"+subject+"**").addFields({name:"Issue details",value:details.slice(0,1024)},{name:"What they've tried",value:tried.slice(0,1024)}).setFooter({text:BRAND+" • Support"}).setTimestamp();
-  await ch.send({content:"Hello <@"+i.user.id+">! "+[role,controlRole].filter((v,k,a)=>v&&a.indexOf(v)===k).map(v=>"<@&"+v+">").join(" "),allowedMentions:{users:[i.user.id],roles:[role,controlRole].filter(Boolean)},embeds:[embed],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:claim").setLabel("Claim").setEmoji("🙋").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("ticket:close").setLabel("Close Ticket").setEmoji("🔒").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("ticket:add_member").setLabel("Add Member").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket:remove_member").setLabel("Remove Member").setEmoji("➖").setStyle(ButtonStyle.Secondary))]});
+  const staffRoleIds=[role,controlRole].filter((id,index,all)=>id&&g.roles.cache.has(id)&&all.indexOf(id)===index);
+  await ch.send({content:"Hello <@"+i.user.id+">! "+staffRoleIds.map(id=>"<@&"+id+">").join(" "),allowedMentions:{users:[i.user.id],roles:staffRoleIds},embeds:[embed],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:claim").setLabel("Claim").setEmoji("🙋").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("ticket:close").setLabel("Close Ticket").setEmoji("🔒").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("ticket:add_member").setLabel("Add Member").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket:remove_member").setLabel("Remove Member").setEmoji("➖").setStyle(ButtonStyle.Secondary))]});
   return i.reply({content:"Your ticket has been submitted and created: <#"+ch.id+">",flags:replyFlags(g.id),allowedMentions:{parse:[]}});
   }
   async function closeTicket(i){
