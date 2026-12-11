@@ -258,7 +258,7 @@ new SlashCommandBuilder().setName("botavatar").setDescription("Change the global
 new SlashCommandBuilder().setName("customize").setDescription("Open the global NOTKING owner customization dashboard."),
 new SlashCommandBuilder().setName("create").setDescription("Create a channel (NOTKING bot owner only).").addStringOption(o=>o.setName("name").setDescription("New channel name").setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName("type").setDescription("Channel type").setRequired(true).addChoices({name:"Text",value:"text"},{name:"Forum",value:"forum"},{name:"Voice",value:"voice"})).addBooleanOption(o=>o.setName("private").setDescription("Hide it from everyone except you and the bot").setRequired(false)).addChannelOption(o=>o.setName("category").setDescription("Optional category to put the channel in").setRequired(false).addChannelTypes(ChannelType.GuildCategory)),
 new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bot profile in this server only.").addStringOption(o=>o.setName("name").setDescription("Server nickname (use none to reset)").setRequired(false).setMinLength(2).setMaxLength(32)).addStringOption(o=>o.setName("description").setDescription("Server bio/description (max 190 chars; use none to clear)").setRequired(false).setMaxLength(190)).addStringOption(o=>o.setName("avatar_url").setDescription("HTTPS image URL for this server avatar (use none to reset)").setRequired(false).setMaxLength(500)).addStringOption(o=>o.setName("banner_url").setDescription("HTTPS image URL for this server banner (use none to reset)").setRequired(false).setMaxLength(500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-new SlashCommandBuilder().setName("replymode").setDescription("Choose whether command replies are public or private.").addStringOption(o=>o.setName("mode").setDescription("Reply visibility").setRequired(true).addChoices({name:"Private (only me)",value:"private"},{name:"Public (everyone)",value:"public"})).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
  new SlashCommandBuilder().setName("update-channel").setDescription("Choose the private destination for official GitHub update announcements.").addChannelOption(o=>o.setName("channel").setDescription("Text or announcement channel for NOTKING updates").setRequired(true).addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)),
 new SlashCommandBuilder().setName("commandchannel").setDescription("Restrict which commands can be used in a channel.").addStringOption(o=>o.setName("action").setDescription("Set, clear or list channel rules").setRequired(true).addChoices({name:"Set allowed commands",value:"set"},{name:"Clear restrictions",value:"clear"},{name:"List restrictions",value:"list"})).addChannelOption(o=>o.setName("channel").setDescription("Channel to configure (defaults to this channel)").setRequired(false).addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("commands").setDescription("Comma-separated command names, e.g. play,queue,skip").setRequired(false).setMaxLength(1000)),
@@ -369,7 +369,7 @@ const isBotOwner=user=>user?.id===BOT_OWNER_ID;
 const {createStaffChecker}=require("./src/core/permissions");
 const staff=createStaffChecker({getCfg,PermissionFlagsBits,BOT_OWNER_ID});
 const {mcPanelPayload,updateMcPanel}=createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus});
-const replyFlags=guildId=>getCfg(guildId).replyMode==="public"?0:MessageFlags.Ephemeral;
+const replyFlags=guildId=>MessageFlags.Ephemeral;
 
 
 const panel=(guildId)=>({embeds:[new EmbedBuilder().setColor(0x7B2CFF).setTitle("SUPPORT CENTER").setDescription("**Welcome to "+BRAND+" Support.**\nChoose the category that best matches your issue and a private channel will be created for you.").addFields({name:"✦ BEFORE YOU OPEN A TICKET",value:"Share clear details and attach screenshots when useful. Please avoid duplicate tickets."},{name:"✦ SUPPORT RESPONSE",value:"Our team will respond as soon as a staff member is available."}).setTimestamp()],components:[new ActionRowBuilder().addComponents(...ticketTypes(guildId).map(t=>new ButtonBuilder().setCustomId("ticket:open:"+t.key).setLabel(t.label).setEmoji(t.emoji||"🎟️").setStyle(ButtonStyle.Primary)))]});
@@ -377,7 +377,7 @@ const appPanel=(guildId)=>({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle
 const HELP_CATEGORY_DEFS=[
  {key:"quicksetup",label:"Quicksetup commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["setup"]},
  {key:"aiassistance",label:"AI-Assistance",emoji:"🤖",description:"Configure the AI assistant channel, server FAQ and personality.",names:["ai-setup"]},
- {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping","help","replymode"]},
+ {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","membercount","roleinfo","lock","unlock","afk","steal","dm","ping","help"]},
  {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
  {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
  {key:"premium",label:"Premium & No-Prefix",emoji:"💎",description:"View plans, manage Premium access, use No-Prefix and customize server branding.",names:["premium","noprefix","botcustomize","botprofile","redeem","247","brandemoji"]},
@@ -505,7 +505,7 @@ async function parsePrefixOptions(command,args,m){
 }
 async function runPrefixCommand(m,command,parsed){
  const values=parsed.values,ephemeral=Number(MessageFlags.Ephemeral);let replyMessage=null,deferred=false,privateReply=false;
- const send=async(payload,forcePrivate=false)=>{const data=typeof payload==="string"?{content:payload}:{...payload};const flags=Number(data.flags||0),isPrivate=forcePrivate||Boolean(flags&ephemeral);delete data.flags;if(isPrivate){const sent=await m.author.send(data).catch(()=>null);if(sent)return sent;await m.reply("I couldn't DM you, so the response will appear here.");return m.reply(data);}return m.reply(data);};
+ const send=async(payload,forcePrivate=false)=>{const data=typeof payload==="string"?{content:payload}:{...payload};delete data.flags;return m.reply(data);};
  const opts={
   getString:(name,required=false)=>{const v=values[name];if(required&&v===undefined)throw new Error("Missing option "+name);return v===undefined?null:String(v);},
   getInteger:(name,required=false)=>{const v=values[name];if(required&&v===undefined)throw new Error("Missing option "+name);return v===undefined?null:Number(v);},
