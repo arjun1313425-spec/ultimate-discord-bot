@@ -21,6 +21,10 @@ function createSetupInteractionHandler(deps){
  };
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
+  if(i.isChatInputCommand?.()&&i.commandName==="setup"){
+   if(!canConfigure(i))return ownerOnly(i);
+   return i.reply({...setupPanel(i.guild.id,0,i.channelId),flags:MessageFlags.Ephemeral});
+  }
   const customId=String(i.customId||"");
   const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
   const isBrandEmojiSetup=(customId==="setup:edit:brandEmoji"||customId==="setup:modal:brandEmoji");
