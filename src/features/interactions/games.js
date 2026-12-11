@@ -50,9 +50,17 @@ if(i.isButton()&&i.customId.startsWith("akinator:")){
  const action=i.customId.slice("akinator:".length),messageId=i.message.id;
  if(action.startsWith("start:")){
   const ownerId=action.slice("start:".length);if(i.user.id!==ownerId)return i.reply({content:"Only the person who started this Akinator game can restart it.",flags:MessageFlags.Ephemeral});
-  await i.deferUpdate();
-  try{const fresh=await startAkinatorGame(ownerId);akinatorSessions.set(messageId,fresh);await i.message.edit(akinatorPayload(fresh));resetAkinatorTimeout(i.message,ownerId);return;}
-  catch(e){return endAkinatorAfterFailure(i,null,deps,"restart",e).then(()=>{akinatorSessions.delete(messageId);stopAkinatorTimeout(messageId);});}
+  await i.deferReply();
+  try{
+   const fresh=await startAkinatorGame(ownerId);
+   const newMessage=await i.editReply(akinatorPayload(fresh));
+   akinatorSessions.set(newMessage.id,fresh);
+   resetAkinatorTimeout(newMessage,ownerId);
+   return;
+  }catch(e){
+   logAkinatorFailure("restart",e);
+   return i.editReply({embeds:[new EmbedBuilder().setColor(0xE74C3C).setTitle("🧞 Akinator unavailable").setDescription(akinatorFailureMessage(e))],components:[]});
+  }
  }
  const session=akinatorSessions.get(messageId);if(!session)return i.reply({content:"This Akinator game has expired. Press Start to play again.",flags:MessageFlags.Ephemeral});
  if(i.user.id!==session.userId)return i.reply({content:"Only the person who started this game can answer its questions.",flags:MessageFlags.Ephemeral});
