@@ -1,7 +1,7 @@
 "use strict";
 
-function registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE}) {
- for(const [name,value] of Object.entries({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder})) {
+function registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE,getCfg}) {
+ for(const [name,value] of Object.entries({client,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,getCfg})) {
   if(value===undefined||value===null) throw new TypeError(name+" is required");
  }
  client.on("inviteCreate",async invite=>{
@@ -22,9 +22,22 @@ function registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,
    const used=after.find(invite=>(invite.uses||0)>(before.get(invite.code)?.uses||0));
    inviteCache.set(member.guild.id,after);
    if(!used) return;
-   const key=xpKey(member.guild.id,used.inviterId);
+   const inviterId=used.inviterId||used.inviter?.id;
+   if(!inviterId) return;
+   const key=xpKey(member.guild.id,inviterId);
    state.invites[key]=(state.invites[key]||0)+1;
    saveState();
+   const regular=Number(state.invites[key]||0);
+   const bonus=Number(state.inviteBonuses?.[key]||0);
+   const total=regular+bonus;
+   const cfg=getCfg(member.guild.id);
+   const channel=cfg.welcomeChannel&&member.guild.channels.cache.get(cfg.welcomeChannel);
+   if(channel?.isTextBased()) {
+    await channel.send({
+     content:"<@"+member.id+"> joined **"+member.guild.name+"** — invited by **<@"+inviterId+">** who now has **"+total+"** invite(s)\n-# regular "+regular+" · bonus "+bonus+" · total "+total,
+     allowedMentions:{users:[member.id,inviterId],parse:[]}
+    });
+   }
    await sendLog(member.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("🔗 Invite tracked").setDescription(member.user.tag+" joined using an invite from "+(used.inviter?.tag||"Unknown")+".").setTimestamp());
   } catch(error) { console.error("Invite tracking unavailable:",error); }
  });
