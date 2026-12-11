@@ -1,6 +1,6 @@
 "use strict";
 function createSetupInteractionHandler(deps){
- const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
+ const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
  const hasPremium=guildId=>{const p=getCfg(guildId)?.premium;return Boolean(p?.active&&(p.expiresAt==null||p.expiresAt>Date.now()));};
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
  const ownerOnly=i=>i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can configure the AI Assistant.",flags:replyFlags(i.guild?.id)});
@@ -9,9 +9,15 @@ function createSetupInteractionHandler(deps){
   const cfg=getCfg(guildId);
   const entries=Array.isArray(cfg.aiFaqEntries)?cfg.aiFaqEntries:[];
   const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI Assistant Setup").setDescription("Select the reply channel and build a server FAQ. Each saved question is matched against member messages and its answer is supplied to the AI.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**FAQ entries:** "+entries.length+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nOnly the server owner or NOTKING bot owner can edit these settings.");
-  for(const entry of entries.slice(0,5))embed.addFields({name:"Q: "+entry.question.slice(0,180),value:"A: "+entry.answer.slice(0,500)});
+  for(const [index,entry] of entries.entries())embed.addFields({name:(index+1)+". Q: "+entry.question.slice(0,180),value:"A: "+entry.answer.slice(0,500)});
   const channelMenu=new ChannelSelectMenuBuilder().setCustomId("ai-setup:channel").setPlaceholder("Select the AI assistant channel").setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1);
-  return {embeds:[embed],components:[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))]};
+  const components=[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))];
+  if(entries.length){
+   const choices=entries.map((entry,index)=>({label:(index+1)+". "+entry.question.slice(0,85),value:String(index),description:entry.answer.slice(0,90)}));
+   components.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("ai-setup:faq:edit").setPlaceholder("Choose a question to edit").addOptions(choices)));
+   components.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("ai-setup:faq:delete").setPlaceholder("Choose a question to delete").addOptions(choices)));
+  }
+  return {embeds:[embed],components};
  };
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
@@ -36,6 +42,39 @@ function createSetupInteractionHandler(deps){
    const modal=new ModalBuilder().setCustomId("ai-setup:faq:save").setTitle("Add FAQ Question & Answer");
    modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("question").setLabel("Question").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(180)),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel("Answer").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(900)));
    return i.showModal(modal);
+  }
+  if(i.isStringSelectMenu()&&i.customId==="ai-setup:faq:edit"){
+   if(!canConfigure(i))return ownerOnly(i);
+   const index=Number(i.values[0]),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?getCfg(i.guild.id).aiFaqEntries:[];
+   if(!Number.isInteger(index)||!entries[index])return i.reply({content:"That FAQ entry no longer exists. Reopen /ai-setup and try again.",flags:MessageFlags.Ephemeral});
+   const entry=entries[index],modal=new ModalBuilder().setCustomId("ai-setup:faq:edit:save:"+index).setTitle("Edit FAQ Entry");
+   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("question").setLabel("Question").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(180).setValue(entry.question)),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel("Answer").setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(900).setValue(entry.answer)));
+   return i.showModal(modal);
+  }
+  if(i.isStringSelectMenu()&&i.customId==="ai-setup:faq:delete"){
+   if(!canConfigure(i))return ownerOnly(i);
+   const index=Number(i.values[0]),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?getCfg(i.guild.id).aiFaqEntries:[];
+   if(!Number.isInteger(index)||!entries[index])return i.reply({content:"That FAQ entry no longer exists. Reopen /ai-setup and try again.",flags:MessageFlags.Ephemeral});
+   const confirm=new ButtonBuilder().setCustomId("ai-setup:faq:delete-confirm:"+index).setLabel("Delete FAQ entry").setStyle(ButtonStyle.Danger);
+   const cancel=new ButtonBuilder().setCustomId("ai-setup:faq:delete-cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary);
+   return i.reply({content:"Are you sure you want to delete **"+entries[index].question.slice(0,180)+"**?",components:[new ActionRowBuilder().addComponents(confirm,cancel)],flags:MessageFlags.Ephemeral});
+  }
+  if(i.isButton()&&i.customId.startsWith("ai-setup:faq:delete-confirm:")){
+   if(!canConfigure(i))return ownerOnly(i);
+   const index=Number(i.customId.split(":").pop()),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?[...getCfg(i.guild.id).aiFaqEntries]:[];
+   if(!Number.isInteger(index)||!entries[index])return i.update({content:"That FAQ entry no longer exists.",components:[]});
+   const removed=entries.splice(index,1)[0];setCfg(i.guild.id,"aiFaqEntries",entries);
+   return i.update({...aiSetupPanel(i.guild.id),content:"🗑️ Deleted FAQ entry: **"+removed.question.slice(0,180)+"**",flags:MessageFlags.Ephemeral});
+  }
+  if(i.isButton()&&i.customId==="ai-setup:faq:delete-cancel")return i.update({content:"Deletion cancelled.",components:[]});
+  if(i.isModalSubmit()&&i.customId.startsWith("ai-setup:faq:edit:save:")){
+   if(!canConfigure(i))return ownerOnly(i);
+   const index=Number(i.customId.split(":").pop()),entries=Array.isArray(getCfg(i.guild.id).aiFaqEntries)?[...getCfg(i.guild.id).aiFaqEntries]:[];
+   if(!Number.isInteger(index)||!entries[index])return i.reply({content:"That FAQ entry no longer exists. Reopen /ai-setup and try again.",flags:MessageFlags.Ephemeral});
+   const question=i.fields.getTextInputValue("question").trim(),answer=i.fields.getTextInputValue("answer").trim();
+   if(!question||!answer)return i.reply({content:"Both a question and an answer are required.",flags:MessageFlags.Ephemeral});
+   entries[index]={question,answer};setCfg(i.guild.id,"aiFaqEntries",entries);
+   return i.reply({...aiSetupPanel(i.guild.id),content:"✏️ FAQ question and answer updated.",flags:MessageFlags.Ephemeral});
   }
   if(i.isButton()&&i.customId.startsWith("ai-setup:edit:")){
    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, an administrator, or configured staff can change AI settings.",flags:replyFlags(i.guild.id)});
