@@ -15,25 +15,14 @@ function createUpdateChannelHandler(deps){
       return true;
     }
     const me=channel.guild.members.me||await channel.guild.members.fetchMe().catch(()=>null);
-    if(!me?.permissionsIn(channel).has(PermissionFlagsBits.ManageWebhooks)){
-      await i.reply({content:"I need the **Manage Webhooks** permission in that channel to connect GitHub updates.",flags:MessageFlags.Ephemeral});
+    const permissions=me?.permissionsIn(channel);
+    if(!permissions?.has(PermissionFlagsBits.ViewChannel)||!permissions?.has(PermissionFlagsBits.SendMessages)||!permissions?.has(PermissionFlagsBits.EmbedLinks)){
+      await i.reply({content:"I need **View Channel**, **Send Messages**, and **Embed Links** permissions in that channel.",flags:MessageFlags.Ephemeral});
       return true;
     }
-    await i.deferReply({flags:MessageFlags.Ephemeral});
-    try{
-      const hooks=await channel.fetchWebhooks();
-      let hook=hooks.find(h=>h.owner?.id===i.client.user.id&&h.name==="NOTKING GitHub Updates");
-      if(!hook)hook=await channel.createWebhook({name:"NOTKING GitHub Updates",reason:"Official NOTKING GitHub update announcements"});
-      const url=hook.url;
-      if(!url)throw new Error("Discord did not return a webhook URL.");
-      deps.setCfg(channel.guild.id,"githubUpdatesChannel",{channelId:channel.id,webhookId:hook.id});
-      return i.editReply({
-        content:"**Official update channel connected**\n\nAll future pushes to the NOTKING GitHub repository's `main` branch can be announced in "+channel+". Only this selected channel is targeted.\n\n**One-time GitHub setup**\n1. Open your repository on GitHub.\n2. Go to **Settings → Secrets and variables → Actions**.\n3. Create a repository secret named `DISCORD_UPDATES_WEBHOOK`.\n4. Paste the webhook URL below as its value.\n\nTreat this URL like a password. Anyone who has it can post in the selected channel.\n\n||"+url+"||"
-      });
-    }catch(error){
-      console.error("Update channel setup failed:",error);
-      return i.editReply("I couldn't connect that channel. Check my Manage Webhooks permission and try again.");
-    }
+    deps.setCfg(channel.guild.id,"githubUpdatesChannel",{channelId:channel.id});
+    await i.reply({flags:MessageFlags.Ephemeral,content:"**Official NOTKING update channel selected:** "+channel+"\n\nGitHub Actions will send announcements as the actual NOTKING bot account (not a webhook). Complete this one-time setup in your GitHub repository:\n\n1. Open **Settings → Secrets and variables → Actions**.\n2. Under **Secrets**, create **DISCORD_BOT_TOKEN** and paste the bot token.\n3. Under **Variables**, create **DISCORD_UPDATES_CHANNEL_ID** with this channel ID: **"+channel.id+"**.\n\nKeep the bot token secret. The bot needs **View Channel**, **Send Messages**, and **Embed Links** in the selected channel. No webhook is created or needed."});
+    return true;
   };
 }
 module.exports={createUpdateChannelHandler};
