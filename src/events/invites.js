@@ -34,7 +34,7 @@ function registerInviteEvents({client,inviteCache,xpKey,state,saveState,sendLog,
    const channel=cfg.inviteChannel&&member.guild.channels.cache.get(cfg.inviteChannel);
    if(channel?.isTextBased()) {
     await channel.send({
-     content:"<@"+member.id+"> joined **"+member.guild.name+"** — invited by **<@"+inviterId+">** who now has **"+total+"** invite(s)\n-# regular "+regular+" · bonus "+bonus+" · total "+total,
+     content:"<@"+member.id+"> joined **"+member.guild.name+"** — invited by <@"+inviterId+"> who now has **"+total+"** invites.\n-# regular "+regular+" · bonus "+bonus+" · total "+total,
      allowedMentions:{users:[member.id,inviterId],parse:[]}
     });
    }
