@@ -25,7 +25,7 @@ function createCustomizationHandler(deps){
  let activeGuild=null;
  const panelDrafts=new Map();
  const panelChoices=[{key:"help",label:"Help panel"},{key:"tickets",label:"Ticket panel"},{key:"application",label:"Staff application panel"},{key:"mention",label:"Bot mention panel"}];
- const studioChoices=[{key:"branding",label:"Branding"},{key:"panels",label:"All panels"},{key:"embeds",label:"Embeds"},{key:"music",label:"Music"},{key:"tickets",label:"Tickets"},{key:"games",label:"Games"},{key:"leveling",label:"Leveling"}];
+ const studioChoices=[{key:"branding",label:"Branding"},{key:"panels",label:"All panels"},{key:"embeds",label:"Welcome & Goodbye"},{key:"moderation",label:"Moderation"},{key:"announcements",label:"Announcements"},{key:"music",label:"Music"},{key:"tickets",label:"Tickets"},{key:"games",label:"Games"},{key:"leveling",label:"Leveling"}];
  const studioDrafts=new Map();
  const panelDesign=key=>current().panels?.[key]||{};
  const current=()=>{state.globalCustomization ||= {};state.globalEmojis ||= {};return state.globalCustomization;};
@@ -105,7 +105,7 @@ function createCustomizationHandler(deps){
    const title=new TextInputBuilder().setCustomId("title").setLabel("Title (blank = default)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(256);
    const description=new TextInputBuilder().setCustomId("description").setLabel("Description (blank = default)").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(3500);
    const colour=new TextInputBuilder().setCustomId("color").setLabel("Hex colour (leave blank for default)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(7);
-   const image=new TextInputBuilder().setCustomId("image").setLabel("Logo / image URL (HTTPS, optional)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(500);const controls=new TextInputBuilder().setCustomId("controls").setLabel("Button/category overrides: key=label").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(1000);if(d.title)title.setValue(String(d.title));if(d.description)description.setValue(String(d.description));if(d.color)colour.setValue(String(d.color));if(d.image)image.setValue(String(d.image));if(d.buttons)controls.setValue(Object.entries(d.buttons).map(([k,v])=>k+"="+v).join("\n"));
+   const image=new TextInputBuilder().setCustomId("image").setLabel("Logo / image URL (HTTPS, optional)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(500);const controls=new TextInputBuilder().setCustomId("controls").setLabel("Button/category overrides: key=label; layout=compact").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(1000);if(d.title)title.setValue(String(d.title));if(d.description)description.setValue(String(d.description));if(d.color)colour.setValue(String(d.color));if(d.image)image.setValue(String(d.image));if(d.buttons)controls.setValue(Object.entries(d.buttons).map(([k,v])=>k+"="+v).join("\n"));
    modal.addComponents(new ActionRowBuilder().addComponents(title),new ActionRowBuilder().addComponents(description),new ActionRowBuilder().addComponents(colour),new ActionRowBuilder().addComponents(image),new ActionRowBuilder().addComponents(controls));return i.showModal(modal);
   }
   if(i.isModalSubmit()&&customId.startsWith("customize:studio:modal:")){
