@@ -76,19 +76,31 @@ function createExtraCommandHandler(d){
   }
   if(n==="counter"){
    const action=i.options.getSubcommand();
-   if(action==="status")return reply((cfg.serverCounters||[]).length?"Counters: "+cfg.serverCounters.map(x=>"<#"+x+">").join(", "):"No counters configured.");
+   if(action==="status")return reply((cfg.serverCounters||[]).length?"Live counters:\n"+cfg.serverCounters.map((id,index)=>["Total members","Human members","Bot members"][index]+": <#"+id+">").join("\n"):"No counters configured.");
    if(action==="disable"){for(const id of cfg.serverCounters||[]){const ch=await i.guild.channels.fetch(id).catch(()=>null);if(ch)await ch.delete().catch(()=>{});}setCfg(i.guild.id,"serverCounters",[]);return reply("Counters disabled.");}
+   const existing=(cfg.serverCounters||[]).filter(Boolean);
+   if(existing.length===3){
+    const channels=await Promise.all(existing.map(id=>i.guild.channels.fetch(id).catch(()=>null)));
+    if(channels.every(Boolean))return reply("Live counters are already configured: "+channels.map(channel=>channel.toString()).join(", ")+". Use /counter status to view them or /counter disable to remove them.");
+   }
    const me=i.guild.members.me;
    if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return reply("I need the Manage Channels permission to create live counter channels. Grant it and try setup again.");
    await i.deferReply({flags:replyFlags(i.guild.id)});
    const created=[];
    try{
-    for(const label of ["Members","Humans","Bots"]){
-     const ch=await i.guild.channels.create({name:label+": "+i.guild.memberCount.toLocaleString(),type:ChannelType.GuildVoice,permissionOverwrites:[{id:i.guild.id,deny:[PermissionFlagsBits.Connect]}],reason:"NOTKING live server counters"});
+    const memberCache=await i.guild.members.fetch().catch(()=>i.guild.members.cache);
+    const initialValues=[
+     "Members: "+i.guild.memberCount.toLocaleString(),
+     "Humans: "+memberCache.filter(member=>!member.user.bot).size.toLocaleString(),
+     "Bots: "+memberCache.filter(member=>member.user.bot).size.toLocaleString()
+    ];
+    for(const name of initialValues){
+     const ch=await i.guild.channels.create({name,type:ChannelType.GuildVoice,permissionOverwrites:[{id:i.guild.id,deny:[PermissionFlagsBits.Connect]}],reason:"NOTKING live server counters"});
      created.push(ch.id);
     }
     setCfg(i.guild.id,"serverCounters",created);
-    return i.editReply("Created live counters: "+created.map(x=>"<#"+x+">").join(", "));
+    await d.updateMemberCounter(i.guild);
+    return i.editReply("Created live counters:\n• Total members: <#"+created[0]+">\n• Human members: <#"+created[1]+">\n• Bot members: <#"+created[2]+">");
    }catch(error){
     console.error("[counter] Setup failed in guild "+i.guild.id+":",error);
     await Promise.all(created.map(async id=>{const channel=await i.guild.channels.fetch(id).catch(()=>null);if(channel)await channel.delete("Rollback incomplete NOTKING counter setup").catch(()=>{});}));
