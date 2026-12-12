@@ -108,7 +108,7 @@ const {updateMemberCounter}=createMemberCounter({getCfg});
 const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(uiText(brandMark(guildId)+"  "+title)).setDescription(uiText(description)).setTimestamp();};
 function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
-const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder});
+const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder,state});
 function setupPanel(guildId,page=0,channelId=null){
 const c=getCfg(guildId),pages=["Overview","Roles","Logs","Moderation","Ticket Setup","Welcome Setup","Automation","Branding","Application Setup","AI Assistant"];
 page=Math.max(0,Math.min(pages.length-1,Number(page)||0));
@@ -183,7 +183,7 @@ const eventClient=createIsolatedClient(client);
 const BOT_OWNER_ID="1227425503384698967";
 const {recordMod}=createModerationLogger({client,sendLog,EmbedBuilder,PURPLE});
 registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendLog,EmbedBuilder,PURPLE,getCfg});
-registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed});
+registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed,state});
 registerAiAssistantEvents({client:eventClient,getCfg});
 registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
 registerVoiceEvents({client:eventClient,sendLog,EmbedBuilder,getCfg});
@@ -195,7 +195,7 @@ const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModeratio
 const {endGiveaway}=createGiveawayFeature({state,saveState,EmbedBuilder,recordMod});
 
 const {Shoukaku,Connectors}=require("shoukaku");
-const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,ActionRowBuilder,ButtonBuilder,ButtonStyle});
+const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,state,ActionRowBuilder,ButtonBuilder,ButtonStyle});
 
 const akinatorSessions=new Map();
 const akinatorTimers=new Map();
@@ -247,7 +247,7 @@ shoukaku.on("ready",(name)=>console.log("Lavalink node "+name+" connected."));
 shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",error));
 shoukaku.on("close",(name,code,reason)=>console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason")));
 shoukaku.on("disconnect",(name,players)=>console.warn("Lavalink node "+name+" disconnected; affected players: "+players));
-const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE});
+const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE,state});
 const musicEngine=createMusicEngine({musicSessions,shoukaku,isLavalinkReady:()=>Boolean(shoukaku.getIdealNode()),musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits});
 const {musicEmbed,resolveMusicTrack,createMusicPanel,refreshMusicPanel,startMusicTrack,musicPlayNext,musicHandleTrackEnd,musicHandleTrackError,musicSessionFor,createMusicSession,maintain247Connections}=musicEngine;
 const commands=[
@@ -368,7 +368,7 @@ const {createStaffChecker}=require("./src/core/permissions");
 const staff=createStaffChecker({getCfg,PermissionFlagsBits,BOT_OWNER_ID});
 const {mcPanelPayload,updateMcPanel}=createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus});
 const replyFlags=guildId=>MessageFlags.Ephemeral;
-const globalPanelDesign=(key,embed)=>{const d=state.globalCustomization?.panels?.[key]||{};if(d.title)embed.setTitle(d.title);if(d.description)embed.setDescription(d.description);const raw=String(d.color||"").replace(/^#/,"");if(/^[0-9a-f]{6}$/i.test(raw))embed.setColor(parseInt(raw,16));return embed;};
+const globalPanelDesign=(key,embed)=>{const d={...(state.globalCustomization?.studio?.panels||{}),...(state.globalCustomization?.panels?.[key]||{})};if(d.title)embed.setTitle(d.title);if(d.description)embed.setDescription(d.description);const raw=String(d.color||"").replace(/^#/,"");if(/^[0-9a-f]{6}$/i.test(raw))embed.setColor(parseInt(raw,16));return embed;};
 
 
 const panel=(guildId)=>{const cfg=getCfg(guildId),types=ticketTypes(guildId),title=String(cfg.ticketPanelTitle||"SURVIVAL SMP SUPPORT"),description=String(cfg.ticketPanelDescription||"Need assistance from the Staff team?\nChoose a category below to open a private support ticket."),embed=globalPanelDesign("tickets",new EmbedBuilder().setColor(0x7B2CFF).setTitle("🎟️ "+title).setDescription(description)).addFields({name:"✦ SUPPORT CATEGORIES",value:types.map(t=>(t.emoji||"🎟️")+" **"+t.label+"**").join("\n")||"No categories configured."},{name:"✦ SUPPORT RESPONSE",value:"Our team will respond as soon as a staff member is available."});const components=[];if(cfg.ticketOpeningType==="select"){const menu=new StringSelectMenuBuilder().setCustomId("ticket:open-select").setPlaceholder("Choose a ticket category").addOptions(types.slice(0,25).map(t=>({label:t.label.slice(0,100),value:t.key,emoji:t.emoji||undefined})));components.push(new ActionRowBuilder().addComponents(menu));}else{for(let start=0;start<types.length;start+=5)components.push(new ActionRowBuilder().addComponents(...types.slice(start,start+5).map(t=>new ButtonBuilder().setCustomId("ticket:open:"+t.key).setLabel(t.label).setEmoji(t.emoji||"🎟️").setStyle(ButtonStyle.Primary))));}return {embeds:[embed],components};};
