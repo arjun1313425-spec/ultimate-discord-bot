@@ -1,7 +1,7 @@
-function createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE}) {
+function createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE,state}) {
   function musicPanelPayload(session,trackOverride=null){
- const track=trackOverride||session.current,paused=Boolean(session.player?.paused);
- const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎵 NOTKING • MUSIC PLAYER").setDescription(track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play.")
+ const track=trackOverride||session.current,paused=Boolean(session.player?.paused),design=state?.globalCustomization?.studio?.music||{};
+ const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(String(design.color||"").replace(/^#/,""))?parseInt(String(design.color).replace(/^#/,""),16):PURPLE).setTitle(design.title||"🎵 NOTKING • MUSIC PLAYER").setDescription(design.description|| (track?"**["+track.title+"]("+track.url+")**\nRequested by <@"+track.requesterId+">\nDuration: **"+musicDuration(track.duration)+"**\nLoop: **"+(session.loopMode||"off")+"**":"Nothing is playing right now. Add songs with /play."))
  .setFooter({text:"NOTKING Music • Use the buttons to control playback"});
  if(track?.thumbnail)embed.setThumbnail(track.thumbnail);
  const rows=[
