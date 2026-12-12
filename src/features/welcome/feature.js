@@ -22,7 +22,7 @@ function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
        .setDescription(fill(welcome.description||cfg.welcomeMessage||"Welcome {user}! You are member **#{count}**. We're glad you're here.").slice(0,4000))
       .setTimestamp();
     if(avatar)embed.setThumbnail(avatar);
-    if(cfg.welcomeImage)embed.setImage(cfg.welcomeImage);
+    if(welcome.image&&/^https:\/\//i.test(welcome.image))embed.setImage(welcome.image);else if(cfg.welcomeImage)embed.setImage(cfg.welcomeImage);
     const logo=state?.globalCustomization?.logoImage;if(cfg.welcomeFooter)embed.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048),...(logo?{iconURL:logo}:guild.iconURL?{iconURL:guild.iconURL()}:{})});
     else embed.setFooter({text:"Member #"+String(guild.memberCount||0)+" • "+guild.name,...(logo?{iconURL:logo}:guild.iconURL?{iconURL:guild.iconURL()}:{})});
     return embed;
