@@ -69,7 +69,7 @@ function createCustomizationHandler(deps){
    }
   }else if(page==="studio"){
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:studio:select").setPlaceholder("Choose a customization category").addOptions(studioChoices.map(x=>({label:x.label,value:x.key,description:"Edit global "+x.label.toLowerCase()})))));
-   embed.addFields({name:"Available categories",value:studioChoices.map(x=>"• **"+x.label+"**").join("\\n")},{name:"How it works",value:"Choose a category, edit the supported fields, preview your changes, then Save globally. Changes affect new messages; existing posts remain unchanged."});
+   embed.addFields({name:"Available categories",value:studioChoices.map(x=>"• **"+x.label+"**").join("\n")},{name:"How it works",value:"Choose a category, edit the supported fields, preview your changes, then Save globally. Changes affect new messages; existing posts remain unchanged."});
   }else if(page==="panels"){
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:panel:select").setPlaceholder("Choose a panel to customize").addOptions(panelChoices.map(p=>({label:p.label,value:p.key,description:"Edit global "+p.label.toLowerCase()})))));
    const selected=slot&&panelChoices.find(p=>p.key===slot);
