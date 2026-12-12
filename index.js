@@ -105,8 +105,8 @@ const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key
 const brandMark=guildId=>state.globalEmojis?.brand||state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
 const uiText=value=>{let out=String(value??"");const fallbacks={success:"✅",error:"❌",warning:"⚠️",info:"ℹ️",loading:"⏳",welcome:"👋",goodbye:"🚪",ticket:"🎫",moderation:"🛡️",music:"🎵",games:"🎮",premium:"💎",security:"🔐",settings:"⚙️"};for(const [key,emoji] of Object.entries(fallbacks)){const custom=state.globalEmojis?.[key];if(custom)out=out.split(emoji).join(custom);}return out;};
 const {updateMemberCounter}=createMemberCounter({getCfg});
-const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE;return new EmbedBuilder().setColor(color).setTitle(uiText(brandMark(guildId)+"  "+title)).setDescription(uiText(description)).setTimestamp();};
-function ticketTypes(guildId){return getCfg(guildId).ticketTypes||DEFAULT_TICKETS;}
+const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE,embed=new EmbedBuilder().setColor(color).setTitle(uiText(brandMark(guildId)+"  "+title)).setDescription(uiText(description)).setTimestamp(),logo=state.globalCustomization?.logoImage;if(logo&&/^https:\/\//i.test(logo))embed.setThumbnail(logo);return embed;};
+function ticketTypes(guildId){const base=getCfg(guildId).ticketTypes||DEFAULT_TICKETS,overrides=state.globalCustomization?.studio?.tickets?.buttons||{};return base.map(t=>{const label=overrides[t.key],emoji=overrides["emoji:"+t.key];return {...t,...(label?{label:String(label).slice(0,80)}:{}),...(emoji?{emoji:String(emoji).slice(0,32)}:{})};});}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
 const {welcomeEmbed}=createWelcomeFeature({getCfg,EmbedBuilder,state});
 function setupPanel(guildId,page=0,channelId=null){
