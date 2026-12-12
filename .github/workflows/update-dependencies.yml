@@ -8,6 +8,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/update-dependencies.yml"
+      - "tests/**"
 
 concurrency:
   group: notking-npm-dependency-updates
