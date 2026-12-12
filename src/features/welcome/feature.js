@@ -2,8 +2,7 @@
 
 function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
   function welcomeEmbed(guild,member=null){
-    const cfg=getCfg(guild.id),design=state?.globalCustomization?.studio?.embeds||{};
-    const welcome=design.welcome||design;
+    const cfg=getCfg(guild.id),welcome=state?.globalCustomization?.studio?.welcome||state?.globalCustomization?.studio?.embeds?.welcome||{};
     const user=member?.user||null;
     const avatar=user?.displayAvatarURL?.({extension:"png",size:256})||null;
     const fill=value=>String(value||"")
@@ -24,8 +23,8 @@ function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
       .setTimestamp();
     if(avatar)embed.setThumbnail(avatar);
     if(cfg.welcomeImage)embed.setImage(cfg.welcomeImage);
-    if(cfg.welcomeFooter)embed.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048),...(guild.iconURL?{iconURL:guild.iconURL()}:{})});
-    else embed.setFooter({text:"Member #"+String(guild.memberCount||0)+" • "+guild.name,...(guild.iconURL?{iconURL:guild.iconURL()}:{})});
+    const logo=state?.globalCustomization?.logoImage;if(cfg.welcomeFooter)embed.setFooter({text:fill(cfg.welcomeFooter).slice(0,2048),...(logo?{iconURL:logo}:guild.iconURL?{iconURL:guild.iconURL()}:{})});
+    else embed.setFooter({text:"Member #"+String(guild.memberCount||0)+" • "+guild.name,...(logo?{iconURL:logo}:guild.iconURL?{iconURL:guild.iconURL()}:{})});
     return embed;
   }
   return {welcomeEmbed};
