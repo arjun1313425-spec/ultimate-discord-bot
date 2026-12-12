@@ -21,11 +21,11 @@ function createExtraCommandHandler(d){
    const premiumPrices="**💎 NOTKING Premium (USD)**\n• 1 Week — $0.31\n• 3 Weeks — $0.75\n• 1 Month — $1.07\n• 3 Months — $2.69\n• 6 Months — $4.31\n• 1 Year — $7.55\n• 3 Years — $12.95\n• Lifetime — $21.60";
    const noPrefixPrices="**⚡ No-Prefix (USD)**\n• 1 Week — $0.21\n• 3 Weeks — $0.53\n• 1 Month — $0.64\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03";
    const e=new EmbedBuilder().setColor(0x9B59B6).setTitle("💎 NOTKING Plans & Pricing").setDescription("**Premium includes**\n• AI Assistant with editable Q&A FAQ and live web search\n• 24/7 music voice-channel connection\n• Server-specific bot name, description, avatar and banner\n• Custom server Brand Emoji\n\n"+premiumPrices+"\n\n"+noPrefixPrices+"\n\n**Payment**\nOpen a ticket in the [NOTKING Support Server](https://discord.gg/59JzufZ9uy). Our team will share payment details and activate Premium or No-Prefix after payment is confirmed.\n\nPrices are approximate USD conversions and may change with exchange rates. No payments are processed by this bot.");
-   return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});
+   return i.reply({embeds:[e],flags:replyFlags(i.guild.id)});
   }
   if(n==="noprefix"){
    const sub=i.options.getSubcommand?.(false)||"plans";
-   if(sub==="plans"){const e=new EmbedBuilder().setColor(0x3498DB).setTitle("⚡ NOTKING No-Prefix").setDescription("Run supported NOTKING text commands by typing the command name directly, without `!` or `/`.\n\n**No-Prefix pricing (USD)**\n• 1 Week — $0.21\n• 3 Weeks — $0.53\n• 1 Month — $0.64\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03\n\n**Payment**\nOpen a ticket in the [NOTKING Support Server](https://discord.gg/59JzufZ9uy). Our team will share payment details and activate No-Prefix after payment is confirmed.\n\nPrices are approximate USD conversions and may change with exchange rates.");return i.reply({embeds:[e],flags:MessageFlags.Ephemeral});}
+   if(sub==="plans"){const e=new EmbedBuilder().setColor(0x3498DB).setTitle("⚡ NOTKING No-Prefix").setDescription("Run supported NOTKING text commands by typing the command name directly, without `!` or `/`.\n\n**No-Prefix pricing (USD)**\n• 1 Week — $0.21\n• 3 Weeks — $0.53\n• 1 Month — $0.64\n• 3 Months — $1.61\n• 6 Months — $2.69\n• 1 Year — $4.85\n• 3 Years — $8.09\n• Lifetime — $14.03\n\n**Payment**\nOpen a ticket in the [NOTKING Support Server](https://discord.gg/59JzufZ9uy). Our team will share payment details and activate No-Prefix after payment is confirmed.\n\nPrices are approximate USD conversions and may change with exchange rates.");return i.reply({embeds:[e],flags:replyFlags(i.guild.id)});}
    if(!d.isBotOwner?.(i.user))return reply("🔒 Only the NOTKING bot owner can activate or remove No-Prefix.");
    const target=i.options.getUser("user",true),code=i.options.getString("duration",false),key=target.id;state.noPrefix ||= {};
    if(sub==="remove"){delete state.noPrefix[key];saveState();return reply("No-Prefix access removed for "+target+".");}
@@ -78,7 +78,7 @@ function createExtraCommandHandler(d){
    const action=i.options.getSubcommand();
    if(action==="status")return reply((cfg.serverCounters||[]).length?"Counters: "+cfg.serverCounters.map(x=>"<#"+x+">").join(", "):"No counters configured.");
    if(action==="disable"){for(const id of cfg.serverCounters||[]){const ch=await i.guild.channels.fetch(id).catch(()=>null);if(ch)await ch.delete().catch(()=>{});}setCfg(i.guild.id,"serverCounters",[]);return reply("Counters disabled.");}
-   await i.deferReply({flags:MessageFlags.Ephemeral});const created=[];
+   await i.deferReply({flags:replyFlags(i.guild.id)});const created=[];
    for(const label of ["Members","Humans","Bots"]){const ch=await i.guild.channels.create({name:label+": "+i.guild.memberCount,type:ChannelType.GuildVoice,permissionOverwrites:[{id:i.guild.id,deny:[PermissionFlagsBits.Connect]}],reason:"NOTKING live server counters"});created.push(ch.id);}
    setCfg(i.guild.id,"serverCounters",created);return i.editReply("Created counters: "+created.map(x=>"<#"+x+">").join(", "));
   }
