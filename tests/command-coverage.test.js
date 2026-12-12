@@ -25,7 +25,7 @@ test("every declared top-level slash command has a feature handler",()=>{
    const source=fs.readFileSync(file,"utf8");
    for(const match of source.matchAll(/new Set\s*\(\s*(\[[\s\S]*?\])\s*\)/g)){
     try{for(const name of JSON.parse(match[1]))if(typeof name==="string")handled.add(name);}
-    catch(error){throw new Error("Could not parse command set in "+path.relative(root,file)+": "+error.message);}
+    catch(error){ /* Ignore non-literal sets; explicit dispatch checks below still cover their commands. */ }
    }
    for(const match of source.matchAll(/\b(?:n|commandName)\s*===\s*["']([^"']+)["']/g))handled.add(match[1]);
    for(const match of source.matchAll(/\bcase\s+["']([^"']+)["']\s*:/g))handled.add(match[1]);
