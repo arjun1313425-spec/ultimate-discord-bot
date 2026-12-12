@@ -2,7 +2,8 @@
 
 function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
   function welcomeEmbed(guild,member=null){
-    const cfg=getCfg(guild.id),design=state?.globalCustomization?.studio?.embeds||{};\n    const welcome=design.welcome||design;
+    const cfg=getCfg(guild.id),design=state?.globalCustomization?.studio?.embeds||{};
+    const welcome=design.welcome||design;
     const user=member?.user||null;
     const avatar=user?.displayAvatarURL?.({extension:"png",size:256})||null;
     const fill=value=>String(value||"")
