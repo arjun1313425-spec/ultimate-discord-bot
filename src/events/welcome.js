@@ -1,6 +1,6 @@
 "use strict";
 
-function registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed}) {
+function registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed,state}) {
  if(!client||typeof getCfg!=="function"||!EmbedBuilder||typeof welcomeEmbed!=="function") throw new TypeError("Welcome event dependencies are required");
  client.on("guildMemberAdd",async member=>{
   try {
@@ -22,7 +22,7 @@ function registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed})
   try {
    const cfg=getCfg(member.guild.id),channel=cfg.goodbyeChannel&&member.guild.channels.cache.get(cfg.goodbyeChannel);
    if(channel?.isTextBased()) {
-    await channel.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("A member has left").setDescription("**"+member.user.username+"** has left **"+member.guild.name+"**.").setThumbnail(member.user.displayAvatarURL()).setTimestamp()]});
+    const d=state?.globalCustomization?.studio?.embeds?.goodbye||{};const raw=String(d.color||"").replace(/^#/,"");const title=String(d.title||"A member has left").slice(0,256);const description=String(d.description||"**{username}** has left **{server}**.").replaceAll("{username}",member.user.username).replaceAll("{server}",member.guild.name).slice(0,4000);await channel.send({embeds:[new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE).setTitle(title).setDescription(description).setThumbnail(member.user.displayAvatarURL()).setTimestamp()]});
    }
   } catch(error) { console.error("Goodbye error:",error); }
  });
