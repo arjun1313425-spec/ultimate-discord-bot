@@ -440,8 +440,8 @@ const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
 const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
-const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Select a category").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
-const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
+const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
+const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("Explore more categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
 const countCommand=command=>1+(command.options||[]).reduce((sum,option)=>sum+(option.type===1||option.type===2?countCommand(option):0),0);
 const totalCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name)).reduce((sum,command)=>sum+countCommand(command),0);
 const categoryCount=mainGroups.length+moreGroups.length;
@@ -451,13 +451,13 @@ const panelButtons=state.globalCustomization?.studio?.panels?.buttons||{},links=
 let embed;
 if(!item){
  const greeting=requesterId?"Hey <@"+requesterId+">! ":"";
- const description=greeting+"I'm **"+BRAND+"** — your all-in-one server companion.\n\n"+
- "**Default prefix:** \`"+prefix+"\`\n"+
- "**Total commands:** \`"+totalCommands+"\` (including subcommands)\n"+
- "**Categories:** \`"+categoryCount+"\`\n\n"+
- "Pick a category, or run \`"+prefix+"help <command>\` for one command.\n\n"+
- "**Select a category** below, or browse **More categories**.";
- embed=premiumEmbed(guildId,"👑 NOTKING HELP",description);
+ const description=greeting+"Welcome to **"+BRAND+"** — your all-in-one server companion.\n\n"+
+ "➤ **Default Prefix**  `"+prefix+"`\n"+
+ "➤ **Total Commands**  `"+totalCommands+"`\n"+
+ "➤ **Categories**  `"+categoryCount+"`\n\n"+
+ "Choose a category below to explore commands, or run `"+prefix+"help <command>` to find a specific command."; 
+ embed=premiumEmbed(guildId,"👑 HELP CENTER",description);
+ embed.addFields({name:"✦ BROWSE COMMANDS",value:"Use the first menu for main command categories and the second menu for additional features. Select a category to view its commands and descriptions."});
 }else{
  const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
  const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
