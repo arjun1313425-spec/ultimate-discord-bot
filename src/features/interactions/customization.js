@@ -38,7 +38,7 @@ function createCustomizationHandler(deps){
    appearance:"Set the global embed colour used by NOTKING's shared embed builder.",
    branding:"Set the global brand mark used by shared NOTKING embeds. Bot username and avatar can still be changed with /botname and /botavatar.",
    panels:"Choose a NOTKING panel, edit its title, description and colour, preview the result, then save it globally. Existing messages are left unchanged.",
-   studio:"The Global Customization Studio organizes all shared bot appearance and message settings. Select a category to edit its supported global title, description and colour."
+   studio:"Edit global titles, descriptions, colours and images. In Button/category overrides use key=label (for example music:pause=Play). Use emoji:general=🎫 for ticket category icons, field:✦ SUPPORT RESPONSE=Response|Your text for panel fields, layout=compact for music or layout=select for tickets. Use {content}, {message}, {details}, {user}, {level}, {server}, {channel} and {title} placeholders where relevant."
   };
   const embed=new EmbedBuilder().setColor(color()).setTitle("🛠️ NOTKING • OWNER CUSTOMIZATION").setDescription((desc[page]||desc.home)+(note?"\n\n"+note:""));
   if(page==="home"){
@@ -71,7 +71,7 @@ function createCustomizationHandler(deps){
    }
   }else if(page==="studio"){
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:studio:select").setPlaceholder("Choose a customization category").addOptions(studioChoices.map(x=>({label:x.label,value:x.key,description:"Edit global "+x.label.toLowerCase()})))));
-   embed.addFields({name:"Available categories",value:studioChoices.map(x=>"• **"+x.label+"**").join("\n")},{name:"How it works",value:"Choose a category, edit the supported fields, preview your changes, then Save globally. Changes affect new messages; existing posts remain unchanged."});
+   embed.addFields({name:"Available categories",value:studioChoices.map(x=>"• **"+x.label+"**").join("\n")},{name:"How it works",value:"Choose a category, edit its title, description, colour, image and controls, preview, then Save globally. Use normal Discord text styling. Existing posts remain unchanged."});
   }else if(page==="panels"){
    rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:panel:select").setPlaceholder("Choose a panel to customize").addOptions(panelChoices.map(p=>({label:p.label,value:p.key,description:"Edit global "+p.label.toLowerCase()})))));
    const selected=slot&&panelChoices.find(p=>p.key===slot);
