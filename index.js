@@ -47,8 +47,8 @@ async function pollYouTubeSubscriptions(){
     const notify=async(item,isLive)=>{
      const ch=await client.channels.fetch(sub.discordChannelId).catch(()=>null);
      if(!ch?.isTextBased())throw new Error("Notification destination is missing or is not a text channel.");
-     const embed=new EmbedBuilder().setColor(0xE62117).setAuthor({name:item.name||sub.channelName||"YouTube"}).setTitle(String(item.title||"New video").slice(0,250)).setDescription((item.name||sub.channelName||"This channel")+(isLive?" started a live stream!":" uploaded a new video!")).setURL(item.url).setTimestamp();
-     await ch.send({embeds:[embed],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel("Watch on YouTube").setStyle(ButtonStyle.Link).setURL(item.url))],allowedMentions:{parse:[]}});
+     const d=state.globalCustomization?.studio?.announcements||{},raw=String(d.color||"E62117").replace(/^#/,""),channelName=item.name||sub.channelName||"YouTube",type=isLive?"live stream":"new video",title=String(d.title||"{channel} • {title}").replaceAll("{channel}",channelName).replaceAll("{title}",String(item.title||"New video")).replaceAll("{type}",type).slice(0,250),description=String(d.description||"{channel} {type} is now available!").replaceAll("{channel}",channelName).replaceAll("{title}",String(item.title||"New video")).replaceAll("{type}",type).slice(0,4000),embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):0xE62117).setAuthor({name:channelName}).setTitle(title).setDescription(description).setURL(item.url).setTimestamp();if(d.image&&/^https:\/\//i.test(d.image))embed.setImage(d.image);else if(state.globalCustomization?.logoImage)embed.setThumbnail(state.globalCustomization.logoImage);
+     await ch.send({embeds:[embed],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel(String(d.buttons?.["youtube:watch"]||"Watch on YouTube").slice(0,80)).setStyle(ButtonStyle.Link).setURL(item.url))],allowedMentions:{parse:[]}});
     };
     if(!sub.lastVideoId){
      sub.lastVideoId=latest.id;
