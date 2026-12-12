@@ -419,22 +419,33 @@ const HELP_COMMAND_LABELS={
  unwarn:["/delwarn"]
 };
 const HELP_ALL_CATEGORY_DEFS=[...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS];
-const HELP_CATEGORIES=Object.fromEntries(HELP_ALL_CATEGORY_DEFS.map(group=>[group.key,{...group,commands:group.names.flatMap(name=>HELP_COMMAND_LABELS[name]||["/"+name])}]));
+const findHelpCommand=name=>commands.find(command=>command.name===name);
+const expandHelpCommand=(command,prefix="/"+command.name)=>{
+ const children=(command.options||[]).filter(option=>option.type===1||option.type===2);
+ if(!children.length)return [{label:prefix,description:command.description||"Run this NOTKING command."}];
+ return children.flatMap(option=>{
+  const label=prefix+" "+option.name;
+  const nested=(option.options||[]).filter(child=>child.type===1||child.type===2);
+  if(nested.length)return expandHelpCommand(option,label);
+  return [{label,description:option.description||command.description||"Run this NOTKING command."}];
+ });
+};
+const HELP_CATEGORIES=Object.fromEntries(HELP_ALL_CATEGORY_DEFS.map(group=>[group.key,{...group,commands:group.names.flatMap(name=>{
+ const aliases=HELP_COMMAND_LABELS[name];
+ if(aliases)return aliases;
+ const command=findHelpCommand(name);
+ return command?expandHelpCommand(command).map(entry=>entry.label):["/"+name];
+})}]));
 function helpPanel(guildId,category=null,requesterId=null){
 const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
-if(extra.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extra.map(command=>"/"+command.name)};
+const extraEntries=extra.flatMap(command=>expandHelpCommand(command));
+if(extraEntries.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extraEntries.map(entry=>entry.label)};
 const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
 const selected=category&&visibleCategories[category]?category:null;
 const item=selected?visibleCategories[selected]:null;
-const descriptions=Object.fromEntries(commands.flatMap(command=>{
- const d=command.description||"Run this NOTKING command.";
- if(command.name==="temprole")return [["/temprole add","Temporarily assign a role to a member."],["/temprole remove","Remove a temporary role before it expires."],["/temprole list","View active temporary roles in this server."]];
- if(command.name==="playlist")return [["/playlist create","Create a personal playlist."],["/playlist add","Add a song to a personal playlist."],["/playlist play","Play a saved playlist."],["/playlist list","View your saved playlists."],["/playlist delete","Delete a playlist."]];
- if(command.name==="favorite")return [["/favorite add","Save a song to your favorites."],["/favorite play","Play a saved favorite."],["/favorite list","View your favorite songs."],["/favorite remove","Remove a favorite."]];
- return [["/"+command.name,d]];
-}));
+const descriptions=Object.fromEntries(commands.flatMap(command=>expandHelpCommand(command).map(entry=>[entry.label,entry.description])));
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
