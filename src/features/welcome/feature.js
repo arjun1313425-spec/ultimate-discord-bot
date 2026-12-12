@@ -1,8 +1,8 @@
 "use strict";
 
-function createWelcomeFeature({getCfg,EmbedBuilder}) {
+function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
   function welcomeEmbed(guild,member=null){
-    const cfg=getCfg(guild.id);
+    const cfg=getCfg(guild.id),design=state?.globalCustomization?.studio?.embeds||{};\n    const welcome=design.welcome||design;
     const user=member?.user||null;
     const avatar=user?.displayAvatarURL?.({extension:"png",size:256})||null;
     const fill=value=>String(value||"")
@@ -11,15 +11,15 @@ function createWelcomeFeature({getCfg,EmbedBuilder}) {
       .replaceAll("{tag}",user?.tag||user?.username||"New Member")
       .replaceAll("{server}",guild.name)
       .replaceAll("{count}",String(guild.memberCount||0));
-    const color=String(cfg.welcomeColor||"").replace(/^#/,"");
+    const color=String(welcome.color||cfg.welcomeColor||"").replace(/^#/,"");
     const embed=new EmbedBuilder()
       .setColor(/^[0-9a-fA-F]{6}$/.test(color)?parseInt(color,16):0x5865F2)
       .setAuthor({
         name:user?"A new member has arrived":"Welcome preview",
         ...(avatar?{iconURL:avatar}:{})
       })
-      .setTitle(fill(cfg.welcomeTitle||"Welcome to {server}!").slice(0,256))
-      .setDescription(fill(cfg.welcomeMessage||"Welcome {user}! You are member **#{count}**. We're glad you're here.").slice(0,4000))
+       .setTitle(fill(welcome.title||cfg.welcomeTitle||"Welcome to {server}!").slice(0,256))
+       .setDescription(fill(welcome.description||cfg.welcomeMessage||"Welcome {user}! You are member **#{count}**. We're glad you're here.").slice(0,4000))
       .setTimestamp();
     if(avatar)embed.setThumbnail(avatar);
     if(cfg.welcomeImage)embed.setImage(cfg.welcomeImage);
