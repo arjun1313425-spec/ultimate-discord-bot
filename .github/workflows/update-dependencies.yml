@@ -1,0 +1,45 @@
+name: Update npm dependencies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/update-dependencies.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Update compatible dependencies
+        run: npm update --save
+      - name: Apply compatible security fixes
+        run: npm audit fix
+      - name: Run project tests
+        run: npm test
+      - name: Commit updated package files
+        run: |
+          if ! git diff --quiet -- package.json package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            git commit -m "Update npm dependencies"
+            git push
+          else
+            echo "All npm dependencies are already current within the declared version ranges."
+          fi
