@@ -23,6 +23,9 @@ function createCustomizationHandler(deps){
   {key:"settings",label:"Settings",fallback:"⚙️"}
  ];
  let activeGuild=null;
+ const panelDrafts=new Map();
+ const panelChoices=[{key:"help",label:"Help panel"},{key:"tickets",label:"Ticket panel"},{key:"application",label:"Staff application panel"},{key:"mention",label:"Bot mention panel"}];
+ const panelDesign=key=>current().panels?.[key]||{};
  const current=()=>{state.globalCustomization ||= {};state.globalEmojis ||= {};return state.globalCustomization;};
  const color=()=>{const raw=String(current().embedColor||"7B2CFF").replace(/^#/,"");return /^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):0x7B2CFF;};
  const panel=(page="home",slot=null,pageNo=0,note="")=>{
@@ -31,11 +34,12 @@ function createCustomizationHandler(deps){
    home:"Customize NOTKING globally from Discord. Changes are saved to persistent bot data and apply across all servers where supported.",
    emojis:"Choose a UI slot, then select any custom emoji uploaded to this server. Your choice is stored globally. Help Panel category icons update immediately; common UI slots are ready for use as the bot's shared emoji library.",
    appearance:"Set the global embed colour used by NOTKING's shared embed builder.",
-   branding:"Set the global brand mark used by shared NOTKING embeds. Bot username and avatar can still be changed with /botname and /botavatar."
+   branding:"Set the global brand mark used by shared NOTKING embeds. Bot username and avatar can still be changed with /botname and /botavatar.",
+   panels:"Choose a NOTKING panel, edit its title, description and colour, preview the result, then save it globally. Existing messages are left unchanged."
   };
   const embed=new EmbedBuilder().setColor(color()).setTitle("🛠️ NOTKING • OWNER CUSTOMIZATION").setDescription((desc[page]||desc.home)+(note?"\n\n"+note:""));
   if(page==="home"){
-   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary)));
+   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:panels").setLabel("Panel Designer").setEmoji("🧩").setStyle(ButtonStyle.Success)));
    embed.addFields({name:"Global embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Brand mark",value:state.globalBrandEmoji||"✦",inline:true},{name:"Custom emoji slots",value:String(Object.keys(state.globalEmojis||{}).length),inline:true});
   }else if(page==="emojis"){
    const mainSlotsAll=uniqueByKey(slots.filter(s=>HELP_CATEGORY_DEFS.some(g=>g.key===s.key&&g.key!=="owner")));
@@ -61,6 +65,10 @@ function createCustomizationHandler(deps){
      embed.addFields({name:"Selected slot",value:selected.label,inline:true},{name:"Current emoji",value:state.globalEmojis?.[slot]||selected.fallback,inline:true},{name:"Server emoji library",value:String(emojis.length)+" available • Page "+(p+1)+"/"+total,inline:true});
     }
    }
+  }else if(page==="panels"){
+   rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:panel:select").setPlaceholder("Choose a panel to customize").addOptions(panelChoices.map(p=>({label:p.label,value:p.key,description:"Edit global "+p.label.toLowerCase()})))));
+   const selected=slot&&panelChoices.find(p=>p.key===slot);
+   if(selected){const d=panelDesign(slot);embed.addFields({name:"Selected panel",value:selected.label},{name:"Current title",value:String(d.title||"Use built-in title").slice(0,1024)},{name:"Current description",value:String(d.description||"Use built-in description").slice(0,1024)},{name:"Current colour",value:"#"+String(d.color||current().embedColor||"7B2CFF").replace(/^#/,"").toUpperCase()});rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:panel:edit:"+slot).setLabel("Edit panel").setStyle(ButtonStyle.Primary)));}
   }else if(page==="appearance"){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:appearance").setLabel("Edit embed colour").setStyle(ButtonStyle.Primary)));
    embed.addFields({name:"Embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true});
@@ -84,6 +92,11 @@ function createCustomizationHandler(deps){
   if(!i.guild)return i.reply({content:"Use this dashboard in a server where NOTKING can access your custom emojis.",flags:MessageFlags.Ephemeral});
   activeGuild=i.guild;current();
   if(i.isButton()&&customId.startsWith("customize:page:"))return i.update(panel(customId.split(":")[2]||"home"));
+  if(i.isStringSelectMenu()&&customId==="customize:panel:select"){const key=i.values[0];if(!panelChoices.some(p=>p.key===key))return i.reply({content:"Unknown panel.",flags:MessageFlags.Ephemeral});return i.update(panel("panels",key));}
+  if(i.isButton()&&customId.startsWith("customize:panel:edit:")){const key=customId.split(":")[3],choice=panelChoices.find(p=>p.key===key);if(!choice)return i.reply({content:"Unknown panel.",flags:MessageFlags.Ephemeral});const d=panelDesign(key),modal=new ModalBuilder().setCustomId("customize:panel:modal:"+key).setTitle(("Edit "+choice.label).slice(0,45));modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Panel title").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(256).setValue(String(d.title||""))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Panel description").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(3500).setValue(String(d.description||""))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("color").setLabel("Hex colour (e.g. 7B2CFF)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(7).setValue(String(d.color||current().embedColor||"7B2CFF"))));return i.showModal(modal);}
+  if(i.isModalSubmit()&&customId.startsWith("customize:panel:modal:")){const key=customId.split(":")[3];if(!panelChoices.some(p=>p.key===key))return i.reply({content:"Unknown panel.",flags:MessageFlags.Ephemeral});const title=i.fields.getTextInputValue("title").trim(),description=i.fields.getTextInputValue("description").trim(),colorValue=i.fields.getTextInputValue("color").trim().replace(/^#/,"");if(colorValue&&!/^[0-9a-f]{6}$/i.test(colorValue))return i.reply({content:"Enter a valid 6-digit hex colour.",flags:MessageFlags.Ephemeral});const d={...(panelDesign(key)),title:title||null,description:description||null,color:colorValue?colorValue.toUpperCase():null};panelDrafts.set(i.user.id,{key,design:d});const choice=panelChoices.find(p=>p.key===key),preview=new EmbedBuilder().setColor(parseInt((d.color||current().embedColor||"7B2CFF").replace(/^#/,""),16)||0x7B2CFF).setTitle(d.title||choice.label).setDescription(d.description||"Built-in panel description will be used.");return i.reply({content:"**Preview only — nothing has been saved yet.** Check the panel appearance below, then choose Save globally.",embeds:[preview],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:panel:save:"+key).setLabel("Save globally").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("customize:panel:discard").setLabel("Discard").setStyle(ButtonStyle.Secondary))],flags:MessageFlags.Ephemeral});}
+  if(i.isButton()&&customId==="customize:panel:discard"){panelDrafts.delete(i.user.id);return i.update({content:"Panel changes discarded.",embeds:[],components:[]});}
+  if(i.isButton()&&customId.startsWith("customize:panel:save:")){const key=customId.split(":")[3],draft=panelDrafts.get(i.user.id);if(!draft||draft.key!==key)return i.reply({content:"This preview expired. Reopen the Panel Designer and try again.",flags:MessageFlags.Ephemeral});current().panels||={};current().panels[key]=draft.design;panelDrafts.delete(i.user.id);saveState();return i.update({content:"Saved globally. Newly generated "+(panelChoices.find(p=>p.key===key)?.label||"panel")+" messages will use this design. Existing posted messages were left unchanged.",embeds:[],components:[]});}
   if(i.isStringSelectMenu()&&(customId==="customize:slot:main"||customId==="customize:slot:more"||customId==="customize:slot:common")){
    const slot=i.values[0];if(!slots.some(s=>s.key===slot))return i.reply({content:"Unknown emoji slot.",flags:MessageFlags.Ephemeral});
    return i.update(panel("emojis",slot,0));
