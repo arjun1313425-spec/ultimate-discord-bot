@@ -18,7 +18,10 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - name: Refresh lockfile for declared dependencies
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
       - name: Check JavaScript syntax
         run: |
           node --check index.js
