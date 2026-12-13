@@ -66,6 +66,7 @@ function createCustomizationHandler(deps){
      options.push({label:"Restore default",value:"__default__",description:"Use the built-in emoji for this slot.",default:!state.globalEmojis?.[slot]});
      rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:emoji:"+slot+":"+p).setPlaceholder("Select an emoji").addOptions(options)));
      if(total>1)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.max(0,p-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(p===0),new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.min(total-1,p+1)).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(p===total-1),new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Back").setStyle(ButtonStyle.Secondary)));
+     if(state.globalEmojiAssets?.[slot]?.url)embed.setThumbnail(state.globalEmojiAssets[slot].url);
      embed.addFields({name:"Selected slot",value:selected.label,inline:true},{name:"Current emoji",value:state.globalEmojis?.[slot]||selected.fallback,inline:true},{name:"Server emoji library",value:String(emojis.length)+" available • Page "+(p+1)+"/"+total,inline:true});
     }
    }
@@ -135,8 +136,8 @@ function createCustomizationHandler(deps){
   if(i.isStringSelectMenu()&&customId.startsWith("customize:emoji:")){
    const [, ,slot,pageText]=customId.split(":");if(!slots.some(s=>s.key===slot))return i.reply({content:"Unknown emoji slot.",flags:MessageFlags.Ephemeral});
    const picked=i.values[0];
-   if(picked==="__default__")delete state.globalEmojis[slot];
-   else{const emoji=i.guild.emojis.cache.get(picked);if(!emoji)return i.reply({content:"That emoji is no longer available. Reopen the dashboard and choose another.",flags:MessageFlags.Ephemeral});state.globalEmojis[slot]=emoji.toString();}
+   if(picked==="__default__"){delete state.globalEmojis[slot];if(state.globalEmojiAssets)delete state.globalEmojiAssets[slot];}
+   else{const emoji=i.guild.emojis.cache.get(picked);if(!emoji)return i.reply({content:"That emoji is no longer available. Reopen the dashboard and choose another.",flags:MessageFlags.Ephemeral});state.globalEmojis[slot]=emoji.toString();state.globalEmojiAssets ||= {};state.globalEmojiAssets[slot]={id:emoji.id,name:emoji.name,animated:Boolean(emoji.animated),url:"https://cdn.discordapp.com/emojis/"+emoji.id+"."+(emoji.animated?"gif":"png")+"?size=128&quality=lossless"};}
    saveState();return i.update(panel("emojis",slot,Number(pageText)||0,"Saved globally."));
   }
   if(i.isButton()&&customId.startsWith("customize:pageemoji:")){
