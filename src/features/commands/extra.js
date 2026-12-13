@@ -1,6 +1,6 @@
 "use strict";
 function createExtraCommandHandler(d){
- const {EmbedBuilder,PermissionFlagsBits,ChannelType,getCfg,setCfg,state,saveState,replyFlags}=d;
+ const {EmbedBuilder,PermissionFlagsBits,ChannelType,getCfg,setCfg,state,saveState,replyFlags,giveawayFeature}=d;
  const hasPremium=cfg=>Boolean(cfg?.premium?.active&&(cfg.premium.expiresAt==null||cfg.premium.expiresAt>Date.now()));
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===d.BOT_OWNER_ID));
  const durationDays={"1w":7,"3w":21,"1mon":30,"3mon":90,"6mon":180,"1yea":365,"3yea":1095,"lifetime":null};
@@ -122,6 +122,17 @@ function createExtraCommandHandler(d){
    const action=i.options.getString("action");if(action==="status")return reply(cfg.goodbyeChannel?"Goodbye channel: <#"+cfg.goodbyeChannel+">":"Goodbye messages are disabled.");
    if(action==="disable"){setCfg(i.guild.id,"goodbyeChannel",null);return reply("Goodbye messages disabled.");}
    if(!i.channel?.isTextBased())return reply("Run this in a text channel.");setCfg(i.guild.id,"goodbyeChannel",i.channel.id);return reply("Goodbye messages will be sent here.");
+  }
+  if(n==="giveaway"){
+   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 You need Manage Server permission to start a giveaway.");
+   if(!i.channel?.isTextBased()||!i.channel.send)return reply("Start giveaways in a text channel.");
+   const prize=i.options.getString("prize",true).trim(),minutes=i.options.getInteger("minutes",true),winners=i.options.getInteger("winners")||1,description=i.options.getString("description")||"",image=i.options.getString("image_url");
+   if(image){try{const url=new URL(image);if(url.protocol!=="https:")throw new Error("https only");}catch{return reply("The image URL must be a valid HTTPS link.");}}
+   await i.deferReply({flags:replyFlags(i.guild.id)});
+   try{
+    const message=await giveawayFeature.createGiveaway({guild:i.guild,channel:i.channel,host:i.user,prize,minutes,winners,description,image});
+    return i.editReply("🎉 Giveaway published: "+message.url+"\nIt ends <t:"+Math.floor((Date.now()+minutes*60000)/1000)+":R>.");
+   }catch(error){console.error("[giveaway] Creation failed:",error);return i.editReply("Could not create the giveaway. Check that NOTKING can send messages and embed links in this channel.");}
   }
   if(n==="giveawaylist"){
    const active=Object.entries(state.giveaways||{}).filter(([,g])=>g.guildId===i.guild.id&&!g.ended);
