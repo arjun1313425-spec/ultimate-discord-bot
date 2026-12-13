@@ -46,7 +46,7 @@ function createVoiceAi({client}){
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
     contents:[{role:"user",parts:[{text:"Speak this response naturally and warmly. Do not add any words: "+text.slice(0,700)}]}],
-    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Kore"}}}
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Kore"}}}}
    })
   });
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
@@ -68,7 +68,7 @@ function createVoiceAi({client}){
    const audio=pcm48StereoTo16kMono(pcm);
    if(audio.length<12000)return;
    const transcribe=await gemini([{role:"user",parts:[
-    {text:"Listen to this Discord voice message. Identify the spoken words and respond conversationally as NOTKING, a friendly member of this voice chat. Reply briefly in natural spoken language, ideally one or two sentences. If speech is unclear, ask them to repeat. Do not claim to be human. Do not mention transcription."},
+    {text:"Transcribe the spoken words in this Discord voice message verbatim. Return only the words you can clearly hear. If there is no intelligible speech, return an empty response."},
     {inlineData:{mimeType:"audio/pcm;rate=16000",data:audio.toString("base64")}}
    ]}],{model:process.env.GEMINI_VOICE_MODEL||"gemini-2.5-flash",generationConfig:{temperature:0.7,maxOutputTokens:140}});
    const text=String(transcribe.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join(" ")||"").trim();
