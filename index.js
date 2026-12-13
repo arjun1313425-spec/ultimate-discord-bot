@@ -23,6 +23,7 @@ const {registerWelcomeEvents}=loadFeatureModule("welcome events",()=>require("./
 const {registerMessageLogEvents}=loadFeatureModule("message log events",()=>require("./src/events/messageLogs"),{registerMessageLogEvents:()=>{}});
 const {registerVoiceEvents}=loadFeatureModule("voice events",()=>require("./src/events/voice"),{registerVoiceEvents:()=>{}});
 const {createVoiceAi}=loadFeatureModule("voice AI assistant",()=>require("./src/features/voice/assistant"),{createVoiceAi:()=>({join:async()=>{throw new Error("Voice AI dependencies are unavailable.");},leave:async()=>false,status:()=>({active:false})})});
+const {startVoiceAiBot,INVITE_URL:AI_VOICE_INVITE_URL}=require("./src/features/voice/standaloneBot");
 const {registerAuditEvents}=loadFeatureModule("audit events",()=>require("./src/events/audit"),{registerAuditEvents:()=>{}});
 const {registerMemberProtectionEvents}=loadFeatureModule("member protection events",()=>require("./src/events/memberProtection"),{registerMemberProtectionEvents:()=>{}});
 const {registerMemberLogEvents}=loadFeatureModule("member log events",()=>require("./src/events/memberLogs"),{registerMemberLogEvents:()=>{}});
@@ -171,6 +172,7 @@ const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=proce
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
 const voiceAi=createVoiceAi({client});
+aiVoiceClient=startVoiceAiBot(process.env.AI_VOICE_BOT_TOKEN);
 // Optional HTTP health endpoint for external uptime monitors (e.g. UptimeRobot).
 const healthPort=Number(process.env.PORT||process.env.SERVER_PORT||0);
 if(Number.isInteger(healthPort)&&healthPort>0){
@@ -267,7 +269,6 @@ new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bo
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
 new SlashCommandBuilder().setName("commandchannel").setDescription("Restrict which commands can be used in a channel.").addStringOption(o=>o.setName("action").setDescription("Set, clear or list channel rules").setRequired(true).addChoices({name:"Set allowed commands",value:"set"},{name:"Clear restrictions",value:"clear"},{name:"List restrictions",value:"list"})).addChannelOption(o=>o.setName("channel").setDescription("Channel to configure (defaults to this channel)").setRequired(false).addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("commands").setDescription("Comma-separated command names, e.g. play,queue,skip").setRequired(false).setMaxLength(1000)),
 new SlashCommandBuilder().setName("vclimit").setDescription("Set the user limit for a voice channel.").addIntegerOption(o=>o.setName("limit").setDescription("Maximum users (0 means unlimited)").setRequired(true).setMinValue(0).setMaxValue(99)).addChannelOption(o=>o.setName("channel").setDescription("Voice channel (defaults to your current voice channel)").setRequired(false).addChannelTypes(ChannelType.GuildVoice)),
-new SlashCommandBuilder().setName("voiceai").setDescription("Talk with NOTKING in a Discord voice channel.").addSubcommand(sc=>sc.setName("join").setDescription("Join your current voice channel and start natural AI conversation.").addChannelOption(o=>o.setName("channel").setDescription("Voice channel to join (defaults to your current channel)").setRequired(false).addChannelTypes(ChannelType.GuildVoice))).addSubcommand(sc=>sc.setName("leave").setDescription("Leave the voice channel and stop voice AI.")).addSubcommand(sc=>sc.setName("status").setDescription("Check whether NOTKING voice AI is active.")),
 new SlashCommandBuilder().setName("snipe").setDescription("Show a recently deleted message in this channel.").addIntegerOption(o=>o.setName("index").setDescription("Which recent deletion to show (1 is newest, up to 5)").setRequired(false).setMinValue(1).setMaxValue(5)),
 new SlashCommandBuilder().setName("help").setDescription("Show bot commands or details for one command.").addStringOption(o=>o.setName("command").setDescription("Command name without the slash").setRequired(false).setMaxLength(32)),
 new SlashCommandBuilder().setName("serverinfo").setDescription("Show server information."),
@@ -410,7 +411,8 @@ const HELP_MORE_CATEGORY_DEFS=[
  {key:"autoresponder",label:"Autoresponser commands",emoji:"💬",description:"Configure automatic replies and custom text commands.",names:["autoresponse","customcommand"]},
  {key:"autoreact",label:"Auto-react commands",emoji:"😀",description:"Configure automatic reactions to messages.",names:["autoreact"]},
  {key:"sticky",label:"Sticky commands",emoji:"📌",description:"Configure sticky messages in channels.",names:["sticky"]},
- {key:"leveling",label:"Leveling commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]}
+ {key:"leveling",label:"Leveling commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]},
+ {key:"ai-voice",label:"AI Voice Assistant",emoji:"🎙️",description:"Check and use the separate AI voice bot.",names:[]}
 ];
 const HELP_COMMAND_LABELS={
  welcomeconfig:["/welcome"],
@@ -445,6 +447,7 @@ const HELP_CATEGORIES=Object.fromEntries(HELP_ALL_CATEGORY_DEFS.map(group=>[grou
  const command=findHelpCommand(name);
  return command?expandHelpCommand(command).map(entry=>entry.label):["/"+name];
 })}]));
+let aiVoiceClient=null;
 function helpPanel(guildId,category=null,requesterId=null){
 const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
@@ -480,7 +483,13 @@ if(!item){
 }else{
  const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
  const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
- const categoryDescription=item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600);
+ let categoryDescription=item.description+"\n\n"+(commandLines.join("\n")||"No commands listed.").slice(0,3600);
+ if(selected==="ai-voice"){
+  const available=Boolean(aiVoiceClient?.isReady()&&aiVoiceClient.guilds.cache.has(guildId));
+  categoryDescription=item.description+"\n\n"+(available
+   ?"🟢 **Available in this server**\nThe AI Voice Assistant bot is already here. Use these commands:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status"
+   :"🔴 **Not available in this server yet**\nAdd the separate AI Voice Assistant bot using the link below. After inviting it, these commands will become available:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status\n\n[➕ Invite AI Voice Assistant]("+AI_VOICE_INVITE_URL+")");
+ }
  embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),categoryDescription);
 }
 globalPanelDesign("help",embed);embed.setFooter({text:"NOTKING • Help & Commands"});
