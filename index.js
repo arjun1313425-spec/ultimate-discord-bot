@@ -470,7 +470,7 @@ const categoryCount=mainGroups.length+moreGroups.length;
 const prefix=getCfg(guildId).prefix||"!";
 const inviteUrl="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
 const panelButtons=state.globalCustomization?.studio?.panels?.buttons||{},links=new ActionRowBuilder().addComponents(new ButtonBuilder().setLabel(String(panelButtons["help:invite"]||"Invite NOTKING").slice(0,80)).setEmoji("➕").setStyle(ButtonStyle.Link).setURL(inviteUrl),new ButtonBuilder().setLabel(String(panelButtons["help:support"]||"Support Server").slice(0,80)).setEmoji("💜").setStyle(ButtonStyle.Link).setURL("https://discord.gg/59JzufZ9uy"));
-let embed;
+let embed,savedEmojiAsset=null;
 if(!item){
  const greeting=requesterId?"Hey <@"+requesterId+">! ":"";
  const description=greeting+"Welcome to **"+BRAND+"** — your all-in-one server companion.\n\n"+
@@ -490,13 +490,15 @@ if(!item){
    ?"🟢 **Available in this server**\nThe AI Voice Assistant bot is already here. Use these commands:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status"
    :"🔴 **Not available in this server yet**\nAdd the separate AI Voice Assistant bot using the link below. After inviting it, these commands will become available:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status\n\n[➕ Invite AI Voice Assistant]("+AI_VOICE_INVITE_URL+")");
  }
- const savedEmojiAsset=state.globalEmojiAssets?.[selected];
+ savedEmojiAsset=state.globalEmojiAssets?.[selected]||null;
  const categoryIcon=savedEmojiAsset?item.emoji:(emojiMarkup(selected)||item.emoji);
  embed=premiumEmbed(guildId,categoryIcon+" "+item.label.toUpperCase(),categoryDescription);
- if(savedEmojiAsset?.url)embed.setThumbnail(savedEmojiAsset.url);
+ if(savedEmojiAsset?.imageData)embed.setThumbnail("attachment://notking-emoji-"+selected+"."+(savedEmojiAsset.extension||"png"));
+ else if(savedEmojiAsset?.url)embed.setThumbnail(savedEmojiAsset.url);
 }
 globalPanelDesign("help",embed);embed.setFooter({text:"NOTKING • Help & Commands"});
-return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu),links]};
+const emojiFiles=savedEmojiAsset?.imageData?[{attachment:Buffer.from(savedEmojiAsset.imageData,"base64"),name:"notking-emoji-"+selected+"."+(savedEmojiAsset.extension||"png")}]:[];
+return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu),links],...(emojiFiles.length?{files:emojiFiles}:{})};
 }
 function mentionPanel(guildId,userId,view="home"){
 const invite="https://discord.com/oauth2/authorize?client_id="+client.user.id+"&scope=bot%20applications.commands&permissions=8";
