@@ -1,7 +1,5 @@
 "use strict";
 
-require("dotenv").config?.();
-
 const {
   Client,
   GatewayIntentBits,
@@ -13,7 +11,7 @@ const {
 } = require("discord.js");
 const { createVoiceAi } = require("./src/features/voice/assistant");
 
-const token = process.env.VOICE_AI_DISCORD_TOKEN || process.env.DISCORD_TOKEN;
+const token = process.env.VOICE_AI_DISCORD_TOKEN;
 if (!token) {
   console.error("[voice-ai-bot] Missing VOICE_AI_DISCORD_TOKEN.");
   process.exit(1);
@@ -94,7 +92,8 @@ client.on("interactionCreate", async interaction => {
     });
   }
 
-  const channel = interaction.options.getChannel("channel") || interaction.member?.voice?.channel;
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  const channel = interaction.options.getChannel("channel") || member?.voice?.channel;
   if (!channel) {
     return interaction.reply({
       content: "Join a voice channel first, or choose one with the channel option.",
