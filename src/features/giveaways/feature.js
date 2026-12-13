@@ -104,6 +104,40 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     }
     return i.reply({content:"Unknown giveaway action.",ephemeral:true});
   }
-  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton};
+  function dashboardPayload(guildId,page=0) {
+    const all=Object.entries(state.giveaways||{}).filter(([,g])=>g.guildId===guildId).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+    const active=all.filter(([,g])=>!g.ended&&g.ends>Date.now()).length,ended=all.length-active,totalPages=Math.max(1,Math.ceil(all.length/4));
+    page=Math.max(0,Math.min(totalPages-1,Number(page)||0));
+    const items=all.slice(page*4,page*4+4);
+    const embed=new EmbedBuilder().setColor(0x8B5CF6).setTitle("🎉 NOTKING • GIVEAWAY DASHBOARD").setDescription("Manage every giveaway in this server from one place. Refresh the dashboard, end a giveaway early, or reroll a finished giveaway.")
+      .addFields({name:"🟢 Active",value:String(active),inline:true},{name:"🏁 Ended",value:String(ended),inline:true},{name:"🎁 Total",value:String(all.length),inline:true})
+      .setFooter({text:"NOTKING Giveaways • Page "+(page+1)+"/"+totalPages}).setTimestamp();
+    const rows=[];
+    if(!items.length)embed.addFields({name:"No giveaways yet",value:"Start one with **/giveaway**. It will appear here automatically."});
+    for(const [id,g] of items){
+      const isActive=!g.ended&&g.ends>Date.now(),count=entrantsOf(g).length,link="https://discord.com/channels/"+guildId+"/"+g.channelId+"/"+id;
+      embed.addFields({name:(isActive?"🟢 ":"🏁 ")+String(g.prize||"Giveaway").slice(0,230),value:"**Status:** "+(isActive?"Ends <t:"+Math.floor(g.ends/1000)+":R>":"Ended")+"\n**Entries:** "+count+" • **Winners:** "+(g.winners||1)+"\n**Channel:** <#"+g.channelId+"> • [Open giveaway]("+link+")"});
+      if(isActive)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("giveawaydash:end:"+id+":"+page).setLabel("End: "+String(g.prize||"Giveaway").slice(0,45)).setStyle(ButtonStyle.Danger)));
+      else if(g.ended)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("giveawaydash:reroll:"+id+":"+page).setLabel("Reroll: "+String(g.prize||"Giveaway").slice(0,45)).setStyle(ButtonStyle.Secondary)));
+    }
+    rows.push(new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("giveawaydash:page:"+Math.max(0,page-1)).setLabel("◀ Previous").setStyle(ButtonStyle.Secondary).setDisabled(page===0),
+      new ButtonBuilder().setCustomId("giveawaydash:refresh:"+page).setLabel("Refresh").setEmoji("🔄").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("giveawaydash:page:"+Math.min(totalPages-1,page+1)).setLabel("Next ▶").setStyle(ButtonStyle.Secondary).setDisabled(page>=totalPages-1)
+    ));
+    return {embeds:[embed],components:rows};
+  }
+  async function handleDashboardButton(i) {
+    if(!i.isButton()||!i.customId.startsWith("giveawaydash:"))return false;
+    const parts=i.customId.split(":"),action=parts[1],target=parts[2],page=Number(parts[3]??parts[2])||0;
+    const allowed=i.user.id===i.guild?.ownerId||i.memberPermissions?.has?.("ManageGuild")||i.memberPermissions?.has?.("Administrator");
+    if(!allowed)return i.reply({content:"🔒 You need Manage Server permission to manage giveaways.",ephemeral:true});
+    if(action==="page"||action==="refresh")return i.update(dashboardPayload(i.guildId,Number(target)||0));
+    await i.deferUpdate();
+    if(action==="end"){const entry=state.giveaways[target];if(entry&&entry.guildId===i.guildId&&!entry.ended)await endGiveaway(target,i.guild);}
+    else if(action==="reroll"){const entry=state.giveaways[target];if(entry?.guildId===i.guildId&&entry.ended)await rerollGiveaway(target,i.guild);}
+    return i.editReply(dashboardPayload(i.guildId,page));
+  }
+  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton,dashboardPayload,handleDashboardButton};
 }
 module.exports = { createGiveawayFeature };
