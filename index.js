@@ -1,5 +1,6 @@
 const {Client,GatewayIntentBits,Partials,REST,Routes,SlashCommandBuilder,PermissionFlagsBits,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelType,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,UserSelectMenuBuilder,StringSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,AuditLogEvent,ApplicationIntegrationType,InteractionContextType,AutoModerationRuleTriggerType,AutoModerationRuleEventType,AutoModerationRuleKeywordPresetType,AutoModerationActionType} = require("discord.js");
 const fs=require("node:fs"), path=require("node:path"), http=require("node:http");
+let aiVoiceClient=null;
 const {loadFeatureModule,createIsolatedClient}=require("./src/core/isolation");
 const {musicDuration,mcStatusText,slugify,splitPrefixArgs}=loadFeatureModule("shared helpers",()=>require("./src/utils/helpers"),{musicDuration:()=>"0:00",mcStatusText:()=>"Unknown",slugify:x=>String(x||"").toLowerCase(),splitPrefixArgs:x=>String(x||"").split(/\s+/)});
 const {resolveYouTubeChannelId,fetchYouTubeFeed,youtubeLiveState}=loadFeatureModule("YouTube integration",()=>require("./src/integrations/youtube"),{resolveYouTubeChannelId:async()=>null,fetchYouTubeFeed:async()=>[],youtubeLiveState:async()=>({live:false,liveContent:false})});
@@ -447,7 +448,6 @@ const HELP_CATEGORIES=Object.fromEntries(HELP_ALL_CATEGORY_DEFS.map(group=>[grou
  const command=findHelpCommand(name);
  return command?expandHelpCommand(command).map(entry=>entry.label):["/"+name];
 })}]));
-let aiVoiceClient=null;
 function helpPanel(guildId,category=null,requesterId=null){
 const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
