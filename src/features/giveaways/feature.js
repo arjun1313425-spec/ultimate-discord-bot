@@ -2,6 +2,7 @@
 function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,recordMod}) {
   state.giveaways ||= {};
   const entrantsOf = entry => Array.isArray(entry.entrants) ? entry.entrants : [];
+  const endingGiveaways = new Set();
   function components(id,ended=false) {
     return [
       new ActionRowBuilder().addComponents(
@@ -53,15 +54,33 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     return winners;
   }
   async function endGiveaway(messageId,guild) {
-    const entry=state.giveaways[messageId];if(!entry||entry.ended)return false;
-    const result=await refresh(entry,messageId,guild);
-    if(!result){entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=[];saveState();return false;}
-    entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=await drawWinners(entry,entry.winners||1);saveState();
-    await result.message.edit({embeds:[buildEmbed(entry)],components:components(messageId,true)});
-    if(entry.winnerIds.length)await result.channel.send({content:"🎉 Congratulations "+entry.winnerIds.map(id=>"<@"+id+">").join(", ")+"! You won **"+entry.prize+"**!",allowedMentions:{users:entry.winnerIds}});
-    else await result.channel.send("🎉 The giveaway for **"+entry.prize+"** ended with no valid entries.");
-    recordMod(entry.guildId,"Giveaway ended",entry.prize);
-    return true;
+    const entry=state.giveaways[messageId];
+    if(!entry||entry.ended||endingGiveaways.has(messageId))return false;
+    endingGiveaways.add(messageId);
+    try {
+      const result=await refresh(entry,messageId,guild);
+      // Keep the giveaway pending if Discord cannot currently fetch its message.
+      // The recovery scheduler will retry instead of silently ending without a draw.
+      if(!result)return false;
+      entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=await drawWinners(entry,entry.winners||1);saveState();
+      await result.message.edit({embeds:[buildEmbed(entry)],components:components(messageId,true)});
+      if(entry.winnerIds.length)await result.channel.send({content:"🎉 Congratulations "+entry.winnerIds.map(id=>"<@"+id+">").join(", ")+"! You won **"+entry.prize+"**!",allowedMentions:{users:entry.winnerIds}});
+      else await result.channel.send("🎉 The giveaway for **"+entry.prize+"** ended with no valid entries.");
+      recordMod(entry.guildId,"Giveaway ended",entry.prize);
+      return true;
+    } finally {
+      endingGiveaways.delete(messageId);
+    }
+  }
+  async function processDueGiveaways(resolveGuild) {
+    let endedCount=0;
+    for(const [id,entry] of Object.entries(state.giveaways||{})) {
+      if(entry.ended||Number(entry.ends)>Date.now())continue;
+      const guild=await resolveGuild(entry.guildId);
+      if(!guild)continue;
+      if(await endGiveaway(id,guild))endedCount++;
+    }
+    return endedCount;
   }
   async function rerollGiveaway(messageId,guild) {
     const entry=state.giveaways[messageId];if(!entry||!entry.ended)return {ok:false,reason:"This giveaway has not ended or could not be found."};
@@ -138,6 +157,6 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     else if(action==="reroll"){const entry=state.giveaways[target];if(entry?.guildId===i.guildId&&entry.ended)await rerollGiveaway(target,i.guild);}
     return i.editReply(dashboardPayload(i.guildId,page));
   }
-  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton,dashboardPayload,handleDashboardButton};
+  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton,dashboardPayload,handleDashboardButton,processDueGiveaways};
 }
 module.exports = { createGiveawayFeature };
