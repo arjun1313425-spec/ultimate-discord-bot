@@ -85,7 +85,8 @@ if(i.isButton()){
 
  
 }
-if(i.isButton()&&i.customId.startsWith("giveaway:"))return giveawayFeature.handleButton(i);\nif(!i.isChatInputCommand())return;const n=i.commandName;
+if(i.isButton()&&i.customId.startsWith("giveaway:"))return giveawayFeature.handleButton(i);
+if(!i.isChatInputCommand())return;const n=i.commandName;
 if(n==="ping"&&!isBotOwner(i.user))return i.reply({content:"🔒 `/ping` is restricted to the NOTKING bot owner.",flags:MessageFlags.Ephemeral});
 if(n!=="commandchannel"&&!isBotOwner(i.user)&&i.guild.ownerId!==i.user.id&&!i.memberPermissions?.has(PermissionFlagsBits.Administrator)){
  const rules=getCfg(i.guild.id).commandChannelRules||{};
