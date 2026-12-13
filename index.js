@@ -22,6 +22,7 @@ const {registerInviteEvents}=loadFeatureModule("invite events",()=>require("./sr
 const {registerWelcomeEvents}=loadFeatureModule("welcome events",()=>require("./src/events/welcome"),{registerWelcomeEvents:()=>{}});
 const {registerMessageLogEvents}=loadFeatureModule("message log events",()=>require("./src/events/messageLogs"),{registerMessageLogEvents:()=>{}});
 const {registerVoiceEvents}=loadFeatureModule("voice events",()=>require("./src/events/voice"),{registerVoiceEvents:()=>{}});
+const {createVoiceAi}=loadFeatureModule("voice AI assistant",()=>require("./src/features/voice/assistant"),{createVoiceAi:()=>({join:async()=>{throw new Error("Voice AI dependencies are unavailable.");},leave:async()=>false,status:()=>({active:false})})});
 const {registerAuditEvents}=loadFeatureModule("audit events",()=>require("./src/events/audit"),{registerAuditEvents:()=>{}});
 const {registerMemberProtectionEvents}=loadFeatureModule("member protection events",()=>require("./src/events/memberProtection"),{registerMemberProtectionEvents:()=>{}});
 const {registerMemberLogEvents}=loadFeatureModule("member log events",()=>require("./src/events/memberLogs"),{registerMemberLogEvents:()=>{}});
@@ -30,6 +31,7 @@ const {registerAiAssistantEvents}=loadFeatureModule("AI assistant events",()=>re
 const {createInteractionHandler}=loadFeatureModule("interaction router",()=>require("./src/events/interactionHandler"),{createInteractionHandler:()=>async i=>{if(i?.isRepliable?.())await i.reply({content:"NOTKING interactions are temporarily unavailable. Other bot features remain online.",flags:MessageFlags.Ephemeral}).catch(()=>{});return true;}});
 const {createGiveawayFeature}=loadFeatureModule("giveaway feature",()=>require("./src/features/giveaways/feature"),{createGiveawayFeature:()=>({endGiveaway:async()=>{}})});
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
+const voiceAi=createVoiceAi({client});
 const {sendLog}=createAuditLogger({getCfg});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
@@ -264,6 +266,7 @@ new SlashCommandBuilder().setName("botprofile").setDescription("Customize the bo
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency."),
 new SlashCommandBuilder().setName("commandchannel").setDescription("Restrict which commands can be used in a channel.").addStringOption(o=>o.setName("action").setDescription("Set, clear or list channel rules").setRequired(true).addChoices({name:"Set allowed commands",value:"set"},{name:"Clear restrictions",value:"clear"},{name:"List restrictions",value:"list"})).addChannelOption(o=>o.setName("channel").setDescription("Channel to configure (defaults to this channel)").setRequired(false).addChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement)).addStringOption(o=>o.setName("commands").setDescription("Comma-separated command names, e.g. play,queue,skip").setRequired(false).setMaxLength(1000)),
 new SlashCommandBuilder().setName("vclimit").setDescription("Set the user limit for a voice channel.").addIntegerOption(o=>o.setName("limit").setDescription("Maximum users (0 means unlimited)").setRequired(true).setMinValue(0).setMaxValue(99)).addChannelOption(o=>o.setName("channel").setDescription("Voice channel (defaults to your current voice channel)").setRequired(false).addChannelTypes(ChannelType.GuildVoice)),
+new SlashCommandBuilder().setName("voiceai").setDescription("Talk with NOTKING in a Discord voice channel.").addSubcommand(sc=>sc.setName("join").setDescription("Join your current voice channel and start natural AI conversation.").addChannelOption(o=>o.setName("channel").setDescription("Voice channel to join (defaults to your current channel)").setRequired(false).addChannelTypes(ChannelType.GuildVoice))).addSubcommand(sc=>sc.setName("leave").setDescription("Leave the voice channel and stop voice AI.")).addSubcommand(sc=>sc.setName("status").setDescription("Check whether NOTKING voice AI is active.")),
 new SlashCommandBuilder().setName("snipe").setDescription("Show a recently deleted message in this channel.").addIntegerOption(o=>o.setName("index").setDescription("Which recent deletion to show (1 is newest, up to 5)").setRequired(false).setMinValue(1).setMaxValue(5)),
 new SlashCommandBuilder().setName("help").setDescription("Show bot commands or details for one command.").addStringOption(o=>o.setName("command").setDescription("Command name without the slash").setRequired(false).setMaxLength(32)),
 new SlashCommandBuilder().setName("serverinfo").setDescription("Show server information."),
