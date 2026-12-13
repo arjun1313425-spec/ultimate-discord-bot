@@ -80,7 +80,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
  async function setup(guild,channel,host,port){
   const result=await fetchMcStatus(host,port),status=mcStatusText(result),now=Date.now();
   const entry={guildId:guild.id,channelId:channel.id,host,port,messageId:null,createdAt:now,history:[{at:now,online:status.playersOnline,onlineStatus:status.online}]};
-  entry.chartUrl=await chartUrl(entry.history);
+  try{entry.chartUrl=await chartUrl(entry.history);}catch(chartError){console.error("[mcactivity] Initial chart creation failed:",chartError?.message||chartError);}
   const message=await channel.send(dashboard(entry,entry.history,status));
   entry.messageId=message.id;state.mcActivity[guild.id]=entry;saveState();return entry;
  }
