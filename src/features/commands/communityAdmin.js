@@ -21,6 +21,7 @@ function createCommunityAdminCommandHandler(deps){
     if(sub==="leave"){const stopped=await voiceAi.leave(i.guild.id);return i.reply({content:stopped?"👋 NOTKING has left the voice channel.":"NOTKING Voice AI was not active.",flags:replyFlags(i.guild.id)});}
     const channel=i.options.getChannel("channel")||i.member?.voice?.channel;
     if(!channel)return i.reply({content:"Join a voice channel first, or choose one with the channel option.",flags:MessageFlags.Ephemeral});
+    if(getCfg(i.guild.id).music247Channel||musicSessions.has(i.guild.id))return i.reply({content:"🎵 Music or 24/7 mode is already using this server’s voice connection. Run /247 disable (or /stop for normal music) before joining Voice AI.",flags:MessageFlags.Ephemeral});
     await i.deferReply({flags:replyFlags(i.guild.id)});
     try{await voiceAi.join(i.guild,channel);return i.editReply("🎙️ **NOTKING Voice AI is now active** in "+channel+". Anyone can speak naturally; I will wait for each person to finish before replying. Use /voiceai leave to stop. Voice audio is sent to Google Gemini AI for processing.");}
     catch(error){console.error("[voiceai] Join failed:",error);return i.editReply("I could not join the voice channel: "+String(error.message||error).slice(0,300));}
