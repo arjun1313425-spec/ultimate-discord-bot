@@ -27,7 +27,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
         {name:entry.ended?"Ended":"⏳ Ends",value:entry.ended?"<t:"+Math.floor((entry.endedAt||Date.now())/1000)+":R>":"<t:"+Math.floor(entry.ends/1000)+":R>\n<t:"+Math.floor(entry.ends/1000)+":F>",inline:true}
       )
       .setFooter({text:"NOTKING Giveaways • Fair random winner selection"})
-      .setTimestamp(entry.createdAt||new Date());
+      .setTimestamp(entry.createdAt?new Date(entry.createdAt):new Date());
     if(entry.image&&/^https:\/\//i.test(entry.image))embed.setImage(entry.image);
     if(entry.ended)embed.addFields({name:"🎊 Winner(s)",value:entry.winnerIds?.length?entry.winnerIds.map(id=>"<@"+id+">").join(", "):"No valid entries."});
     return embed;
@@ -68,7 +68,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const previous=entry.winnerIds||[];
     const pool=entrantsOf(entry).filter(id=>!previous.includes(id));
     if(!pool.length)return {ok:false,reason:"There are no additional eligible entrants to reroll."};
-    const winner=pool[Math.floor(Math.random()*pool.length)];entry.winnerIds=[...previous,winner];saveState();
+    const winner=pool[Math.floor(Math.random()*pool.length)],updated=previous.slice();if(updated.length)updated[0]=winner;else updated.push(winner);entry.winnerIds=updated;saveState();
     const channel=await guild.channels.fetch(entry.channelId).catch(()=>null);
     if(channel?.isTextBased())await channel.send({content:"🔄 New giveaway winner for **"+entry.prize+"**: <@"+winner+">!",allowedMentions:{users:[winner]}});
     await refresh(entry,messageId,guild);
