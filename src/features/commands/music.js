@@ -21,6 +21,7 @@ function createMusicCommandHandler(deps){
    if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
     const configuredChannelId=getCfg(i.guild.id).music247Channel;const voice=i.member?.voice?.channel;const session=musicSessionFor(i.guild.id);
     if(n==="play"){
+     if(voiceAi?.status(i.guild.id)?.active)return i.reply({content:"🎙️ Voice AI is active in this server. Run /voiceai leave before starting music.",flags:MessageFlags.Ephemeral});
      const targetChannel=configuredChannelId?await i.guild.channels.fetch(configuredChannelId).catch(()=>null):voice;
      if(!targetChannel?.isVoiceBased?.())return i.reply({content:configuredChannelId?"The saved 24/7 voice channel is missing. Reconfigure it with /247.":"Join a voice channel first, then use /play.",flags:MessageFlags.Ephemeral});
      if(!configuredChannelId&&!voice)return i.reply({content:"Join a voice channel first, then use /play.",flags:MessageFlags.Ephemeral});
