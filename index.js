@@ -196,7 +196,8 @@ registerMemberProtectionEvents({client:eventClient,getCfg,state,saveState,sendLo
 registerMemberLogEvents({client:eventClient,updateMemberCounter,sendLog,EmbedBuilder});
 registerGuildLifecycleEvents({client:eventClient,ownerId:BOT_OWNER_ID,ChannelType,PermissionFlagsBits,EmbedBuilder,PURPLE});
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
-const giveawayFeature=createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,recordMod});\nconst {endGiveaway}=giveawayFeature;
+const giveawayFeature=createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,recordMod});
+const {endGiveaway}=giveawayFeature;
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,state,ActionRowBuilder,ButtonBuilder,ButtonStyle});
