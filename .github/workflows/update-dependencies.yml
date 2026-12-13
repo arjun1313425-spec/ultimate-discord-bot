@@ -9,6 +9,9 @@ on:
       - "package-lock.json"
       - ".github/workflows/update-dependencies.yml"
       - "tests/**"
+      - "index.js"
+      - "src/features/voice/**"
+      - "src/features/commands/communityAdmin.js"
 
 concurrency:
   group: notking-npm-dependency-updates
