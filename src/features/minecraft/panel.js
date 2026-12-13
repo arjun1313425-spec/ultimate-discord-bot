@@ -1,6 +1,6 @@
 "use strict";
 function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus}) {
-  function mcPanelPayload(host,port,result){
+  function mcPanelPayload(host,port,result,design={}){
     const s=mcStatusText(result),address=host+(port===25565?"":":"+port),online=s.online;
     const cleanMotd=String(s.motd||"").replace(/§[0-9A-FK-OR]/gi,"").replace(/\s+/g," ").trim();
     const serverName=cleanMotd.split(/\r?\n/)[0]?.slice(0,120)||host;
@@ -11,9 +11,9 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
     const playerValue=online?count+" / "+(max||"—"):"0 / "+(max||"—");
     const statusLine=online?"🟢 **ONLINE**":"🔴 **OFFLINE**";
     const embed=new EmbedBuilder()
-      .setColor(online?0x35D07F:0xE05252)
-      .setTitle("⛏️ "+serverName)
-      .setDescription([
+      .setColor(/^[0-9a-f]{6}$/i.test(String(design.color||"").replace(/^#/,""))?parseInt(String(design.color).replace(/^#/,""),16):(online?0x35D07F:0xE05252))
+      .setTitle(String(design.title||("⛏️ "+serverName)).slice(0,256))
+      .setDescription(String(design.description||[
         statusLine+"  ·  "+(online?"⚡ **"+s.ping+" ms**":"Connection unavailable"),
         "",
         "**PLAYERS ONLINE**",
@@ -22,7 +22,7 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
         "",
         "**SERVER ADDRESS**",
         "`"+address+"`"
-      ].join("\n"))
+      ].join("\n")).slice(0,4000))
       .setThumbnail(iconUrl)
       ;
     const row=new ActionRowBuilder().addComponents(
