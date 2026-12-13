@@ -250,7 +250,9 @@ for(let nodeNumber=2;nodeNumber<=3;nodeNumber++){
 }
 const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:true,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:5,reconnectInterval:30,restTimeout:30,voiceConnectionTimeout:20});
 shoukaku.on("ready",(name)=>console.log("Lavalink node "+name+" connected."));
-shoukaku.on("error",(name,error)=>console.error("Lavalink node "+name+" error:",error));
+console.log("[music] Configured Lavalink nodes: "+lavalinkNodes.map(node=>node.name+" ("+node.url+")").join(", "));
+if(lavalinkNodes.length===1)console.warn("[music] Only one Lavalink node is configured. Add LAVALINK_2_HOST and LAVALINK_2_PASSWORD (and optionally LAVALINK_3_*) for automatic node failover.");
+shoukaku.on("error",(name,error)=>{const message=String(error?.message||error);if(/429|too many websocket|rate.?limit/i.test(message))console.error("[music] Lavalink provider is rate-limiting or refusing websocket connections. Avoid repeated restarts; wait for the provider limit or configure a separate backup node.",error);else console.error("Lavalink node "+name+" error:",error);});
 shoukaku.on("close",(name,code,reason)=>console.warn("Lavalink node "+name+" closed ("+code+"): "+(reason||"no reason")));
 shoukaku.on("disconnect",(name,players)=>console.warn("Lavalink node "+name+" disconnected; affected players: "+players));
 const {musicPanelPayload}=createMusicPanelRenderer({musicDuration,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PURPLE,state});
@@ -459,7 +461,7 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>expandHelpComman
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
-const menuEmoji=(value,fallback)=>{const raw=String(value||"").trim();if(!raw)return fallback; if(/^<a?:[A-Za-z0-9_]+:\\d{17,20}>$/.test(raw)||/^\\d{15,}$/.test(raw)||/[<>]/.test(raw))return fallback;return raw;};
+const menuEmoji=(value,fallback)=>{const raw=String(value||"").trim();if(!raw)return fallback;const match=raw.match(/^<(a?):([A-Za-z0-9_]+):(\d{17,20})>$/);if(match){const id=match[3];if(!client.guilds.cache.some(g=>g.emojis.cache.has(id)))return fallback;return {id,name:match[2],animated:match[1]==="a"};}if(/^\d{15,20}$/.test(raw))return fallback;if(/[<>]/.test(raw))return fallback;return raw;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
 const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("Explore more categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
 const countCommand=command=>1+(command.options||[]).reduce((sum,option)=>sum+(option.type===1||option.type===2?countCommand(option):0),0);
@@ -488,7 +490,10 @@ if(!item){
    ?"🟢 **Available in this server**\nThe AI Voice Assistant bot is already here. Use these commands:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status"
    :"🔴 **Not available in this server yet**\nAdd the separate AI Voice Assistant bot using the link below. After inviting it, these commands will become available:\n• `/voice-ai join` — join your voice channel\n• `/voice-ai leave` — stop the assistant\n• `/voice-ai status` — check its status\n\n[➕ Invite AI Voice Assistant]("+AI_VOICE_INVITE_URL+")");
  }
- embed=premiumEmbed(guildId,(emojiMarkup(selected)||item.emoji)+" "+item.label.toUpperCase(),categoryDescription);
+ const savedEmojiAsset=state.globalEmojiAssets?.[selected];
+ const categoryIcon=savedEmojiAsset?item.emoji:(emojiMarkup(selected)||item.emoji);
+ embed=premiumEmbed(guildId,categoryIcon+" "+item.label.toUpperCase(),categoryDescription);
+ if(savedEmojiAsset?.url)embed.setThumbnail(savedEmojiAsset.url);
 }
 globalPanelDesign("help",embed);embed.setFooter({text:"NOTKING • Help & Commands"});
 return {embeds:[embed],components:[new ActionRowBuilder().addComponents(mainMenu),new ActionRowBuilder().addComponents(moreMenu),links]};
