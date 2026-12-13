@@ -1,5 +1,6 @@
 "use strict";
-const HISTORY_WINDOW=24*60*60*1000;
+const HOUR=60*60*1000;
+const HISTORY_WINDOW=24*HOUR;
 const HISTORY_LIMIT=24*60;
 function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,saveState}){
  state.mcActivity ||= {};
@@ -25,7 +26,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
      legend:{display:false},
      title:{display:true,text:"PLAYER ACTIVITY  /  PANEL START TO NOW",color:"#F8FAFC",font:{size:18,weight:"bold"},padding:{top:14,bottom:22}},
      subtitle:{display:true,text:"One-minute samples • "+valid.length+" samples • Peak "+peak+" • IST",color:"#A5B4FC",font:{size:12},padding:{bottom:10}},
-     tooltip:{backgroundColor:"#111827",titleColor:"#E9D5FF",bodyColor:"#F8FAFC",borderColor:"#8B5CF6",borderWidth:1,displayColors:false,callbacks:{label:context=>context.parsed.y===null?"No sample recorded":context.parsed.y+" average players online"}}
+     tooltip:{backgroundColor:"#111827",titleColor:"#E9D5FF",bodyColor:"#F8FAFC",borderColor:"#8B5CF6",borderWidth:1,displayColors:false,callbacks:{label:context=>context.parsed.y===null?"No sample recorded":context.parsed.y+" players online"}}
     },
     scales:{
      x:{ticks:{color:"#C4B5FD",maxTicksLimit:9,autoSkip:true,maxRotation:0,font:{size:11}},grid:{display:false},border:{display:false}},
