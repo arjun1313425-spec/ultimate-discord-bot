@@ -41,7 +41,7 @@ function createVoiceAi({client}){
  }
  async function speak(session,text){
   if(!text||session.closed)return;
-  const model=process.env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts";
+  const model=process.env.GEMINI_TTS_MODEL||"gemini-2.5-flash-tts";
   const response=await fetch(endpoint(model),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
@@ -52,7 +52,7 @@ function createVoiceAi({client}){
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
   const data=await response.json(),part=data.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);
   if(!part)throw new Error("Gemini did not return speech audio.");
-  const pcm=Buffer.from(part.inlineData.data,"base64"),audio=pcm24MonoTo48Stereo(pcm);
+  const generated=Buffer.from(part.inlineData.data,"base64");let pcm=generated;if(generated.subarray(0,4).toString("ascii")==="RIFF"){const dataTag=generated.indexOf("data");if(dataTag>=0&&dataTag+8<=generated.length)pcm=generated.subarray(dataTag+8,Math.min(generated.length,dataTag+8+generated.readUInt32LE(dataTag+4)));}const audio=pcm24MonoTo48Stereo(pcm);
   const resource=createAudioResource(Readable.from([audio]),{inputType:StreamType.Raw});
   session.player.play(resource);
   await new Promise(resolve=>{
