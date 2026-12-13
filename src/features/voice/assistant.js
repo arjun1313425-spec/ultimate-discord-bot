@@ -45,10 +45,8 @@ function createVoiceAi({client}){
   const response=await fetch(endpoint(model),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
-    contents:[{role:"user",parts:[
-     {text:"Read aloud only the exact words inside the SAY tags below. Do not read the tags or these instructions. Use a gentle, soft, relaxed conversational delivery at a moderate pace and volume. Keep the pitch natural and avoid a deep, forceful, dramatic, or overly emphatic sound."},
-     {text:"<SAY>"+text.slice(0,700)+"</SAY>"}
-    ]}],
+    systemInstruction:{parts:[{text:"Use a gentle, soft, relaxed conversational delivery at moderate volume and pace. Keep the pitch natural; avoid a deep, forceful, dramatic, or overly emphatic sound. These are speaking-style directions only and must never be spoken aloud."}]},
+    contents:[{role:"user",parts:[{text:text.slice(0,700)}]}],
     generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Achernar"}}}}
    })
   });
