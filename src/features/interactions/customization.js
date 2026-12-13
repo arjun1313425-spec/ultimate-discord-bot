@@ -24,7 +24,7 @@ function createCustomizationHandler(deps){
  ];
  let activeGuild=null;
  const panelDrafts=new Map();
- const panelChoices=[{key:"help",label:"Help panel"},{key:"tickets",label:"Ticket panel"},{key:"application",label:"Staff application panel"},{key:"mention",label:"Bot mention panel"}];
+ const panelChoices=[{key:"help",label:"Help panel"},{key:"tickets",label:"Ticket panel"},{key:"application",label:"Staff application panel"},{key:"mention",label:"Bot mention panel"},{key:"minecraft",label:"Minecraft status panel"}];
  const studioChoices=[{key:"branding",label:"Branding"},{key:"panels",label:"All panels"},{key:"welcome",label:"Welcome"},{key:"goodbye",label:"Goodbye"},{key:"moderation",label:"Moderation"},{key:"announcements",label:"Announcements"},{key:"music",label:"Music"},{key:"tickets",label:"Tickets"},{key:"games",label:"Games"},{key:"leveling",label:"Leveling"}];
  const studioDrafts=new Map();
  const panelDesign=key=>current().panels?.[key]||{};
