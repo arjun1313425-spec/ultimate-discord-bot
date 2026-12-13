@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "start:voiceai": "node voice-ai-bot.js"
   },
   "engines": {
     "node": ">=22.12.0"
