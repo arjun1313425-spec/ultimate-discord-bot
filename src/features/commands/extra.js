@@ -134,6 +134,10 @@ function createExtraCommandHandler(d){
     return i.editReply("🎉 Giveaway published: "+message.url+"\nIt ends <t:"+Math.floor((Date.now()+minutes*60000)/1000)+":R>.");
    }catch(error){console.error("[giveaway] Creation failed:",error);return i.editReply("Could not create the giveaway. Check that NOTKING can send messages and embed links in this channel.");}
   }
+  if(n==="giveaway-dashboard"){
+   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 You need Manage Server permission to open the giveaway dashboard.");
+   return i.reply({...giveawayFeature.dashboardPayload(i.guild.id,0),flags:replyFlags(i.guild.id)});
+  }
   if(n==="giveawaylist"){
    const active=Object.entries(state.giveaways||{}).filter(([,g])=>g.guildId===i.guild.id&&!g.ended);
    if(!active.length)return reply("No active giveaways.");
