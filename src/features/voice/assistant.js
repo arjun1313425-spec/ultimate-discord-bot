@@ -92,14 +92,21 @@ function createVoiceAi({client}){
  }
  function listen(session,userId){
   if(session.closed||userId===client.user?.id||busy.has(session.guildId))return;
+  session.listening ||= new Set();
+  if(session.listening.has(userId))return;
+  session.listening.add(userId);
   const receiver=session.connection.receiver;
   const opus=receiver.subscribe(userId,{end:{behavior:EndBehaviorType.AfterSilence,duration:850}});
   const decoder=new prism.opus.Decoder({rate:48000,channels:2,frameSize:960});
   const chunks=[];let total=0,finished=false;
   const finish=()=>{
    if(finished)return;finished=true;
+   session.listening.delete(userId);
+   opus.unpipe(decoder);
    const pcm=Buffer.concat(chunks,total);
    if(pcm.length&&pcm.length<=48000*4*10)answerAudio(session,userId,pcm);
+   if(!opus.destroyed)opus.destroy();
+   if(!decoder.destroyed)decoder.destroy();
   };
   opus.on("error",()=>{});decoder.on("error",()=>{});
   opus.pipe(decoder);
