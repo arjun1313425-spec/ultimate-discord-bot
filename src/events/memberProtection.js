@@ -5,6 +5,8 @@ function registerMemberProtectionEvents({client,getCfg,state,saveState,sendLog,p
  client.on("guildMemberAdd",async member=>{
   try {
    const cfg=getCfg(member.guild.id);
+   // Trusted companion AI voice bot: exempt it from automated join protections.
+   if(member.id==="1581679038567686268")return;
    if(cfg.guard?.raid) {
     const key="raid_"+member.guild.id,now=Date.now(),windowMs=(cfg.raidWindowSeconds||20)*1000;
     const hits=(state[key]||[]).filter(timestamp=>now-timestamp<windowMs);
