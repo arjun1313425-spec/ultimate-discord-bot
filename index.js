@@ -147,7 +147,7 @@ rows.push(new ActionRowBuilder().addComponents(edit("welcomeMessage","Edit messa
 
 show("Auto-responses",(c.autoResponses||[]).length+" configured • use /autoresponse");show("Auto-reactions",(c.autoReactions||[]).length+" configured • use /autoreact");show("Sticky messages",Object.keys(c.sticky||{}).length+" channels • use /sticky in a channel");show("Automod blocked words",(c.automod?.badWords||[]).length+" • configure on Moderation page");
 }else if(page===7){
-show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
+show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Accepted input","Unicode emoji, custom emoji markup, this server’s emoji ID, or its Discord CDN link.");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
 }else if(page===8){
 channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
 show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
