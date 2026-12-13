@@ -31,7 +31,6 @@ const {registerAiAssistantEvents}=loadFeatureModule("AI assistant events",()=>re
 const {createInteractionHandler}=loadFeatureModule("interaction router",()=>require("./src/events/interactionHandler"),{createInteractionHandler:()=>async i=>{if(i?.isRepliable?.())await i.reply({content:"NOTKING interactions are temporarily unavailable. Other bot features remain online.",flags:MessageFlags.Ephemeral}).catch(()=>{});return true;}});
 const {createGiveawayFeature}=loadFeatureModule("giveaway feature",()=>require("./src/features/giveaways/feature"),{createGiveawayFeature:()=>({endGiveaway:async()=>{}})});
 const {state,configs,saveState,getCfg,setCfg}=require("./src/core/storage").createStorage({fs,path,rootDir:process.cwd()});
-const voiceAi=createVoiceAi({client});
 const {sendLog}=createAuditLogger({getCfg});
 const configPath=path.join(process.cwd(),"data","config.json");
 const statePath=path.join(process.cwd(),"data","state.json");
@@ -171,6 +170,7 @@ return {embeds:[embed],components:[nav,...rows]};
 const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
+const voiceAi=createVoiceAi({client});
 // Optional HTTP health endpoint for external uptime monitors (e.g. UptimeRobot).
 const healthPort=Number(process.env.PORT||process.env.SERVER_PORT||0);
 if(Number.isInteger(healthPort)&&healthPort>0){
