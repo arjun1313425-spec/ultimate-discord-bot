@@ -57,6 +57,30 @@ test("dashboard shows giveaway counts and actionable controls",()=>{
  assert.ok(ids.some(id=>id.startsWith("giveawaydash:reroll:ended:")));
 });
 
+test("giveaway enter and leave buttons update saved entrants",async()=>{
+ const messageId="giveaway-live-button";
+ const state={giveaways:{[messageId]:{
+  guildId:"guild-1",channelId:"channel-1",hostId:"host-1",prize:"Nitro",
+  winners:1,createdAt:Date.now(),ends:Date.now()+60000,entrants:[],ended:false,winnerIds:[]
+ }}};
+ let edits=0;const replies=[];
+ const message={edit:async()=>{edits++;}};
+ const channel={isTextBased:()=>true,messages:{fetch:async()=>message}};
+ const guild={channels:{fetch:async()=>channel}};
+ const {feature,saved}=makeFeature(state);
+ const makeInteraction=action=>({
+  isButton:()=>true,customId:"giveaway:"+action+":"+messageId,guildId:"guild-1",guild,
+  user:{id:"member-1"},reply:async payload=>{replies.push(payload);}
+ });
+ await feature.handleButton(makeInteraction("enter"));
+ assert.deepEqual(state.giveaways[messageId].entrants,["member-1"]);
+ await feature.handleButton(makeInteraction("leave"));
+ assert.deepEqual(state.giveaways[messageId].entrants,[]);
+ assert.equal(edits,2);
+ assert.equal(replies.length,2);
+ assert.ok(saved.count>=2);
+});
+
 test("dashboard refresh button updates the dashboard for a server manager",async()=>{
  const {feature}=makeFeature({giveaways:{}});
  let updated;
