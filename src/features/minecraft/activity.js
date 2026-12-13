@@ -6,7 +6,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
   const now=Date.now(),buckets=[];
   for(let i=23;i>=0;i--){const end=now-i*3600000,start=end-3600000,values=history.filter(p=>p.at>=start&&p.at<end).map(p=>p.online);buckets.push(values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null);}
   const latest=history[history.length-1];if(latest)buckets[23]=latest.online;
-  const labels=buckets.map((_,i)=>i===23?"Now":i===0?"-24h":"-"+(23-i)+"h");
+  const labels=buckets.map((_,i)=>i===23?"Now":i===0?"-24h":"-"+(24-i)+"h");
   const config={type:"line",data:{labels,datasets:[{label:"Players online",data:buckets,fill:true,spanGaps:true,borderColor:"#9B5CFF",backgroundColor:"rgba(124,58,237,0.18)",borderWidth:3,pointRadius:2,pointBackgroundColor:"#C084FC",tension:0.32}]},options:{plugins:{legend:{display:false},title:{display:true,text:"Minecraft Player Activity • Last 24 Hours",color:"#F3F4F6",font:{size:16}}},scales:{x:{ticks:{color:"#B8B8CE",maxTicksLimit:8},grid:{color:"rgba(130,130,160,0.12)"}},y:{beginAtZero:true,ticks:{precision:0,color:"#B8B8CE"},grid:{color:"rgba(130,130,160,0.18)"},title:{display:true,text:"Players online",color:"#B8B8CE"}}},layout:{padding:12},backgroundColor:"#171824"}};
   return "https://quickchart.io/chart?width=1000&height=480&devicePixelRatio=2&format=png&backgroundColor=%23171824&c="+encodeURIComponent(JSON.stringify(config));
  }
