@@ -1,5 +1,109 @@
-function createGiveawayFeature({state,saveState,EmbedBuilder,recordMod}) {
-  async function endGiveaway(messageId,g){const entry=state.giveaways[messageId];if(!entry||entry.ended)return;const ch=await g.channels.fetch(entry.channelId).catch(()=>null);const msg=ch?.isTextBased()?await ch.messages.fetch(messageId).catch(()=>null):null;if(!msg){entry.ended=true;saveState();return;}const reaction=msg.reactions.resolve("🎉"),users=reaction?await reaction.users.fetch().catch(()=>null):null,entrants=[...(users?.filter(u=>!u.bot).values()||[])],winners=[];while(entrants.length&&winners.length<entry.winners){winners.push(entrants.splice(Math.floor(Math.random()*entrants.length),1)[0]);}entry.ended=true;saveState();const embed=EmbedBuilder.from(msg.embeds[0]).setColor(0x777777).setTitle("🎉 Giveaway ended").setDescription("Prize: "+entry.prize+"\nWinner(s): "+(winners.length?winners.join(", "):"No valid entries."));await msg.edit({embeds:[embed],components:[]}).catch(()=>{});if(winners.length)await ch.send("Congratulations "+winners.join(", ")+"! You won "+entry.prize+".");recordMod(entry.guildId,"Giveaway ended",entry.prize);}
-  return {endGiveaway};
+"use strict";
+function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,recordMod}) {
+  state.giveaways ||= {};
+  const entrantsOf = entry => Array.isArray(entry.entrants) ? entry.entrants : [];
+  function components(id,ended=false) {
+    return [
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("giveaway:enter:"+id).setLabel("Enter Giveaway").setEmoji("🎉").setStyle(ButtonStyle.Success).setDisabled(ended),
+        new ButtonBuilder().setCustomId("giveaway:leave:"+id).setLabel("Leave").setStyle(ButtonStyle.Secondary).setDisabled(ended)
+      ),
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("giveaway:reroll:"+id).setLabel("Reroll Winner").setEmoji("🔄").setStyle(ButtonStyle.Primary).setDisabled(!ended),
+        new ButtonBuilder().setCustomId("giveaway:end:"+id).setLabel("End Early").setStyle(ButtonStyle.Danger).setDisabled(ended)
+      )
+    ];
+  }
+  function buildEmbed(entry) {
+    const count=entrantsOf(entry).length;
+    const embed=new EmbedBuilder()
+      .setColor(entry.ended?0x747F8D:0x8B5CF6)
+      .setTitle(entry.ended?"🎉 GIVEAWAY ENDED":"🎉 GIVEAWAY")
+      .setDescription("## "+entry.prize+"\n\n"+(entry.description?entry.description+"\n\n":"")+"Reacting is not required — press **Enter Giveaway** below to join.")
+      .addFields(
+        {name:"🏆 Winner(s)",value:String(entry.winners||1),inline:true},
+        {name:"👥 Entries",value:String(count),inline:true},
+        {name:"👑 Hosted by",value:"<@"+entry.hostId+">",inline:true},
+        {name:entry.ended?"Ended":"⏳ Ends",value:entry.ended?"<t:"+Math.floor((entry.endedAt||Date.now())/1000)+":R>":"<t:"+Math.floor(entry.ends/1000)+":R>\n<t:"+Math.floor(entry.ends/1000)+":F>",inline:true}
+      )
+      .setFooter({text:"NOTKING Giveaways • Fair random winner selection"})
+      .setTimestamp(entry.createdAt||new Date());
+    if(entry.image&&/^https:\/\//i.test(entry.image))embed.setImage(entry.image);
+    if(entry.ended)embed.addFields({name:"🎊 Winner(s)",value:entry.winnerIds?.length?entry.winnerIds.map(id=>"<@"+id+">").join(", "):"No valid entries."});
+    return embed;
+  }
+  async function refresh(entry,id,guild) {
+    const channel=await guild.channels.fetch(entry.channelId).catch(()=>null);
+    const message=channel?.isTextBased()?await channel.messages.fetch(id).catch(()=>null):null;
+    if(!message)return null;
+    await message.edit({embeds:[buildEmbed(entry)],components:components(id,entry.ended)});
+    return {channel,message};
+  }
+  async function createGiveaway({guild,channel,host,prize,minutes,winners,description,image}) {
+    const entry={guildId:guild.id,channelId:channel.id,hostId:host.id,prize,description:description||"",image:image||null,winners:winners||1,createdAt:Date.now(),ends:Date.now()+minutes*60000,entrants:[],ended:false,winnerIds:[]};
+    const message=await channel.send({embeds:[buildEmbed(entry)]});
+    state.giveaways[message.id]=entry;
+    saveState();
+    await message.edit({components:components(message.id,false)});
+    return message;
+  }
+  async function drawWinners(entry,count) {
+    const pool=[...new Set(entrantsOf(entry))],winners=[];
+    while(pool.length&&winners.length<count)winners.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    return winners;
+  }
+  async function endGiveaway(messageId,guild) {
+    const entry=state.giveaways[messageId];if(!entry||entry.ended)return false;
+    const result=await refresh(entry,messageId,guild);
+    if(!result){entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=[];saveState();return false;}
+    entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=await drawWinners(entry,entry.winners||1);saveState();
+    await result.message.edit({embeds:[buildEmbed(entry)],components:components(messageId,true)});
+    if(entry.winnerIds.length)await result.channel.send({content:"🎉 Congratulations "+entry.winnerIds.map(id=>"<@"+id+">").join(", ")+"! You won **"+entry.prize+"**!",allowedMentions:{users:entry.winnerIds}});
+    else await result.channel.send("🎉 The giveaway for **"+entry.prize+"** ended with no valid entries.");
+    recordMod(entry.guildId,"Giveaway ended",entry.prize);
+    return true;
+  }
+  async function rerollGiveaway(messageId,guild) {
+    const entry=state.giveaways[messageId];if(!entry||!entry.ended)return {ok:false,reason:"This giveaway has not ended or could not be found."};
+    const previous=entry.winnerIds||[];
+    const pool=entrantsOf(entry).filter(id=>!previous.includes(id));
+    if(!pool.length)return {ok:false,reason:"There are no additional eligible entrants to reroll."};
+    const winner=pool[Math.floor(Math.random()*pool.length)];entry.winnerIds=[...previous,winner];saveState();
+    const channel=await guild.channels.fetch(entry.channelId).catch(()=>null);
+    if(channel?.isTextBased())await channel.send({content:"🔄 New giveaway winner for **"+entry.prize+"**: <@"+winner+">!",allowedMentions:{users:[winner]}});
+    await refresh(entry,messageId,guild);
+    return {ok:true,winner};
+  }
+  async function handleButton(i) {
+    if(!i.isButton()||!i.customId.startsWith("giveaway:"))return false;
+    const [,action,id]=i.customId.split(":");
+    const entry=state.giveaways[id];
+    if(!entry||entry.guildId!==i.guildId)return i.reply({content:"This giveaway could not be found.",ephemeral:true});
+    if(action==="enter"||action==="leave") {
+      if(entry.ended||entry.ends<=Date.now())return i.reply({content:"This giveaway has ended.",ephemeral:true});
+      const list=entrantsOf(entry),at=list.indexOf(i.user.id);
+      if(action==="enter"&&at<0)list.push(i.user.id);
+      if(action==="leave"&&at>=0)list.splice(at,1);
+      entry.entrants=list;saveState();
+      const channel=await i.guild.channels.fetch(entry.channelId).catch(()=>null),message=channel?.isTextBased()?await channel.messages.fetch(id).catch(()=>null):null;
+      if(message)await message.edit({embeds:[buildEmbed(entry)]}).catch(()=>{});
+      return i.reply({content:action==="enter"?(at<0?"🎉 You're entered! Good luck.":"You're already entered."):(at>=0?"Your entry has been removed.":"You weren't entered."),ephemeral:true});
+    }
+    if(action==="end"||action==="reroll") {
+      const allowed=i.user.id===entry.hostId||i.memberPermissions?.has?.("ManageGuild")||i.memberPermissions?.has?.("Administrator");
+      if(!allowed)return i.reply({content:"Only the giveaway host or a server manager can use this control.",ephemeral:true});
+      if(action==="end") {
+        if(entry.ended)return i.reply({content:"This giveaway has already ended.",ephemeral:true});
+        await i.deferReply({ephemeral:true});
+        await endGiveaway(id,i.guild);
+        return i.editReply("Giveaway ended and winner(s) selected.");
+      }
+      await i.deferReply({ephemeral:true});
+      const result=await rerollGiveaway(id,i.guild);
+      return i.editReply(result.ok?"New winner selected: <@"+result.winner+">":"❌ "+result.reason);
+    }
+    return i.reply({content:"Unknown giveaway action.",ephemeral:true});
+  }
+  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton};
 }
 module.exports = { createGiveawayFeature };
