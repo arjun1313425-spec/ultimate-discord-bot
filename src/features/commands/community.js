@@ -24,8 +24,8 @@ if(n==="mcactivity"){
  if(!/^[a-zA-Z0-9.-]+$/.test(host))return i.reply({content:"Enter a valid Minecraft Java server hostname or IP address.",flags:MessageFlags.Ephemeral});
  await i.deferReply({flags:replyFlags(i.guild.id)});
  try{
-  if(current){const oldChannel=await client.channels.fetch(current.channelId).catch(()=>null),oldMessage=oldChannel?.isTextBased()?await oldChannel.messages.fetch(current.messageId).catch(()=>null):null;if(oldMessage)await oldMessage.delete().catch(()=>{});}
   await minecraftActivity.setup(i.guild,i.channel,host,port);
+  if(current){const oldChannel=await client.channels.fetch(current.channelId).catch(()=>null),oldMessage=oldChannel?.isTextBased()?await oldChannel.messages.fetch(current.messageId).catch(()=>null):null;if(oldMessage)await oldMessage.delete().catch(()=>{});}
   return i.editReply("📊 Minecraft activity monitoring started in this channel for **"+host+(port===25565?"":":"+port)+"**. The graph will build its 24-hour history as samples are collected.");
  }catch(error){console.error("[mcactivity] Setup failed:",error);return i.editReply("Could not start Minecraft activity monitoring. Check the server address and make sure NOTKING can send messages and embeds here.");}
 }
