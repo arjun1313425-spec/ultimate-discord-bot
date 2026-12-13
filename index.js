@@ -450,9 +450,9 @@ const descriptions=Object.fromEntries(commands.flatMap(command=>expandHelpComman
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
-const menuEmoji=value=>{const match=String(value||"").match(/^<a?:([A-Za-z0-9_]+):(\\d+)>$/);return match?{id:match[2],name:match[1],animated:String(value).startsWith("<a:")}:value;};
-const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
-const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("Explore more categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key)||group.emoji),default:group.key===selected})));
+const menuEmoji=(value,fallback)=>{const raw=String(value||"").trim();if(!raw)return fallback; if(/^<a?:[A-Za-z0-9_]+:\\d{17,20}>$/.test(raw)||/^\\d{15,}$/.test(raw)||/[<>]/.test(raw))return fallback;return raw;};
+const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
+const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("Explore more categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
 const countCommand=command=>1+(command.options||[]).reduce((sum,option)=>sum+(option.type===1||option.type===2?countCommand(option):0),0);
 const totalCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name)).reduce((sum,command)=>sum+countCommand(command),0);
 const categoryCount=mainGroups.length+moreGroups.length;
