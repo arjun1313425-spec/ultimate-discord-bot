@@ -66,7 +66,7 @@ function createCustomizationHandler(deps){
      options.push({label:"Restore default",value:"__default__",description:"Use the built-in emoji for this slot.",default:!state.globalEmojis?.[slot]});
      rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("customize:emoji:"+slot+":"+p).setPlaceholder("Select an emoji").addOptions(options)));
      if(total>1)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.max(0,p-1)).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(p===0),new ButtonBuilder().setCustomId("customize:pageemoji:"+slot+":"+Math.min(total-1,p+1)).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(p===total-1),new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Back").setStyle(ButtonStyle.Secondary)));
-     if(state.globalEmojiAssets?.[slot]?.url)embed.setThumbnail(state.globalEmojiAssets[slot].url);
+     const savedAsset=state.globalEmojiAssets?.[slot];if(savedAsset?.imageData)embed.setThumbnail("attachment://notking-emoji-"+slot+"."+(savedAsset.extension||"png"));else if(savedAsset?.url)embed.setThumbnail(savedAsset.url);
      embed.addFields({name:"Selected slot",value:selected.label,inline:true},{name:"Current emoji",value:state.globalEmojis?.[slot]||selected.fallback,inline:true},{name:"Server emoji library",value:String(emojis.length)+" available • Page "+(p+1)+"/"+total,inline:true});
     }
    }
@@ -85,7 +85,8 @@ function createCustomizationHandler(deps){
    embed.addFields({name:"Global brand mark",value:state.globalBrandEmoji||"✦"},{name:"Bot username / avatar",value:"Use /botname and /botavatar. These change the actual global Discord bot profile."});
   }
   if(page==="emojis"&&slot){if(!rows.some(r=>r.components?.some(c=>c.data?.custom_id?.startsWith("customize:pageemoji:"))))rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));}else if(page!=="home")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));
-  return {embeds:[embed],components:rows};
+  const savedAsset=slot?state.globalEmojiAssets?.[slot]:null;const files=savedAsset?.imageData?[{attachment:Buffer.from(savedAsset.imageData,"base64"),name:"notking-emoji-"+slot+"."+(savedAsset.extension||"png")}]:[];
+  return {embeds:[embed],components:rows,...(files.length?{files}:{})};
  };
  return async function handleCustomization(i){
   const customId=String(i.customId||"");
@@ -137,7 +138,7 @@ function createCustomizationHandler(deps){
    const [, ,slot,pageText]=customId.split(":");if(!slots.some(s=>s.key===slot))return i.reply({content:"Unknown emoji slot.",flags:MessageFlags.Ephemeral});
    const picked=i.values[0];
    if(picked==="__default__"){delete state.globalEmojis[slot];if(state.globalEmojiAssets)delete state.globalEmojiAssets[slot];}
-   else{const emoji=i.guild.emojis.cache.get(picked);if(!emoji)return i.reply({content:"That emoji is no longer available. Reopen the dashboard and choose another.",flags:MessageFlags.Ephemeral});state.globalEmojis[slot]=emoji.toString();state.globalEmojiAssets ||= {};state.globalEmojiAssets[slot]={id:emoji.id,name:emoji.name,animated:Boolean(emoji.animated),url:"https://cdn.discordapp.com/emojis/"+emoji.id+"."+(emoji.animated?"gif":"png")+"?size=128&quality=lossless"};}
+   else{const emoji=i.guild.emojis.cache.get(picked);if(!emoji)return i.reply({content:"That emoji is no longer available. Reopen the dashboard and choose another.",flags:MessageFlags.Ephemeral});state.globalEmojis[slot]=emoji.toString();state.globalEmojiAssets ||= {};const extension=emoji.animated?"gif":"png",url="https://cdn.discordapp.com/emojis/"+emoji.id+"."+extension+"?size=128&quality=lossless";let imageData=null;try{const response=await fetch(url);if(response.ok){const bytes=Buffer.from(await response.arrayBuffer());if(bytes.length<=300000)imageData=bytes.toString("base64");}}catch(error){console.warn("[customize] Could not cache emoji image:",error.message);}state.globalEmojiAssets[slot]={id:emoji.id,name:emoji.name,animated:Boolean(emoji.animated),url,imageData,extension};}
    saveState();return i.update(panel("emojis",slot,Number(pageText)||0,"Saved globally."));
   }
   if(i.isButton()&&customId.startsWith("customize:pageemoji:")){
