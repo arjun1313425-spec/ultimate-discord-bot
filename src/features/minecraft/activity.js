@@ -5,52 +5,76 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
  state.mcActivity ||= {};
  function chartUrl(history){
   const now=Date.now(),buckets=[],labels=[];
-  // Keep the graph chronological: oldest hour on the left, current hour on the right.
   for(let index=0;index<24;index++){
    const start=now-(24-index)*HOUR,end=start+HOUR;
    const values=history.filter(point=>Number.isFinite(point.at)&&point.at>=start&&point.at<end&&Number.isFinite(point.online)).map(point=>point.online);
    buckets.push(values.length?Math.round(values.reduce((sum,value)=>sum+value,0)/values.length):null);
-   labels.push(index===0?"-24h":index===23?"Now":"-"+(24-index)+"h");
+   labels.push(index===0?"24h ago":index===23?"Now":"-"+(24-index)+"h");
   }
+  const valid=buckets.filter(Number.isFinite),peak=valid.length?Math.max(...valid):0;
   const config={
    type:"bar",
    data:{labels,datasets:[{
-    label:"Average players online",
-    data:buckets,
-    backgroundColor:"rgba(155,92,255,0.78)",
-    hoverBackgroundColor:"#C084FC",
-    borderColor:"#9B5CFF",
-    borderWidth:1,
-    borderRadius:5,
-    borderSkipped:false,
-    barPercentage:0.78,
-    categoryPercentage:0.84
+    label:"Average players",data:buckets,
+    backgroundColor:buckets.map((value,index)=>index===23?"rgba(52,211,153,0.9)":"rgba(139,92,246,0.78)"),
+    hoverBackgroundColor:"#C4B5FD",
+    borderColor:buckets.map((value,index)=>index===23?"#34D399":"#A78BFA"),
+    borderWidth:1,borderRadius:7,borderSkipped:false,barPercentage:0.72,categoryPercentage:0.82
    }]},
    options:{
     responsive:true,
     plugins:{
      legend:{display:false},
-     title:{display:true,text:"Minecraft Player Activity • Last 24 Hours",color:"#F3F4F6",font:{size:16}},
-     tooltip:{callbacks:{label:context=>context.parsed.y===null?"No sample recorded":context.parsed.y+" average players"}}
+     title:{display:true,text:"PLAYER ACTIVITY  /  LAST 24 HOURS",color:"#F8FAFC",font:{size:18,weight:"bold"},padding:{top:14,bottom:22}},
+     subtitle:{display:true,text:"Hourly average • "+valid.length+" of 24 hours recorded • Peak "+peak,color:"#A5B4FC",font:{size:12},padding:{bottom:10}},
+     tooltip:{backgroundColor:"#111827",titleColor:"#E9D5FF",bodyColor:"#F8FAFC",borderColor:"#8B5CF6",borderWidth:1,displayColors:false,callbacks:{label:context=>context.parsed.y===null?"No sample recorded":context.parsed.y+" average players online"}}
     },
     scales:{
-     x:{ticks:{color:"#B8B8CE",maxTicksLimit:8},grid:{display:false}},
-     y:{beginAtZero:true,grace:"5%",ticks:{precision:0,color:"#B8B8CE"},grid:{color:"rgba(130,130,160,0.18)"},title:{display:true,text:"Average players online",color:"#B8B8CE"}}
+     x:{ticks:{color:"#C4B5FD",maxTicksLimit:8,font:{size:11}},grid:{display:false},border:{display:false}},
+     y:{beginAtZero:true,grace:"12%",ticks:{precision:0,color:"#CBD5E1",font:{size:11}},grid:{color:"rgba(148,163,184,0.13)"},border:{display:false},title:{display:true,text:"PLAYERS",color:"#94A3B8",font:{size:10,weight:"bold"}}}
     },
-    layout:{padding:12}
+    layout:{padding:{left:12,right:18,bottom:12}}
    }
   };
-  return "https://quickchart.io/chart?width=1000&height=480&devicePixelRatio=2&format=png&backgroundColor=%23171824&c="+encodeURIComponent(JSON.stringify(config));
+  return "https://quickchart.io/chart?width=1200&height=560&devicePixelRatio=2&format=png&backgroundColor=%230B1020&c="+encodeURIComponent(JSON.stringify(config));
  }
  function dashboard(entry,history,status){
-  const cutoff=Date.now()-HOUR,recent=history.filter(point=>point.at>=cutoff&&Number.isFinite(point.online));
-  const firstRecent=recent[0],change=status.playersOnline-(firstRecent?.online??status.playersOnline);
-  const uptime=history.length>1?Math.round(history.filter(point=>point.onlineStatus).length/history.length*100):null;
-  return {embeds:[new EmbedBuilder().setColor(status.online?0x8B5CF6:0xE05252).setTitle("📊 Minecraft Real-Time Activity").setDescription((status.online?"🟢 **SERVER ONLINE**":"🔴 **SERVER OFFLINE**")+"\n**"+entry.host+(entry.port===25565?"":":"+entry.port)+"**").addFields({name:"👥 Players Online",value:"**"+status.playersOnline+" / "+(status.playersMax||"—")+"**",inline:true},{name:"📈 Last Hour",value:(change>0?"▲ +":change<0?"▼ ":"• ")+change+" players",inline:true},{name:"🕒 Samples Saved",value:history.length.toLocaleString(),inline:true},{name:"📡 Response",value:status.ping+" ms",inline:true},{name:"📊 Recorded Availability",value:uptime===null?"Collecting data…":uptime+"% (since monitoring began)",inline:true},{name:"🔄 Updated",value:"<t:"+Math.floor(Date.now()/1000)+":R>",inline:true}).setImage(chartUrl(history)).setFooter({text:"NOTKING • Live Minecraft Activity • Samples every minute"}).setTimestamp()],allowedMentions:{parse:[]}};
+  const now=Date.now(),cutoff=now-HOUR;
+  const recent=history.filter(point=>Number.isFinite(point.at)&&point.at>=cutoff&&Number.isFinite(point.online));
+  const firstRecent=recent[0],change=firstRecent?status.playersOnline-firstRecent.online:0;
+  const changeText=!firstRecent?"Collecting baseline":change>0?"▲  "+change+" players":change<0?"▼  "+Math.abs(change)+" players":"●  No change";
+  const changeColor=change>0?"🟢":change<0?"🔴":"⚪";
+  const valid=history.filter(point=>Number.isFinite(point.online));
+  const peak=valid.length?Math.max(...valid.map(point=>point.online)):status.playersOnline;
+  const average=valid.length?Math.round(valid.reduce((sum,point)=>sum+point.online,0)/valid.length):status.playersOnline;
+  const onlineSamples=history.filter(point=>point.onlineStatus===true).length;
+  const uptime=history.length>1?Math.round(onlineSamples/history.length*100):null;
+  const oldest=history.find(point=>Number.isFinite(point.at));
+  const monitoring=oldest?Math.max(1,Math.floor((now-oldest.at)/HOUR))+"h monitored":"Starting";
+  const address=entry.host+(entry.port===25565?"":":"+entry.port);
+  const embed=new EmbedBuilder()
+   .setColor(status.online?0x22C55E:0xEF4444)
+   .setAuthor({name:"NOTKING  /  MINECRAFT ANALYTICS",iconURL:"https://api.mcstatus.io/v2/icon/"+encodeURIComponent(address)})
+   .setTitle(status.online?"🟢  Server is Online":"🔴  Server is Offline")
+   .setDescription("**"+address+"**\n"+(status.online?"The server is responding and accepting status checks.":"The server did not respond to the latest status check.")+"\n\n**LIVE PLAYER COUNT**\n**"+status.playersOnline+" / "+(status.playersMax||"—")+"**")
+   .addFields(
+    {name:"📈  PLAYER CHANGE",value:changeColor+" "+changeText,inline:true},
+    {name:"⚡  PING",value:status.online?status.ping+" ms":"—",inline:true},
+    {name:"🏆  PEAK PLAYERS",value:String(peak),inline:true},
+    {name:"📊  AVERAGE PLAYERS",value:String(average),inline:true},
+    {name:"🟩  RECORDED UPTIME",value:uptime===null?"Collecting data":uptime+"%",inline:true},
+    {name:"🕒  MONITORING",value:monitoring,inline:true}
+   )
+   .setImage(chartUrl(history))
+   .setFooter({text:"NOTKING • Minecraft Activity • Updated"})
+   .setTimestamp(new Date(now));
+  return {embeds:[embed],allowedMentions:{parse:[]}};
  }
  async function setup(guild,channel,host,port){
-  const result=await fetchMcStatus(host,port),status=mcStatusText(result),now=Date.now(),entry={guildId:guild.id,channelId:channel.id,host,port,messageId:null,createdAt:now,history:[{at:now,online:status.playersOnline,onlineStatus:status.online}]};
-  const message=await channel.send(dashboard(entry,entry.history,status));entry.messageId=message.id;state.mcActivity[guild.id]=entry;saveState();return entry;
+  const result=await fetchMcStatus(host,port),status=mcStatusText(result),now=Date.now();
+  const entry={guildId:guild.id,channelId:channel.id,host,port,messageId:null,createdAt:now,history:[{at:now,online:status.playersOnline,onlineStatus:status.online}]};
+  const message=await channel.send(dashboard(entry,entry.history,status));
+  entry.messageId=message.id;state.mcActivity[guild.id]=entry;saveState();return entry;
  }
  async function poll(client){
   for(const [guildId,entry] of Object.entries(state.mcActivity||{})){try{
