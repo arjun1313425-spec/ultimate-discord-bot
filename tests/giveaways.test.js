@@ -52,7 +52,7 @@ test("dashboard shows giveaway counts and actionable controls",()=>{
  assert.equal(embed.title,"🎉 NOTKING • GIVEAWAY DASHBOARD");
  assert.deepEqual(embed.fields.slice(0,3).map(x=>x.value),["1","1","2"]);
  assert.equal(payload.components.length,3);
- const ids=payload.components.flatMap(row=>row.components.map(button=>button.custom_id));
+ const ids=payload.components.flatMap(row=>row.components.map(button=>button.data.custom_id));
  assert.ok(ids.some(id=>id.startsWith("giveawaydash:end:active:")));
  assert.ok(ids.some(id=>id.startsWith("giveawaydash:reroll:ended:")));
 });
