@@ -140,9 +140,9 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
       else if(g.ended)rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("giveawaydash:reroll:"+id+":"+page).setLabel("Reroll: "+String(g.prize||"Giveaway").slice(0,45)).setStyle(ButtonStyle.Secondary)));
     }
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("giveawaydash:page:"+Math.max(0,page-1)).setLabel("◀ Previous").setStyle(ButtonStyle.Secondary).setDisabled(page===0),
+      new ButtonBuilder().setCustomId("giveawaydash:prev:"+page).setLabel("◀ Previous").setStyle(ButtonStyle.Secondary).setDisabled(page===0),
       new ButtonBuilder().setCustomId("giveawaydash:refresh:"+page).setLabel("Refresh").setEmoji("🔄").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("giveawaydash:page:"+Math.min(totalPages-1,page+1)).setLabel("Next ▶").setStyle(ButtonStyle.Secondary).setDisabled(page>=totalPages-1)
+      new ButtonBuilder().setCustomId("giveawaydash:next:"+page).setLabel("Next ▶").setStyle(ButtonStyle.Secondary).setDisabled(page>=totalPages-1)
     ));
     return {embeds:[embed],components:rows};
   }
@@ -152,6 +152,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const allowed=i.user.id===i.guild?.ownerId||i.memberPermissions?.has?.("ManageGuild")||i.memberPermissions?.has?.("Administrator");
     if(!allowed)return i.reply({content:"🔒 You need Manage Server permission to manage giveaways.",ephemeral:true});
     if(action==="page"||action==="refresh")return i.update(dashboardPayload(i.guildId,Number(target)||0));
+    if(action==="prev"||action==="next")return i.update(dashboardPayload(i.guildId,Math.max(0,Number(target)||0)+(action==="prev"?-1:1)));
     await i.deferUpdate();
     if(action==="end"){const entry=state.giveaways[target];if(entry&&entry.guildId===i.guildId&&!entry.ended)await endGiveaway(target,i.guild);}
     else if(action==="reroll"){const entry=state.giveaways[target];if(entry?.guildId===i.guildId&&entry.ended)await rerollGiveaway(target,i.guild);}
