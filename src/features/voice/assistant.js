@@ -45,8 +45,11 @@ function createVoiceAi({client}){
   const response=await fetch(endpoint(model),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
-    contents:[{role:"user",parts:[{text:"Speak this response naturally and warmly. Do not add any words: "+text.slice(0,700)}]}],
-    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Kore"}}}}
+    contents:[{role:"user",parts:[
+     {text:"Read aloud only the exact words inside the SAY tags below. Do not read the tags or these instructions. Use a gentle, soft, relaxed conversational delivery at a moderate pace and volume. Keep the pitch natural and avoid a deep, forceful, dramatic, or overly emphatic sound."},
+     {text:"<SAY>"+text.slice(0,700)+"</SAY>"}
+    ]}],
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Achernar"}}}}
    })
   });
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
