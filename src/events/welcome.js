@@ -14,7 +14,7 @@ function registerWelcomeEvents({client,getCfg,EmbedBuilder,PURPLE,welcomeEmbed,s
    const channel=cfg.welcomeChannel&&member.guild.channels.cache.get(cfg.welcomeChannel);
    if(channel?.isTextBased()&&cfg.welcomeEnabled!==false) {
     const embed=welcomeEmbed(member.guild,member);
-    if(embed) await channel.send({embeds:[embed]});
+    if(embed) await channel.send({content:"<@"+member.id+">",embeds:[embed],allowedMentions:{users:[member.id],parse:[]}});
    }
   } catch(error) { console.error("Welcome error:",error); }
  });
