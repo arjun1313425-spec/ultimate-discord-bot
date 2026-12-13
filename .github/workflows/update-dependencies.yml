@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: "20"
           cache: npm
+      - name: Refresh lockfile for declared dependencies
+        run: npm install --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
       - name: Update compatible dependencies
