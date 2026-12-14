@@ -13,7 +13,7 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
       history.samples=history.samples.filter(sample=>Number.isFinite(sample.at)&&sample.at>=cutoff&&sample.at<=now);
     }
     if(status.online){
-      if(!history.onlineSince)history.onlineSince=now;
+      if(!history.onlineSince||(last&&now-last.at>90000))history.onlineSince=now;
       history.peakPlayers=Math.max(Number(history.peakPlayers)||0,Math.max(0,status.playersOnline));
     }else history.onlineSince=null;
     history.lastChecked=now;
