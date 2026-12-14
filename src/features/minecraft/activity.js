@@ -24,7 +24,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
     plugins:{
      legend:{display:false},
      title:{display:true,text:"PLAYER ACTIVITY  /  ROLLING LAST 5 DAYS",color:"#F8FAFC",font:{size:18,weight:"bold"},padding:{top:14,bottom:22}},
-     subtitle:{display:true,text:"One-minute samples • "+valid.length+" samples • Peak "+peak+" • IST",color:"#A5B4FC",font:{size:12},padding:{bottom:10}},
+     subtitle:{display:true,text:"One-minute samples • "+valid.length+" samples • Peak "+peak+" • Rolling 5-day window",color:"#A5B4FC",font:{size:12},padding:{bottom:10}},
      tooltip:{backgroundColor:"#111827",titleColor:"#E9D5FF",bodyColor:"#F8FAFC",borderColor:"#8B5CF6",borderWidth:1,displayColors:false}
     },
     scales:{
@@ -56,7 +56,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
  async function setup(guild,channel,host,port,name){
   const result=await fetchMcStatus(host,port),status=mcStatusText(result),now=Date.now();
   const entry={guildId:guild.id,channelId:channel.id,host,port,name:String(name||host).trim(),messageId:null,createdAt:now,history:[{at:now,online:status.playersOnline,onlineStatus:status.online}]};
-  try{entry.chartUrl=await chartUrl(entry.history);}catch(chartError){console.error("[mcactivity] Initial chart creation failed:",chartError?.message||chartError);}
+  try{entry.chartUrl=await chartUrl(entry.history);entry.lastChartAt=now;}catch(chartError){console.error("[mcactivity] Initial chart creation failed:",chartError?.message||chartError);}
   const message=await channel.send(dashboard(entry,entry.history,status));
   entry.messageId=message.id;state.mcActivity[guild.id]=entry;saveState();return entry;
  }
@@ -72,7 +72,7 @@ function createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,
    if(!channel?.isTextBased())continue;
    const message=await channel.messages.fetch(entry.messageId).catch(()=>null);
    if(!message){delete state.mcActivity[guildId];saveState();continue;}
-   try{entry.chartUrl=await chartUrl(entry.history);}catch(chartError){console.error("[mcactivity] Chart refresh failed:",chartError?.message||chartError);}
+   if(!entry.chartUrl||now-(Number(entry.lastChartAt)||0)>=5*60*1000){try{entry.chartUrl=await chartUrl(entry.history);entry.lastChartAt=now;}catch(chartError){console.error("[mcactivity] Chart refresh failed:",chartError?.message||chartError);}}
    await message.edit(dashboard(entry,entry.history,status));saveState();
   }catch(error){const message=String(error?.message||error);if(!/timeout|aborted/i.test(message))console.error("[mcactivity] Poll failed for "+guildId+":",message);}}
  }
