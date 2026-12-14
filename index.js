@@ -375,7 +375,7 @@ new SlashCommandBuilder().setName("247").setDescription("Keep NOTKING connected 
 const isBotOwner=user=>user?.id===BOT_OWNER_ID;
 const {createStaffChecker}=require("./src/core/permissions");
 const staff=createStaffChecker({getCfg,PermissionFlagsBits,BOT_OWNER_ID});
-const {mcPanelPayload,updateMcPanel}=createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus});
+const {mcPanelPayload,updateMcPanel}=createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus,state,saveState});
 const minecraftActivity=createMinecraftActivity({EmbedBuilder,fetchMcStatus,mcStatusText,state,saveState});
 const replyFlags=guildId=>MessageFlags.Ephemeral;
 const globalPanelDesign=(key,embed)=>{const d={...(state.globalCustomization?.studio?.panels||{}),...(state.globalCustomization?.panels?.[key]||{})};if(d.title)embed.setTitle(d.title);if(d.description)embed.setDescription(d.description);const raw=String(d.color||"").replace(/^#/,"");if(/^[0-9a-f]{6}$/i.test(raw))embed.setColor(parseInt(raw,16));for(const [control,value] of Object.entries(d.buttons||{})){if(!control.startsWith("field:"))continue;const target=control.slice(6),parts=String(value).split("|"),fields=(embed.data.fields||[]).map(f=>f.name===target?{...f,name:(parts[0]||f.name).slice(0,256),...(parts[1]!==undefined?{value:parts.slice(1).join("|").slice(0,1024)}:{})}:f);embed.setFields(fields);}return embed;};
