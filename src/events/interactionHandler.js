@@ -34,7 +34,7 @@ const {createModerationAdminCommandHandler}=loadFeatureModule("commands/moderati
 const {createExtraCommandHandler}=loadFeatureModule("commands/extra",()=>require("../features/commands/extra"),{createExtraCommandHandler:unavailableFactory});
 
 function createInteractionHandler(deps){
- const {giveawayFeature,minecraftActivity,ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
+ const {giveawayFeature,minecraftActivity,minecraftStats,ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
  const handleTicketApplicationInteraction=createTicketApplicationHandler(deps);
  const handleMinecraftInteraction=createMinecraftInteractionHandler(deps);
  const handleSetupInteraction=createSetupInteractionHandler(deps);
@@ -89,27 +89,50 @@ if(i.isButton()&&i.customId.startsWith("giveawaydash:"))return giveawayFeature.h
 if(i.isButton()&&i.customId.startsWith("giveaway:"))return giveawayFeature.handleButton(i);
 if(!i.isChatInputCommand())return;const n=i.commandName;
 if(n==="mcactivity"){
- const sub=i.options.getSubcommand();
- const entry=state.mcActivity?.[i.guild.id];
+ const sub=i.options.getSubcommand(),guildId=i.guild.id;
  if(sub==="setup"){
-  const host=i.options.getString("host").trim(),name=i.options.getString("name").trim(),port=i.options.getInteger("port")||25565;
-  if(!/^[a-zA-Z0-9.-]+$/.test(host))return i.reply({content:"Enter a valid Minecraft server hostname or IP address.",flags:MessageFlags.Ephemeral});
+  const host=i.options.getString("host")?.trim(),name=i.options.getString("name")?.trim(),port=i.options.getInteger("port")||25565;
+  if(!host||!/^[a-zA-Z0-9.-]+$/.test(host))return i.reply({content:"Enter a valid Minecraft server hostname or IP address.",flags:MessageFlags.Ephemeral});
   if(!name)return i.reply({content:"Please provide a server name for the activity panel.",flags:MessageFlags.Ephemeral});
   await i.deferReply({flags:MessageFlags.Ephemeral});
-  try{await minecraftActivity.setup(i.guild,i.channel,host,port,name);return i.editReply({content:"✅ Minecraft activity panel created for **"+name.replace(/[*_~`|]/g,"").slice(0,80)+"**."});}
-  catch(error){console.error("[mcactivity] Setup failed:",error);return i.editReply({content:"Could not create the activity panel. Check the host, port and bot permissions."});}
+  try{
+   await fetchMcStatus(host,port);
+   minecraftStats.setup(guildId,host,port);
+   try{
+    await minecraftActivity.setup(i.guild,i.channel,host,port,name);
+    return i.editReply({content:"✅ **"+name.replace(/[*_~`|]/g,"").slice(0,80)+"** is now monitored. Player samples and peak-player statistics are saved for 30 days, independently of the dashboard message."});
+   }catch(panelError){
+    console.error("[mcactivity] Dashboard creation failed; background monitoring remains enabled:",panelError);
+    return i.editReply({content:"✅ Background monitoring is enabled for **"+host+":"+port+"** and will keep collecting 30-day statistics even without an activity dashboard. I could not post the graph; check channel permissions and try /mcactivity setup again."});
+   }
+  }catch(error){
+   console.error("[mcactivity] Setup failed:",error);
+   return i.editReply({content:"Could not start monitoring. Check the host and port, then try again."});
+  }
  }
  if(sub==="status"){
-  if(!entry)return i.reply({content:"No Minecraft activity panel is configured. Use /mcactivity setup first.",flags:MessageFlags.Ephemeral});
-  return i.reply({content:"**Minecraft Activity Monitor**\n**Name:** "+(entry.name||entry.host)+"\n**Host:** `"+entry.host+":"+entry.port+"`\n**Samples:** "+(entry.history?.length||0)+"\n**History:** Rolling 5 days",flags:MessageFlags.Ephemeral});
+  const monitors=minecraftStats.list(guildId);
+  if(!monitors.length)return i.reply({content:"No Minecraft servers are being monitored. Use /mcactivity setup to start tracking and create the activity graph.",flags:MessageFlags.Ephemeral});
+  const panel=state.mcActivity?.[guildId];
+  const lines=monitors.map(monitor=>{
+   const history=state.mcServerStats?.[monitor.key]||{};
+   const samples=Array.isArray(history.samples)?history.samples:[];
+   const avg=samples.length?Math.round(samples.reduce((sum,sample)=>sum+Math.max(0,Number(sample.players)||0),0)/samples.length):0;
+   return "• **"+monitor.host+":"+monitor.port+"** — "+samples.length+" samples, average "+avg+", peak "+(Number(history.peakPlayers)||0);
+  });
+  return i.reply({content:"**Minecraft Activity Monitoring**\n"+lines.join("\n")+"\n\nHistory retention: **30 days**. Background collection does not depend on the status or activity dashboard message."+(panel?"\nActivity graph: configured in <#"+panel.channelId+">.":"\nActivity graph: no dashboard currently configured."),flags:MessageFlags.Ephemeral});
  }
  if(sub==="disable"){
-  if(!entry)return i.reply({content:"No Minecraft activity panel is configured.",flags:MessageFlags.Ephemeral});
-  await i.deferReply({flags:MessageFlags.Ephemeral});
-  const channel=await i.client.channels.fetch(entry.channelId).catch(()=>null);
-  if(channel&&entry.messageId){const message=await channel.messages.fetch(entry.messageId).catch(()=>null);if(message)await message.delete().catch(()=>{});}
-  delete state.mcActivity[i.guild.id];saveState();
-  return i.editReply({content:"Minecraft activity monitoring has been disabled and its panel removed."});
+  const monitors=minecraftStats.list(guildId);
+  for(const monitor of monitors)minecraftStats.disable(guildId,monitor.host,monitor.port);
+  const panel=state.mcActivity?.[guildId];
+  if(panel){
+   const channel=await i.client.channels.fetch(panel.channelId).catch(()=>null);
+   if(channel&&panel.messageId){const message=await channel.messages.fetch(panel.messageId).catch(()=>null);if(message)await message.delete().catch(()=>{});}
+   delete state.mcActivity[guildId];saveState();
+  }
+  if(!monitors.length&&!panel)return i.reply({content:"No Minecraft activity monitor is configured.",flags:MessageFlags.Ephemeral});
+  return i.reply({content:"Minecraft activity monitoring has been disabled and its dashboard removed. Saved historical samples remain available in storage.",flags:MessageFlags.Ephemeral});
  }
 }
 
