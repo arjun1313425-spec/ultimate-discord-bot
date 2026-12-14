@@ -12,7 +12,7 @@ if(n==="mcmonitor"){
  const sub=i.options.getSubcommand();
  if(sub==="status"){
   const entries=minecraftStats.list(i.guild.id);
-  const content=entries.length?"**Configured Minecraft monitors**\\n"+entries.map(entry=>"• `"+entry.host+(entry.port===25565?"":":"+entry.port)+"`").join("\\n"):"No Minecraft monitors configured. Run `/mcmonitor setup` to start tracking."; 
+  const content=entries.length?"**Configured Minecraft monitors**\n"+entries.map(entry=>"• `"+entry.host+(entry.port===25565?"":":"+entry.port)+"`").join("\n"):"No Minecraft monitors configured. Run `/mcmonitor setup` to start tracking."; 
   return i.reply({content,flags:MessageFlags.Ephemeral});
  }
  const host=i.options.getString("host",true).trim(),port=i.options.getInteger("port")||25565;
