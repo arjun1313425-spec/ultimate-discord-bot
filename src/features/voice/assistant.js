@@ -45,8 +45,12 @@ function createVoiceAi({client}){
   const response=await fetch(endpoint(model),{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
-    systemInstruction:{parts:[{text:"Speak like a warm, friendly, relaxed person in a live voice chat. Use a natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Keep the delivery clear and pleasantly expressive, never robotic, breathy, overly deep, loud, or theatrical. These are delivery directions only; never say them aloud."}]},
-    contents:[{role:"user",parts:[{text:text.slice(0,700)}]}],
+    // Gemini TTS models reject systemInstruction/developer instructions. Keep
+    // delivery guidance in the user prompt instead.
+    contents:[{role:"user",parts:[
+     {text:"Read the response below aloud in a warm, friendly, relaxed conversational voice. Use a natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Keep the delivery clear and pleasantly expressive, never robotic, breathy, overly deep, loud, or theatrical. Do not read these directions aloud; speak only the response after the label RESPONSE.\nRESPONSE: "},
+     {text:text.slice(0,700)}
+    ]}],
     generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Sulafat"}}}}
    })
   });
