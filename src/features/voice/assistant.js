@@ -47,11 +47,13 @@ function createVoiceAi({client}){
    body:JSON.stringify({
     // Gemini TTS models reject systemInstruction/developer instructions. Keep
     // delivery guidance in the user prompt instead.
-    contents:[{role:"user",parts:[
-     {text:"Read the response below aloud in a warm, friendly, relaxed conversational voice. Use a natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Keep the delivery clear and pleasantly expressive, never robotic, breathy, overly deep, loud, or theatrical. Do not read these directions aloud; speak only the response after the label RESPONSE.\nRESPONSE: "},
-     {text:text.slice(0,700)}
-    ]}],
-    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:process.env.GEMINI_TTS_VOICE||"Sulafat"}}}}
+    contents:[{role:"user",parts:[{
+     // Gemini 3.8 TTS treats text as the exact transcript. Keep delivery
+     // guidance in speechMetadata.style so it is not spoken aloud.
+     text:text.slice(0,700),
+     speechMetadata:{style:"Warm, friendly, relaxed conversational voice. Natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Clear and pleasantly expressive; never robotic, breathy, overly deep, loud, or theatrical."}
+    }]}],
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{voice:process.env.GEMINI_TTS_VOICE||"Kore"}}}
    })
   });
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
