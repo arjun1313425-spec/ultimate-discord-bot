@@ -1,25 +1,5 @@
 "use strict";
 function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,mcStatusText,fetchMcStatus,state,saveState}) {
-  function recordStats(entry,result){
-    if(!state)return;
-    const status=mcStatusText(result),now=Date.now(),key=String(entry.host).toLowerCase()+":"+entry.port;
-    state.mcServerStats ||= {};
-    const history=state.mcServerStats[key]||{samples:[],onlineSince:null,peakPlayers:0};
-    history.samples=Array.isArray(history.samples)?history.samples:[];
-    const last=history.samples[history.samples.length-1];
-    if(!last||now-last.at>=55000){
-      history.samples.push({at:now,players:status.online?Math.max(0,status.playersOnline):0});
-      const cutoff=now-30*24*60*60*1000;
-      history.samples=history.samples.filter(sample=>Number.isFinite(sample.at)&&sample.at>=cutoff&&sample.at<=now);
-    }
-    if(status.online){
-      if(!history.onlineSince||(last&&now-last.at>90000))history.onlineSince=now;
-      history.peakPlayers=Math.max(Number(history.peakPlayers)||0,Math.max(0,status.playersOnline));
-    }else history.onlineSince=null;
-    history.lastChecked=now;
-    state.mcServerStats[key]=history;
-    if(saveState)saveState();
-  }
   function mcPanelPayload(host,port,result,design={}){
     const s=mcStatusText(result),address=host+(port===25565?"":":"+port),online=s.online;
     const cleanMotd=String(s.motd||"").replace(/§[0-9A-FK-OR]/gi,"").replace(/\s+/g," ").trim();
@@ -55,7 +35,6 @@ function createMinecraftPanel({EmbedBuilder,ActionRowBuilder,ButtonBuilder,Butto
   }
   async function updateMcPanel(message,entry){
     const result=await fetchMcStatus(entry.host,entry.port);
-    recordStats(entry,result);
     await message.edit(mcPanelPayload(entry.host,entry.port,result));
     return result;
   }
