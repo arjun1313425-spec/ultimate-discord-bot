@@ -41,25 +41,33 @@ function createVoiceAi({client}){
  }
  async function speak(session,text){
   if(!text||session.closed)return;
-  const model=process.env.GEMINI_TTS_MODEL||"gemini-2.5-flash-tts";
-  const response=await fetch(endpoint(model),{
-   method:"POST",headers:{"Content-Type":"application/json"},
+  const model=process.env.GEMINI_TTS_MODEL||"gemini-3.8-flash-tts";
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","x-goog-api-key":apiKey()},
    body:JSON.stringify({
-    // Gemini TTS models reject systemInstruction/developer instructions. Keep
-    // delivery guidance in the user prompt instead.
-    contents:[{role:"user",parts:[{
-     // Gemini 3.8 TTS treats text as the exact transcript. Keep delivery
-     // guidance in speechMetadata.style so it is not spoken aloud.
+    model,
+    input:[{type:"user_input",content:[{
+     type:"text",
      text:text.slice(0,700),
-     speechMetadata:{style:"Warm, friendly, relaxed conversational voice. Natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Clear and pleasantly expressive; never robotic, breathy, overly deep, loud, or theatrical."}
+     annotations:[{type:"speech_metadata",style:"Warm, friendly, relaxed conversational voice. Natural mid-range pitch, smooth phrasing, gentle emphasis, and comfortable pauses. Clear and pleasantly expressive."}]
     }]}],
-    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{voice:process.env.GEMINI_TTS_VOICE||"Kore"}}}
+    response_format:{type:"audio"},
+    generation_config:{speech_config:[{voice:process.env.GEMINI_TTS_VOICE||"Kore"}]}
    })
   });
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
-  const data=await response.json(),part=data.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);
-  if(!part)throw new Error("Gemini did not return speech audio.");
-  const generated=Buffer.from(part.inlineData.data,"base64");let pcm=generated;if(generated.subarray(0,4).toString("ascii")==="RIFF"){const dataTag=generated.indexOf("data");if(dataTag>=0&&dataTag+8<=generated.length)pcm=generated.subarray(dataTag+8,Math.min(generated.length,dataTag+8+generated.readUInt32LE(dataTag+4)));}const audio=pcm24MonoTo48Stereo(pcm);
+  const data=await response.json();
+  const audioPart=data.steps?.flatMap(step=>step.content||[]).find(part=>part.type==="audio"&&part.data);
+  if(!audioPart)throw new Error("Gemini Interactions API did not return speech audio.");
+  const generated=Buffer.from(audioPart.data,"base64");
+  let pcm=generated;
+  if(generated.subarray(0,4).toString("ascii")==="RIFF"){
+   const dataTag=generated.indexOf("data");
+   if(dataTag>=0&&dataTag+8<=generated.length)pcm=generated.subarray(dataTag+8,Math.min(generated.length,dataTag+8+generated.readUInt32LE(dataTag+4)));
+  }
+  if(pcm.length<2)throw new Error("Gemini returned an empty speech audio payload.");
+  const audio=pcm24MonoTo48Stereo(pcm);
   const resource=createAudioResource(Readable.from([audio]),{inputType:StreamType.Raw});
   session.player.play(resource);
   await new Promise(resolve=>{
