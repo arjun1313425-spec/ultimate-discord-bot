@@ -191,7 +191,7 @@ registerInviteEvents({client:eventClient,inviteCache,xpKey,state,saveState,sendL
 registerWelcomeEvents({client:eventClient,getCfg,EmbedBuilder,PURPLE,welcomeEmbed,state});
 registerAiAssistantEvents({client:eventClient,getCfg});
 registerMessageLogEvents({client:eventClient,snipeCache,sendLog,EmbedBuilder});
-registerVoiceEvents({client:eventClient,sendLog,EmbedBuilder,getCfg});
+registerVoiceEvents({client:eventClient,sendLog,EmbedBuilder,getCfg,state,saveState,PURPLE});
 registerAuditEvents({client:eventClient,getCfg,AuditLogEvent,sendLog,EmbedBuilder,recordMod,premiumEmbed});
 registerMemberProtectionEvents({client:eventClient,getCfg,state,saveState,sendLog,premiumEmbed,recordMod,EmbedBuilder});
 registerMemberLogEvents({client:eventClient,updateMemberCounter,sendLog,EmbedBuilder});
