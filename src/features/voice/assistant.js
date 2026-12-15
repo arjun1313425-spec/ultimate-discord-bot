@@ -58,9 +58,12 @@ function createVoiceAi({client}){
   });
   if(!response.ok)throw new Error("Gemini speech generation returned HTTP "+response.status+": "+(await response.text()).slice(0,240));
   const data=await response.json();
-  const audioPart=data.steps?.flatMap(step=>step.content||[]).find(part=>part.type==="audio"&&part.data);
-  if(!audioPart)throw new Error("Gemini Interactions API did not return speech audio.");
-  const generated=Buffer.from(audioPart.data,"base64");
+  const audioData=data.output_audio?.data||data.steps
+   ?.filter(step=>step.type==="model_output")
+   .flatMap(step=>step.content||[])
+   .find(part=>part.type==="audio"&&part.data)?.data;
+  if(!audioData)throw new Error("Gemini Interactions API did not return speech audio.");
+  const generated=Buffer.from(audioData,"base64");
   let pcm=generated;
   if(generated.subarray(0,4).toString("ascii")==="RIFF"){
    const dataTag=generated.indexOf("data");
