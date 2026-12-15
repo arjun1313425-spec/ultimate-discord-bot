@@ -15,8 +15,12 @@ function registerVoiceEvents({client,sendLog,EmbedBuilder,getCfg,state,saveState
    entry.level=nextLevel;
    const cfg=getCfg?.(guild.id)||{},target=cfg.levelChannel?guild.channels.cache.get(cfg.levelChannel):channel;
    if(target?.isTextBased()){
-    const description=String(cfg.levelMessage||"Congratulations {user}! You reached level **{level}**!").replaceAll("{user}",member.toString()).replaceAll("{level}",String(nextLevel)).replaceAll("{server}",guild.name).slice(0,4000);
-    await target.send({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("🎉 LEVEL UP!").setDescription(description).setTimestamp()]}).catch(error=>console.error("Voice level-up announcement failed:",error.message));
+    const design=state?.globalCustomization?.studio?.leveling||{},raw=String(design.color||"").replace(/^#/,"");
+    const title=String(design.title||"🎉 LEVEL UP!").slice(0,256);
+    const description=String(design.description||cfg.levelMessage||"Congratulations {user}! You reached level **{level}**!").replaceAll("{user}",member.toString()).replaceAll("{level}",String(nextLevel)).replaceAll("{server}",guild.name).slice(0,4000);
+    const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE).setTitle(title).setDescription(description).setTimestamp();
+    if(design.image&&/^https:\/\//i.test(design.image))embed.setImage(design.image);
+    await target.send({embeds:[embed]}).catch(error=>console.error("Voice level-up announcement failed:",error.message));
    }
   }
   saveState?.();
