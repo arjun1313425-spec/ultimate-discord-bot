@@ -417,7 +417,8 @@ const HELP_MORE_CATEGORY_DEFS=[
  {key:"autoreact",label:"Auto-react commands",emoji:"😀",description:"Configure automatic reactions to messages.",names:["autoreact"]},
  {key:"sticky",label:"Sticky commands",emoji:"📌",description:"Configure sticky messages in channels.",names:["sticky"]},
  {key:"leveling",label:"Leveling commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]},
- {key:"ai-voice",label:"AI Voice Assistant",emoji:"🎙️",description:"Check and use the separate AI voice bot.",names:[]}
+ {key:"ai-voice",label:"AI Voice Assistant",emoji:"🎙️",description:"Check and use the separate AI voice bot.",names:[]},
+ {key:"other",label:"Other commands",emoji:"🧩",description:"Additional commands that do not belong to another category.",names:["rules","modroles"]}
 ];
 const HELP_COMMAND_LABELS={
  welcomeconfig:["/welcome"],
@@ -457,13 +458,15 @@ const isOwner=requesterId===BOT_OWNER_ID;
 const assigned=new Set(HELP_ALL_CATEGORY_DEFS.flatMap(group=>group.names));
 const extra=commands.filter(command=>!assigned.has(command.name));
 const extraEntries=extra.flatMap(command=>expandHelpCommand(command));
-if(extraEntries.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extraEntries.map(entry=>entry.label)};
+const otherCategory=HELP_CATEGORIES.other;
+if(otherCategory)otherCategory.commands=[...otherCategory.commands,...extraEntries.map(entry=>entry.label)];
+else if(extraEntries.length)HELP_CATEGORIES.other={label:"Other commands",emoji:"🧩",description:"Additional registered commands.",commands:extraEntries.map(entry=>entry.label)};
 const visibleCategories=Object.fromEntries(Object.entries(HELP_CATEGORIES).filter(([key])=>key!=="owner"||isOwner));
 const selected=category&&visibleCategories[category]?category:null;
 const item=selected?visibleCategories[selected]:null;
 const descriptions=Object.fromEntries(commands.flatMap(command=>expandHelpCommand(command).map(entry=>[entry.label,entry.description])));
 const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
-const moreGroups=[...HELP_MORE_CATEGORY_DEFS,...(extra.length?[{key:"other",label:"Other commands",emoji:"🧩",description:"Additional registered commands."}]:[])];
+const moreGroups=HELP_MORE_CATEGORY_DEFS;
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
 const menuEmoji=(value,fallback)=>{const raw=String(value||"").trim();if(!raw)return fallback;const match=raw.match(/^<(a?):([A-Za-z0-9_]+):(\d{17,20})>$/);if(match){const id=match[3];if(!client.guilds.cache.some(g=>g.emojis.cache.has(id)))return fallback;return {id,name:match[2],animated:match[1]==="a"};}if(/^\d{15,20}$/.test(raw))return fallback;if(/[<>]/.test(raw))return fallback;return raw;};
 const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
