@@ -1,7 +1,28 @@
 "use strict";
 
-function registerVoiceEvents({client,sendLog,EmbedBuilder,getCfg}) {
+function registerVoiceEvents({client,sendLog,EmbedBuilder,getCfg,state,saveState,PURPLE=0x8B5CF6}) {
  if(!client||typeof sendLog!=="function"||!EmbedBuilder) throw new TypeError("Voice event dependencies are required");
+ const joinedAt=new Map();
+ const awardInterval=5*60*1000;
+ const keyOf=(guildId,userId)=>guildId+":"+userId;
+ const levelFor=xp=>Math.floor(0.1*Math.sqrt(xp));
+ async function awardVoiceXp(guild,member,channel) {
+  const key=keyOf(guild.id,member.id),now=Date.now(),entry=state.xp[key]||(state.xp[key]={xp:0,level:0,last:0});
+  if(now-(entry.voiceLastAward||0)<awardInterval)return;
+  entry.xp=(Number(entry.xp)||0)+Math.floor(Math.random()*5)+8;
+  entry.voiceLastAward=now;
+  const nextLevel=levelFor(entry.xp),previousLevel=Number(entry.level)||0;
+  if(nextLevel>previousLevel){
+   entry.level=nextLevel;
+   const cfg=getCfg?.(guild.id)||{},target=cfg.levelChannel?guild.channels.cache.get(cfg.levelChannel):channel;
+   if(target?.isTextBased()){
+    const description=String(cfg.levelMessage||"Congratulations {user}! You reached level **{level}**!").replaceAll("{user}",member.toString()).replaceAll("{level}",String(nextLevel)).replaceAll("{server}",guild.name).slice(0,4000);
+    const embed=new EmbedBuilder().setColor(PURPLE).setTitle("🎉 LEVEL UP!").setDescription(description).setTimestamp();
+    await target.send({embeds:[embed]}).catch(error=>console.error("Voice level-up announcement failed:",error.message));
+   }
+  }
+  saveState?.();
+ }
  client.on("voiceStateUpdate",async(oldState,newState)=>{
   try {
    const member=newState.member||oldState.member;
@@ -16,25 +37,30 @@ function registerVoiceEvents({client,sendLog,EmbedBuilder,getCfg}) {
     }
    }
    const before=oldState.channel,after=newState.channel;
-   let title="",detail="";
-   if(!before&&after){title="🔊 Member joined voice";detail=member.user.tag+" joined <#"+after.id+">.";}
-   else if(before&&!after){title="🔇 Member left voice";detail=member.user.tag+" left <#"+before.id+">.";}
-   else if(before&&after&&before.id!==after.id){title="🔀 Member moved voice channels";detail=member.user.tag+" moved from <#"+before.id+"> to <#"+after.id+">.";}
-   else {
-    const changes=[];
-    if(oldState.serverMute!==newState.serverMute)changes.push(newState.serverMute?"Server muted":"Server unmuted");
-    if(oldState.serverDeaf!==newState.serverDeaf)changes.push(newState.serverDeaf?"Server deafened":"Server undeafened");
-    if(oldState.selfMute!==newState.selfMute)changes.push(newState.selfMute?"Self-muted":"Self-unmuted");
-    if(oldState.selfDeaf!==newState.selfDeaf)changes.push(newState.selfDeaf?"Self-deafened":"Self-undeafened");
-    if(oldState.streaming!==newState.streaming)changes.push(newState.streaming?"Started streaming":"Stopped streaming");
-    if(oldState.selfVideo!==newState.selfVideo)changes.push(newState.selfVideo?"Camera enabled":"Camera disabled");
-    if(!changes.length)return;
-    title="🎙️ Voice state updated";
-    detail=member.user.tag+": "+changes.join(", ")+(after?" in <#"+after.id+">":"")+".";
+   if(!after)joinedAt.delete(keyOf(guild.id,member.id));
+   else if(!before||before.id!==after.id)joinedAt.set(keyOf(guild.id,member.id),Date.now());
+   const title=!before&&after?"🔊 Member joined voice":before&&!after?"🔇 Member left voice":before&&after&&before.id!==after.id?"🔀 Member moved voice channels":"🎙️ Voice state updated";
+   const detail=!before&&after?member.user.tag+" joined <#"+after.id+">.":before&&!after?member.user.tag+" left <#"+before.id+">.":before&&after&&before.id!==after.id?member.user.tag+" moved from <#"+before.id+"> to <#"+after.id+">.":member.user.tag+" voice state changed.";
+   if(title!=="🎙️ Voice state updated"||oldState.serverMute!==newState.serverMute||oldState.serverDeaf!==newState.serverDeaf||oldState.selfMute!==newState.selfMute||oldState.selfDeaf!==newState.selfDeaf||oldState.streaming!==newState.streaming||oldState.selfVideo!==newState.selfVideo){
+    await sendLog(guild,"voice",new EmbedBuilder().setColor(0x5865F2).setTitle(title).setDescription(detail).setTimestamp());
    }
-   await sendLog(guild,"voice",new EmbedBuilder().setColor(0x5865F2).setTitle(title).setDescription(detail).setTimestamp());
   } catch(error) { console.error("Voice activity log error:",error); }
  });
+ const timer=setInterval(async()=>{
+  for(const guild of client.guilds.cache.values()){
+   for(const stateEntry of guild.voiceStates.cache.values()){
+    const member=stateEntry.member,channel=stateEntry.channel;
+    if(!member||member.user?.bot||!channel||channel.id===guild.afkChannelId)continue;
+    if(stateEntry.serverDeaf||stateEntry.selfDeaf)continue;
+    const key=keyOf(guild.id,member.id),joined=joinedAt.get(key);
+    if(!joined){joinedAt.set(key,Date.now());continue;}
+    if(Date.now()-joined<awardInterval)continue;
+    joinedAt.set(key,Date.now());
+    try{await awardVoiceXp(guild,member,channel);}catch(error){console.error("Voice XP award failed:",error.message);}
+   }
+  }
+ },30000);
+ timer.unref?.();
  return true;
 }
 module.exports={registerVoiceEvents};
