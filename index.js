@@ -393,7 +393,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcomeconfig"]},
  {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
  {key:"premium",label:"Premium & No-Prefix",emoji:"💎",description:"View plans, manage Premium access, use No-Prefix and customize server branding.",names:["premium","noprefix","botcustomize","botprofile","redeem","247","brandemoji"]},
- {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
+ {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","case","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
  {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
  {key:"security",label:"Security commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
