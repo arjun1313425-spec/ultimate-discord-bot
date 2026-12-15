@@ -1,10 +1,10 @@
 "use strict";
 function createModerationLogger({client,sendLog,EmbedBuilder,PURPLE,state,saveState}) {
-  async function recordMod(guildId,action,detail,actor="NOTKING"){
+  async function recordMod(guildId,action,detail,actor="NOTKING",caseIdOverride=null){
     const guild=client.guilds.cache.get(guildId);
     if(!guild)return false;
     state.modCases ||= {};
-    const caseId=(Date.now().toString(36)+Math.random().toString(36).slice(2,5)).toUpperCase();
+    const caseId=String(caseIdOverride||(Date.now().toString(36)+Math.random().toString(36).slice(2,5))).toUpperCase();
     const record={id:caseId,guildId,action:String(action||"Moderation action").slice(0,100),detail:String(detail||"").slice(0,1500),actor:String(actor||"NOTKING").slice(0,100),at:Date.now()};
     const history=state.modCases[guildId]||(state.modCases[guildId]=[]);
     history.push(record);
