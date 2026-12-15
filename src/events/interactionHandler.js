@@ -50,6 +50,7 @@ function createInteractionHandler(deps){
  const handleCustomization=createCustomizationHandler({...deps,HELP_CATEGORY_DEFS:deps.HELP_CATEGORY_DEFS||[],HELP_MORE_CATEGORY_DEFS:deps.HELP_MORE_CATEGORY_DEFS||[]});
  const commandHandlers=[createOwnerCommandHandler(deps),createMusicCommandHandler(deps),createAssetCopyCommandHandler(deps),createServerConfigCommandHandler(deps),createCommunityCommandHandler(deps),createModerationCommandHandler(deps),createCommunityAdminCommandHandler(deps),createTicketsCommandHandler(deps),createInformationCommandHandler(deps),createModerationAdminCommandHandler(deps),createExtraCommandHandler(deps)];
  return async function handleInteraction(i){try{
+if(!i?.user?.id){console.warn("[interactions] Ignoring interaction without a valid Discord user.");return;}
 if(isBotOwner(i.user)){const original=i;const permissionOverride={has:()=>true};i=new Proxy(original,{get(target,key){if(key==="memberPermissions")return permissionOverride;const value=Reflect.get(target,key,target);return typeof value==="function"?value.bind(target):value;}});}
 
 if(!i.inGuild()){
