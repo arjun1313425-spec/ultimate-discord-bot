@@ -16,7 +16,7 @@ function createMusicCommandHandler(deps){
     if(voiceAi?.status(i.guild.id)?.active)return i.reply({content:"🎙️ Voice AI is already using this server’s voice connection. Run /voiceai leave before enabling 24/7 Music.",flags:MessageFlags.Ephemeral});
     await i.deferReply({flags:MessageFlags.Ephemeral});
     try{const session=await createMusicSession(i.guild,selected,true);session.textChannel=i.channel;setCfg(i.guild.id,"music247Channel",selected.id);return i.editReply("24/7 mode enabled. NOTKING will stay in <#"+selected.id+">, remain there when the queue is empty, and try to rejoin if disconnected.");}
-    catch(error){console.error("24/7 setup failed:",error);return i.editReply("I could not join that channel. Check Connect and Speak permissions, then try again.");}
+    catch(error){console.error("24/7 setup failed:",error);const message=error?.code==="LAVALINK_SESSION_NOT_FOUND"?"Lavalink lost its session. This is not a Discord permission issue. Wait 30 seconds for the music node to reconnect, then try /247 again.":/Connect and Speak permissions/i.test(String(error?.message||""))?"NOTKING needs Connect and Speak permissions in that voice channel.":"The music server could not complete the voice connection. Check the FadeHost console and try again shortly.";return i.editReply(message);}
    }
    if(["play","skip","stop","pause","resume","queue","nowplaying"].includes(n)){
     const configuredChannelId=getCfg(i.guild.id).music247Channel;const voice=i.member?.voice?.channel;const session=musicSessionFor(i.guild.id);
@@ -37,7 +37,7 @@ function createMusicCommandHandler(deps){
       await createMusicPanel(active,track);
       if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Lavalink music start error:",e));
       return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current||active.loading?"Queue position: **"+queuedPosition+"**.":"Starting playback now.")+" A new player panel has been created for this request.");
-     }catch(error){console.error("Play command failed:",error);return i.editReply("Music could not start. Check NOTKING's Connect/Speak permissions and confirm the Lavalink node is online. Try another song or supported URL.");}
+     }catch(error){console.error("Play command failed:",error);const message=error?.code==="LAVALINK_SESSION_NOT_FOUND"?"Lavalink lost its session. Wait 30 seconds for the music node to reconnect, then try /play again.":/Connect and Speak permissions/i.test(String(error?.message||""))?"NOTKING needs Connect and Speak permissions in that voice channel.":"Music could not start because the Lavalink voice connection failed. Check the FadeHost console and try again shortly.";return i.editReply(message);}
     }
     if(!session)return i.reply({content:"There is no music playing or active 24/7 connection. Use /play or /247 to connect.",flags:MessageFlags.Ephemeral});
     if(n!=="queue"&&n!=="nowplaying"&&i.member?.voice?.channelId!==session.voiceChannelId)return i.reply({content:"Join the same voice channel as NOTKING to control music.",flags:MessageFlags.Ephemeral});
