@@ -101,7 +101,7 @@ if(n==="mcactivity"){
    minecraftStats.setup(guildId,host,port);
    try{
     await minecraftActivity.setup(i.guild,i.channel,host,port,name);
-    return i.editReply({content:"✅ **"+name.replace(/[*_~`|]/g,"").slice(0,80)+"** is now monitored. Player samples and peak-player statistics are saved for 30 days, independently of the dashboard message."});
+    return i.editReply({content:"✅ **"+name.replace(/[*_~`|]/g,"").slice(0,80)+"** is now monitored. Player samples are retained for 30 days; the all-time peak is saved from the start of monitoring, independently of the dashboard message."});
    }catch(panelError){
     console.error("[mcactivity] Dashboard creation failed; background monitoring remains enabled:",panelError);
     return i.editReply({content:"✅ Background monitoring is enabled for **"+host+":"+port+"** and will keep collecting 30-day statistics even without an activity dashboard. I could not post the graph; check channel permissions and try /mcactivity setup again."});
@@ -119,7 +119,7 @@ if(n==="mcactivity"){
    const history=state.mcServerStats?.[monitor.key]||{};
    const samples=Array.isArray(history.samples)?history.samples:[];
    const avg=samples.length?Math.round(samples.reduce((sum,sample)=>sum+Math.max(0,Number(sample.players)||0),0)/samples.length):0;
-   return "• **"+monitor.host+":"+monitor.port+"** — "+samples.length+" samples, average "+avg+", peak "+(Number(history.peakPlayers)||0);
+   return "• **"+monitor.host+":"+monitor.port+"** — "+samples.length+" samples, average "+avg+", all-time peak since tracking started "+(Number(history.peakPlayers)||0);
   });
   return i.reply({content:"**Minecraft Activity Monitoring**\n"+lines.join("\n")+"\n\nHistory retention: **30 days**. Background collection does not depend on the status or activity dashboard message."+(panel?"\nActivity graph: configured in <#"+panel.channelId+">.":"\nActivity graph: no dashboard currently configured."),flags:MessageFlags.Ephemeral});
  }
