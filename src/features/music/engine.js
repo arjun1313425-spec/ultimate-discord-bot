@@ -89,7 +89,7 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    else if(shoukaku.players.has(guild.id))await shoukaku.leaveVoiceChannel(guild.id).catch(()=>{});
    const me=guild.members.me||await guild.members.fetchMe();const perms=channel.permissionsFor(me);
    if(!perms?.has(PermissionFlagsBits.Connect)||!perms?.has(PermissionFlagsBits.Speak))throw new Error("NOTKING needs Connect and Speak permissions.");
-   const player=await shoukaku.joinVoiceChannel({guildId:guild.id,channelId:channel.id,shardId:guild.shardId??0,deaf:true,mute:false});
+   let player;try{player=await shoukaku.joinVoiceChannel({guildId:guild.id,channelId:channel.id,shardId:guild.shardId??0,deaf:true,mute:false});}catch(error){const message=String(error?.message||error);if(/session not found|unknown session/i.test(message)||Number(error?.status||error?.statusCode)===404){const sessionError=new Error("Lavalink lost its active session. Wait briefly for the node to reconnect, then try again.");sessionError.code="LAVALINK_SESSION_NOT_FOUND";sessionError.cause=error;throw sessionError;}throw error;}
    const session={guildId:guild.id,player,queue:[],current:null,loading:false,voiceChannelId:channel.id,textChannel:null,persistent,loopMode:"off",history:[],skipCurrent:false,seekOffset:0,startedAt:0};
    musicSessions.set(guild.id,session);
    player.on("end",event=>musicHandleTrackEnd(guild.id,event).catch(e=>console.error("Lavalink queue advance failed:",e)));
