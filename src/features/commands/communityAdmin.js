@@ -1,13 +1,43 @@
 "use strict";
 function createCommunityAdminCommandHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,ticketPanel:panel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
- const commandNames=new Set(["suggest","brandemoji","membercount","roleinfo","channelinfo","nick","vclimit","snipe","ping","help","setup" ,"applicationpanel"]);
+ const commandNames=new Set(["suggest","brandemoji","membercount","counter","roleinfo","channelinfo","nick","vclimit","snipe","ping","help","setup" ,"applicationpanel"]);
  return async function handleCommunityAdminCommand(i,n){
   if(!commandNames.has(n))return false;
   await (async()=>{
    if(n==="suggest"){const idea=i.options.getString("idea"),id=Date.now().toString(36),entry={guildId:i.guild.id,authorId:i.user.id,idea,up:[],down:[],status:"Pending"};state["suggest_"+id]=entry;const embed=premiumEmbed(i.guild.id,"COMMUNITY SUGGESTION",idea).addFields({name:"SUBMITTED BY",value:i.user.toString()},{name:"STATUS",value:"🟡 Pending review"},{name:"VOTES",value:"👍 0 • 👎 0"});const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("suggest:up:"+id).setLabel("👍 Support").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("suggest:down:"+id).setLabel("👎 Oppose").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("suggest:accept:"+id).setLabel("Accept").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("suggest:reject:"+id).setLabel("Reject").setStyle(ButtonStyle.Danger));await i.channel.send({embeds:[embed],components:[row]});saveState();return i.reply({content:"Suggestion posted with voting and staff review buttons.",flags:replyFlags(i.guild.id)});}
    if(n==="brandemoji"){const emoji=i.options.getString("emoji").trim();if(!/^<a?:[A-Za-z0-9_]{2,32}:\d{17,20}>$/.test(emoji)&&[...emoji].length>8)return i.reply({content:"Enter a Unicode emoji or custom emoji such as <a:name:123456789012345678>.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"brandEmoji",emoji);return i.reply({embeds:[premiumEmbed(i.guild.id,"BRAND EMOJI UPDATED","Your server panels will now use "+emoji+". Animated custom emojis work when the bot can access that emoji.")]});}
    
+   if(n==="counter"){
+    const sub=i.options.getSubcommand();
+    if(sub==="status"){
+     const entries=getCfg(i.guild.id).serverCounters||[];
+     const lines=entries.map(x=>"• "+({members:"👥 Members",humans:"🧑 Humans",bots:"🤖 Bots",goal:"🎯 Goal"}[x.type]||x.type)+": <#"+x.channelId+">"+(x.type==="goal"?" (target "+(x.goal||100)+")":""));
+     return i.reply({content:lines.length?"**Configured counters**\\n"+lines.join("\\n"):"No counters configured. Use /counter setup to choose counters.",flags:replyFlags(i.guild.id)});
+    }
+    if(sub==="disable"){
+     if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators, configured staff or extra owners can manage counters.",flags:MessageFlags.Ephemeral});
+     setCfg(i.guild.id,"serverCounters",[]);
+     return i.reply({content:"Counter tracking disabled. Existing voice channels were left unchanged.",flags:replyFlags(i.guild.id)});
+    }
+    if(!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators, configured staff or extra owners can configure counters.",flags:MessageFlags.Ephemeral});
+    const key=i.guild.id+":"+i.user.id;
+    state.counterSetup||={};
+    state.counterSetup[key]={guildId:i.guild.id,userId:i.user.id,selected:[],goal:100};
+    const menu=new StringSelectMenuBuilder().setCustomId("counter:select").setPlaceholder("Choose the counters to create").setMinValues(1).setMaxValues(4).addOptions(
+     {label:"Members (total)",value:"members",emoji:"👥",description:"All server members"},
+     {label:"Bots",value:"bots",emoji:"🤖",description:"Bot accounts"},
+     {label:"Humans",value:"humans",emoji:"🧑",description:"Human members"},
+     {label:"Goal",value:"goal",emoji:"🎯",description:"Member goal progress"}
+    );
+    const row1=new ActionRowBuilder().addComponents(menu);
+    const row2=new ActionRowBuilder().addComponents(
+     new ButtonBuilder().setCustomId("counter:setgoal").setLabel("Set Goal").setEmoji("🎯").setStyle(ButtonStyle.Secondary),
+     new ButtonBuilder().setCustomId("counter:confirm").setLabel("Confirm & Create").setEmoji("✅").setStyle(ButtonStyle.Success)
+    );
+    saveState();
+    return i.reply({content:"📊 **NOTKING Counter Setup**\\nSelect the counters you want to create. You can select more than one. The Goal counter starts at 100 unless you change it with **Set Goal**.\\n\\n**Selected:** None",components:[row1,row2],flags:MessageFlags.Ephemeral});
+   }
    if(n==="membercount"){const sub=i.options.getSubcommand();if(sub!=="status"&&!staff(i.member,i.guild.id,i.guild.ownerId))return i.reply({content:"Only the server owner, administrators or configured staff can change the member counter.",flags:MessageFlags.Ephemeral});if(sub==="setup"){const channel=i.options.getChannel("channel");if(!channel.manageable)return i.reply({content:"I need Manage Channels permission for that voice channel.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"memberCountChannel",channel.id);await updateMemberCounter(i.guild);return i.reply({content:"Live member counter enabled in "+channel+". It will update automatically when members join or leave.",flags:replyFlags(i.guild.id)});}if(sub==="disable"){setCfg(i.guild.id,"memberCountChannel",null);return i.reply({content:"Live member counter disabled. The channel name was left unchanged.",flags:replyFlags(i.guild.id)});}const id=getCfg(i.guild.id).memberCountChannel;return i.reply({embeds:[premiumEmbed(i.guild.id,"LIVE MEMBER COUNT","**Members:** "+i.guild.memberCount.toLocaleString()+"\n**Counter:** "+(id?"<#"+id+">":"Not configured")+"\nUse /membercount setup to enable automatic updates.")],flags:replyFlags(i.guild.id)});}
    if(n==="roleinfo"){const role=i.options.getRole("role"),members=role.members.size;return i.reply({embeds:[premiumEmbed(i.guild.id,"ROLE INFORMATION","**Role:** "+role+"\n**Role ID:** "+role.id+"\n**Members:** "+members+"\n**Position:** "+role.position+"\n**Color:** "+(role.hexColor||"Default")+"\n**Hoisted:** "+(role.hoist?"Yes":"No")+"\n**Mentionable:** "+(role.mentionable?"Yes":"No")+"\n**Permissions:** "+role.permissions.toArray().slice(0,15).join(", ")+"\n**Created:** <t:"+Math.floor(role.createdTimestamp/1000)+":R>")]});}
    if(n==="channelinfo"){const ch=i.options.getChannel("channel")||i.channel;return i.reply({embeds:[premiumEmbed(i.guild.id,"CHANNEL INFORMATION","**Channel:** "+ch+"\\n**Channel ID:** "+ch.id+"\\n**Type:** "+ch.type+"\\n**Slowmode:** "+(ch.rateLimitPerUser||0)+" seconds\\n**Created:** <t:"+Math.floor(ch.createdTimestamp/1000)+":R>"+(ch.topic?"\\n**Topic:** "+ch.topic.slice(0,700):""))]});}
