@@ -1,31 +1,21 @@
 "use strict";
-
 function createMemberCounter({getCfg}) {
-  async function updateMemberCounter(guild) {
-    const ids = getCfg(guild.id).serverCounters || [];
-    if (!ids.length) return;
-    let members = guild.members.cache;
-    try {
-      members = await guild.members.fetch();
-    } catch (error) {
-      console.error("Could not fetch all members for live counters in " + guild.id + ":", error.message);
-    }
-    const humans = members.filter(member => !member.user.bot).size;
-    const bots = members.filter(member => member.user.bot).size;
-    const values = [
-      "Members: " + guild.memberCount.toLocaleString(),
-      "Humans: " + humans.toLocaleString(),
-      "Bots: " + bots.toLocaleString()
-    ];
-    for (let i = 0; i < Math.min(ids.length, values.length); i++) {
-      const channel = await guild.channels.fetch(ids[i]).catch(() => null);
-      if (channel?.manageable && channel.name !== values[i]) {
-        await channel.setName(values[i], "NOTKING live server statistics").catch(error =>
-          console.error("Server counter update failed:", error.message)
-        );
-      }
-    }
+ async function updateMemberCounter(guild) {
+  const configured=getCfg(guild.id).serverCounters||[];
+  if(!configured.length)return;
+  let members=guild.members.cache;
+  try{members=await guild.members.fetch();}catch(error){console.error("Could not fetch all members for live counters in "+guild.id+":",error.message);}
+  const humans=members.filter(member=>!member.user.bot).size;
+  const bots=members.filter(member=>member.user.bot).size;
+  const values={members:"👥・members-"+guild.memberCount,humans:"🧑・humans-"+humans,bots:"🤖・bots-"+bots,goal:item=>"🎯・goal-"+guild.memberCount+"-of-"+(Number(item.goal)||100)};
+  for(const item of configured){
+   if(!item||typeof item!=="object"||!item.channelId)continue;
+   const channel=await guild.channels.fetch(item.channelId).catch(()=>null);
+   if(!channel?.manageable)continue;
+   const name=item.type==="goal"?values.goal(item):values[item.type];
+   if(name&&channel.name!==name)await channel.setName(name,"NOTKING live server statistics").catch(error=>console.error("Server counter update failed:",error.message));
   }
-  return {updateMemberCounter};
+ }
+ return {updateMemberCounter};
 }
-module.exports = {createMemberCounter};
+module.exports={createMemberCounter};
