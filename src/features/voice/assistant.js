@@ -143,8 +143,20 @@ function createVoiceAi({client}){
   clearTimeout(reconnectTimers.get(guild.id));reconnectTimers.delete(guild.id);
   await destroySession(guild.id);
   const connection=joinVoiceChannel({channelId:channel.id,guildId:guild.id,adapterCreator:guild.voiceAdapterCreator,selfDeaf:false,selfMute:false});
-  await entersState(connection,VoiceConnectionStatus.Ready,20000);
+  // Always handle voice websocket/network errors; an unhandled VoiceConnection error
+  // would otherwise crash the entire Node.js process.
+  connection.on("error",error=>{
+   console.error("[voiceai] Voice connection error in "+guild.id+":",error?.message||error);
+   if(sessions.get(guild.id)?.connection===connection)scheduleReconnect(guild.id,8000);
+  });
+  try{
+   await entersState(connection,VoiceConnectionStatus.Ready,20000);
+  }catch(error){
+   try{connection.destroy();}catch{}
+   throw error;
+  }
   const player=createAudioPlayer();
+  player.on("error",error=>console.error("[voiceai] Audio player error in "+guild.id+":",error?.message||error));
   connection.subscribe(player);
   const session={guildId:guild.id,guild,channel,connection,player,history:[],closed:false};
   sessions.set(guild.id,session);desiredChannels.set(guild.id,channel.id);
