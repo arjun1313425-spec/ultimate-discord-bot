@@ -30,7 +30,7 @@ function startVoiceAiBot(token) {
   const voiceAi = createVoiceAi({ client });
 
   const command = new SlashCommandBuilder()
-    .setName("voice-ai")
+    .setName("voiceai")
     .setDescription("Control the AI Voice Assistant")
     .addSubcommand(sub =>
       sub.setName("join")
@@ -43,8 +43,8 @@ function startVoiceAiBot(token) {
         )
     )
     .addSubcommand(sub =>
-      sub.setName("leave")
-        .setDescription("Stop the AI assistant and leave the voice channel")
+      sub.setName("stop")
+        .setDescription("Stop the AI assistant and disable automatic rejoining")
     )
     .addSubcommand(sub =>
       sub.setName("status")
@@ -58,14 +58,14 @@ function startVoiceAiBot(token) {
       await rest.put(Routes.applicationCommands(client.application.id), {
         body: [command.toJSON()]
       });
-      console.log("[voice-ai] Registered only /voice-ai join, /voice-ai leave and /voice-ai status.");
+      console.log("[voice-ai] Registered only /voiceai join, /voiceai stop and /voiceai status.");
     } catch (error) {
       console.error("[voice-ai] Slash command registration failed:", error);
     }
   });
 
   client.on("interactionCreate", async interaction => {
-    if (!interaction.isChatInputCommand() || interaction.commandName !== "voice-ai") return;
+    if (!interaction.isChatInputCommand() || interaction.commandName !== "voiceai") return;
     if (!interaction.inGuild()) {
       return interaction.reply({
         content: "Use this command inside a Discord server.",
@@ -89,7 +89,7 @@ function startVoiceAiBot(token) {
         flags: MessageFlags.Ephemeral
       });
     }
-    if (subcommand === "leave") {
+    if (subcommand === "stop") {
       const stopped = await voiceAi.leave(interaction.guildId);
       return interaction.reply({
         content: stopped ? "👋 AI Voice Assistant has left the voice channel." : "AI Voice Assistant was not active.",
@@ -111,7 +111,7 @@ function startVoiceAiBot(token) {
       await voiceAi.join(interaction.guild, channel);
       return interaction.editReply(
         "🎙️ **AI Voice Assistant is now active** in " + channel +
-        ". Speak naturally and I will reply aloud after each person finishes. Use /voice-ai leave to stop."
+        ". Speak naturally and I will reply aloud after each person finishes. Use /voiceai stop to stop."
       );
     } catch (error) {
       console.error("[voice-ai] Join failed:", error);
