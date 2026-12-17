@@ -25,10 +25,10 @@ function createCommunityAdminCommandHandler(deps){
     state.counterSetup||={};
     state.counterSetup[key]={guildId:i.guild.id,userId:i.user.id,selected:[],goal:100};
     const menu=new StringSelectMenuBuilder().setCustomId("counter:select").setPlaceholder("Choose the counters to create").setMinValues(1).setMaxValues(4).addOptions(
-     {label:"Members (total)",value:"members",emoji:"👥",description:"All server members"},
-     {label:"Bots",value:"bots",emoji:"🤖",description:"Bot accounts"},
-     {label:"Humans",value:"humans",emoji:"🧑",description:"Human members"},
-     {label:"Goal",value:"goal",emoji:"🎯",description:"Member goal progress"}
+     {label:"Members (total)",value:"members",emoji:{name:"👥"},description:"All server members"},
+     {label:"Bots",value:"bots",emoji:{name:"🤖"},description:"Bot accounts"},
+     {label:"Humans",value:"humans",emoji:{name:"🧑"},description:"Human members"},
+     {label:"Goal",value:"goal",emoji:{name:"🎯"},description:"Member goal progress"}
     );
     const row1=new ActionRowBuilder().addComponents(menu);
     const row2=new ActionRowBuilder().addComponents(
