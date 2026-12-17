@@ -1,7 +1,9 @@
 "use strict";
 function createMemberCounter({getCfg}) {
  async function updateMemberCounter(guild) {
-  const configured=getCfg(guild.id).serverCounters||[];
+  const cfg=getCfg(guild.id),raw=cfg.serverCounters||[];
+  const configured=raw.map((item,index)=>typeof item==="string"?{type:["members","humans","bots"][index]||"members",channelId:item}:item).filter(Boolean);
+  if(cfg.memberCountChannel&&!configured.some(item=>item.type==="members"))configured.push({type:"members",channelId:cfg.memberCountChannel});
   if(!configured.length)return;
   let members=guild.members.cache;
   try{members=await guild.members.fetch();}catch(error){console.error("Could not fetch all members for live counters in "+guild.id+":",error.message);}
