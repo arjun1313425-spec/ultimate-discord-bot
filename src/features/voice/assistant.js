@@ -147,7 +147,10 @@ function createVoiceAi({client}){
   // would otherwise crash the entire Node.js process.
   connection.on("error",error=>{
    console.error("[voiceai] Voice connection error in "+guild.id+":",error?.message||error);
-   if(sessions.get(guild.id)?.connection===connection)scheduleReconnect(guild.id,8000);
+   if(sessions.get(guild.id)?.connection===connection){
+    try{connection.destroy();}catch{}
+    scheduleReconnect(guild.id,8000);
+   }
   });
   try{
    await entersState(connection,VoiceConnectionStatus.Ready,20000);
