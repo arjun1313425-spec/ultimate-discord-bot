@@ -27,7 +27,7 @@ function pcm24MonoTo48Stereo(input){
  return out;
 }
 function createVoiceAi({client}){
- const sessions=new Map(),queues=new Map(),busy=new Set();
+ const sessions=new Map(),queues=new Map(),busy=new Set(),desiredChannels=new Map(),reconnectTimers=new Map();
  const keyFor=guildId=>guildId;
  const apiKey=()=>process.env.GEMINI_API_KEY;
  const endpoint=model=>"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey());
@@ -140,27 +140,56 @@ function createVoiceAi({client}){
   const me=guild.members.me;
   const permissions=channel.permissionsFor(me);
   if(!permissions?.has(["Connect","Speak"]))throw new Error("NOTKING needs Connect and Speak permissions in that voice channel.");
-  await leave(guild.id);
+  clearTimeout(reconnectTimers.get(guild.id));reconnectTimers.delete(guild.id);
+  await destroySession(guild.id);
   const connection=joinVoiceChannel({channelId:channel.id,guildId:guild.id,adapterCreator:guild.voiceAdapterCreator,selfDeaf:false,selfMute:false});
   await entersState(connection,VoiceConnectionStatus.Ready,20000);
   const player=createAudioPlayer();
   connection.subscribe(player);
   const session={guildId:guild.id,guild,channel,connection,player,history:[],closed:false};
-  sessions.set(guild.id,session);
+  sessions.set(guild.id,session);desiredChannels.set(guild.id,channel.id);
   receiverListener(session);
-  connection.on(VoiceConnectionStatus.Disconnected,()=>{if(sessions.get(guild.id)===session){console.warn("[voiceai] Voice connection disconnected in "+guild.id);leave(guild.id);}});
+  connection.on(VoiceConnectionStatus.Disconnected,()=>{if(sessions.get(guild.id)===session){console.warn("[voiceai] Voice connection disconnected in "+guild.id+"; attempting to rejoin.");scheduleReconnect(guild.id,8000);}});
   return session;
  }
+ function scheduleReconnect(guildId,delay=8000){
+  if(!desiredChannels.has(guildId))return;
+  clearTimeout(reconnectTimers.get(guildId));
+  const timer=setTimeout(async()=>{
+   reconnectTimers.delete(guildId);
+   if(!desiredChannels.has(guildId))return;
+   const current=sessions.get(guildId);
+   if(current&&current.connection.state.status===VoiceConnectionStatus.Ready)return;
+   await destroySession(guildId);
+   const guild=client.guilds.cache.get(guildId);
+   const channelId=desiredChannels.get(guildId);
+   const channel=guild&&await guild.channels.fetch(channelId).catch(()=>null);
+   if(!guild||!channel){console.warn("[voiceai] Cannot find the saved voice channel in "+guildId+"; retrying.");scheduleReconnect(guildId,10000);return;}
+   try{await join(guild,channel);console.log("[voiceai] Rejoined voice channel "+channelId+" in "+guildId);}
+   catch(error){console.error("[voiceai] Rejoin failed in "+guildId+":",error.message);scheduleReconnect(guildId,10000);}
+  },delay);
+  timer.unref?.();reconnectTimers.set(guildId,timer);
+ }
+ client.on("voiceStateUpdate",(oldState,newState)=>{
+  if(newState.id!==client.user?.id||!desiredChannels.has(newState.guild.id))return;
+  const target=desiredChannels.get(newState.guild.id);
+  if(oldState.channelId&&!newState.channelId)scheduleReconnect(newState.guild.id,5000);
+  else if(newState.channelId&&newState.channelId!==target)scheduleReconnect(newState.guild.id,5000);
+ });
  function receiverListener(session){
   session.connection.receiver.speaking.on("start",userId=>listen(session,userId));
  }
- async function leave(guildId){
+ async function destroySession(guildId){
   const session=sessions.get(guildId);if(!session)return false;
   session.closed=true;sessions.delete(guildId);
   try{session.player.stop(true);session.connection.destroy();}catch{}
   return true;
  }
- function status(guildId){const session=sessions.get(guildId);return session?{active:true,channelId:session.channel.id}:{active:false};}
- return {join,leave,status};
+ async function leave(guildId){
+  desiredChannels.delete(guildId);clearTimeout(reconnectTimers.get(guildId));reconnectTimers.delete(guildId);
+  return destroySession(guildId);
+ }
+ function status(guildId){const session=sessions.get(guildId);return session?{active:true,channelId:session.channel.id}:{active:false,reconnecting:desiredChannels.has(guildId),channelId:desiredChannels.get(guildId)||null};}
+ return {join,leave,stop:leave,status};
 }
 module.exports={createVoiceAi,pcm48StereoTo16kMono,pcm24MonoTo48Stereo};
