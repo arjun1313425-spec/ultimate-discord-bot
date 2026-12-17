@@ -75,6 +75,57 @@ if(await runIsolated("asset copy",handleAssetCopyInteraction,i))return;
  if(await runIsolated("emoji manager",handleEmojiManager,i))return;
  if(await runIsolated("help navigation",handleHelpNavigation,i))return;
 
+if(i.customId?.startsWith?.("counter:")){
+ const key=i.guild.id+":"+i.user.id;
+ state.counterSetup||={};
+ const pending=state.counterSetup[key];
+ const owner=i.user.id===i.guild.ownerId||i.user.id===BOT_OWNER_ID||(getCfg(i.guild.id).extraOwners||[]).includes(i.user.id);
+ if(i.customId==="counter:select"&&i.isStringSelectMenu()){
+  if(!pending||pending.userId!==i.user.id)return i.reply({content:"This counter setup has expired. Run /counter setup again.",flags:MessageFlags.Ephemeral});
+  pending.selected=i.values;
+  saveState();
+  return i.update({content:"📊 **NOTKING Counter Setup**\\nSelected: "+i.values.map(x=>({members:"👥 Members (total)",bots:"🤖 Bots",humans:"🧑 Humans",goal:"🎯 Goal"}[x])).join(", ")+"\\nGoal target: **"+pending.goal+"**",components:i.message.components});
+ }
+ if(i.customId==="counter:setgoal"&&i.isButton()){
+  if(!owner)return i.reply({content:"Only the server owner, configured extra owners or bot owner can set the Goal target.",flags:MessageFlags.Ephemeral});
+  if(!pending)return i.reply({content:"Run /counter setup again first.",flags:MessageFlags.Ephemeral});
+  const modal=new ModalBuilder().setCustomId("counter:goalmodal").setTitle("Set member goal");
+  const input=new TextInputBuilder().setCustomId("target").setLabel("Target member count").setStyle(TextInputStyle.Short).setPlaceholder("100").setValue(String(pending.goal||100)).setRequired(true).setMinLength(1).setMaxLength(7);
+  modal.addComponents(new ActionRowBuilder().addComponents(input));
+  return i.showModal(modal);
+ }
+ if(i.customId==="counter:goalmodal"&&i.isModalSubmit()){
+  if(!owner)return i.reply({content:"Only the server owner, configured extra owners or bot owner can set the Goal target.",flags:MessageFlags.Ephemeral});
+  if(!pending)return i.reply({content:"Run /counter setup again first.",flags:MessageFlags.Ephemeral});
+  const target=Number(i.fields.getTextInputValue("target"));
+  if(!Number.isInteger(target)||target<1||target>10000000)return i.reply({content:"Enter a whole number from 1 to 10,000,000.",flags:MessageFlags.Ephemeral});
+  pending.goal=target;saveState();
+  return i.reply({content:"🎯 Goal target saved as **"+target.toLocaleString()+"**. Select Goal in the counter menu, then confirm.",flags:MessageFlags.Ephemeral});
+ }
+ if(i.customId==="counter:confirm"&&i.isButton()){
+  if(!pending)return i.reply({content:"Run /counter setup again first.",flags:MessageFlags.Ephemeral});
+  if(!pending.selected?.length)return i.reply({content:"Select at least one counter first.",flags:MessageFlags.Ephemeral});
+  if(pending.selected.includes("goal")&&!owner)return i.reply({content:"Only the server owner, configured extra owners or bot owner can create and set the Goal counter.",flags:MessageFlags.Ephemeral});
+  const me=i.guild.members.me;
+  if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"I need Manage Channels permission to create counter voice channels.",flags:MessageFlags.Ephemeral});
+  await i.deferUpdate();
+  const existing=getCfg(i.guild.id).serverCounters||[],next=existing.filter(x=>!pending.selected.includes(x.type));
+  const labels={members:"👥・members-"+i.guild.memberCount,bots:"🤖・bots-"+i.guild.members.cache.filter(m=>m.user.bot).size,humans:"🧑・humans-"+i.guild.members.cache.filter(m=>!m.user.bot).size,goal:"🎯・goal-"+i.guild.memberCount+"-of-"+pending.goal};
+  try{
+   for(const type of pending.selected){
+    const channel=await i.guild.channels.create({name:labels[type],type:ChannelType.GuildVoice,reason:"NOTKING live server counter"});
+    next.push({type,channelId:channel.id,...(type==="goal"?{goal:pending.goal}: {})});
+   }
+   setCfg(i.guild.id,"serverCounters",next);
+   delete state.counterSetup[key];saveState();
+   await updateMemberCounter(i.guild);
+   return i.editReply({content:"✅ Created "+pending.selected.map(x=>({members:"👥 Members",bots:"🤖 Bots",humans:"🧑 Humans",goal:"🎯 Goal"}[x])).join(", ")+" counter(s). They will update automatically when members join or leave.",components:[]});
+  }catch(error){
+   console.error("[counter] setup failed:",error);
+   return i.editReply({content:"Could not create all counters. Check Manage Channels permission and try /counter setup again. Any counters already created remain configured only if the setup completed.",components:[]});
+  }
+ }
+}
 if(await runIsolated("setup selectors",handleSetupSelectorInteraction,i))return;
 if(i.isButton()){
   if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(i.user.id!==i.guild?.ownerId&&i.user.id!==BOT_OWNER_ID)return i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /setup and publish setup panels.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishTicket")await i.channel.send(panel(i.guild.id));else await i.channel.send(appPanel(i.guild.id));return i.reply({content:i.customId==="setup:publishTicket"?"Ticket panel published in this channel.":"Application panel published in this channel.",flags:MessageFlags.Ephemeral});}
