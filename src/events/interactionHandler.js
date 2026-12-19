@@ -66,6 +66,44 @@ if(await runIsolated("tickets/applications",handleTicketApplicationInteraction,i
 if(await runIsolated("minecraft",handleMinecraftInteraction,i))return;
 if(await runIsolated("setup",handleSetupInteraction,i))return;
 if(await runIsolated("music",handleMusicInteraction,i))return;
+if(i.customId?.startsWith?.("welcome:")){
+ const allowed=staff(i.member,i.guild?.id,i.guild?.ownerId);
+ if(!allowed)return i.reply({content:"Only the server owner, administrators, configured staff or extra owners can change welcome settings.",flags:MessageFlags.Ephemeral});
+ const render=()=>{
+  const cfg=getCfg(i.guild.id),channel=cfg.welcomeChannel?i.guild.channels.cache.get(cfg.welcomeChannel):null;
+  const embed=welcomeEmbed(i.guild).setTitle("👋 Welcome Setup").setDescription("Configure the welcome message sent when a member joins.\n\n**Current settings**\n**Channel:** "+(channel?channel.toString():"Not set")+"\n**Title:** "+String(cfg.welcomeTitle||"Welcome to {server}!").slice(0,180)+"\n**Message:** "+String(cfg.welcomeMessage||"Welcome {user}! You are member #{count}.").slice(0,220)+"\n**Image:** "+(cfg.welcomeImage?"Configured":"Not set")+"\n**Colour:** "+(cfg.welcomeColor||"Default")+"\n**Footer:** "+(cfg.welcomeFooter||"Default footer")+"\n**Status:** "+(cfg.welcomeEnabled===false?"Disabled":"Enabled"));
+  return {embeds:[embed],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("welcome:edit:channel").setLabel("Channel").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("welcome:edit:title").setLabel("Title").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("welcome:edit:message").setLabel("Message").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("welcome:edit:image").setLabel("Image").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("welcome:edit:color").setLabel("Colour").setStyle(ButtonStyle.Secondary)),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("welcome:edit:footer").setLabel("Footer").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("welcome:toggle").setLabel(cfg.welcomeEnabled===false?"Enable":"Disable").setStyle(cfg.welcomeEnabled===false?ButtonStyle.Success:ButtonStyle.Danger))]};
+ };
+ if(i.isButton()&&i.customId==="welcome:toggle"){
+  setCfg(i.guild.id,"welcomeEnabled",getCfg(i.guild.id).welcomeEnabled===false);
+  return i.update(render());
+ }
+ if(i.isButton()&&i.customId.startsWith("welcome:edit:")){
+  const field=i.customId.split(":")[2],cfg=getCfg(i.guild.id);
+  const labels={channel:"Welcome channel",title:"Welcome title",message:"Welcome message",image:"Image URL",color:"Embed colour",footer:"Footer text"};
+  const limits={channel:25,title:256,message:4000,image:500,color:7,footer:2048};
+  if(!labels[field])return i.reply({content:"Unknown welcome setting.",flags:MessageFlags.Ephemeral});
+  const modal=new ModalBuilder().setCustomId("welcome:modal:"+field).setTitle("Edit "+labels[field]);
+  const current=field==="channel"?(cfg.welcomeChannel||""):field==="image"?(cfg.welcomeImage||""):field==="color"?(cfg.welcomeColor||""):cfg["welcome"+field.charAt(0).toUpperCase()+field.slice(1)]||"";
+  const input=new TextInputBuilder().setCustomId("value").setLabel(labels[field]).setStyle(field==="message"||field==="footer"?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(field!=="channel"&&field!=="image"&&field!=="color").setMaxLength(limits[field]).setPlaceholder(field==="channel"?"Paste a channel mention or channel ID":field==="image"?"HTTPS image URL, or none to remove":field==="color"?"#7B2CFF, or none for default":"Type none to reset to default");
+  if(current)input.setValue(String(current).slice(0,limits[field]));
+  modal.addComponents(new ActionRowBuilder().addComponents(input));
+  return i.showModal(modal);
+ }
+ if(i.isModalSubmit()&&i.customId.startsWith("welcome:modal:")){
+  const field=i.customId.split(":")[2],value=i.fields.getTextInputValue("value").trim(),cfg=getCfg(i.guild.id);
+  if(field==="channel"){
+   const id=value.replace(/[<#>]/g,"");
+   if(!value){setCfg(i.guild.id,"welcomeChannel","");}
+   else{const channel=i.guild.channels.cache.get(id);if(!channel||channel.type!==ChannelType.GuildText)return i.reply({content:"Enter a valid text-channel mention or channel ID, or leave it blank to clear the channel.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeChannel",channel.id);}
+  }else if(field==="title")setCfg(i.guild.id,"welcomeTitle",value.toLowerCase()==="none"?"":value);
+  else if(field==="message")setCfg(i.guild.id,"welcomeMessage",value.toLowerCase()==="none"?"":value);
+  else if(field==="image"){if(value.toLowerCase()!=="none"&&value&&!/^https:\/\//i.test(value))return i.reply({content:"Image must be an HTTPS URL, or none to remove it.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeImage",value.toLowerCase()==="none"?"":value);}
+  else if(field==="color"){if(value.toLowerCase()!=="none"&&value&&!/^#?[0-9a-fA-F]{6}$/.test(value))return i.reply({content:"Colour must be a 6-digit hex value such as #7B2CFF, or none for default.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeColor",value.toLowerCase()==="none"?"":value?(value.startsWith("#")?value:"#"+value):"");}
+  else if(field==="footer")setCfg(i.guild.id,"welcomeFooter",value.toLowerCase()==="none"?"":value);
+  return i.reply({content:"✅ Welcome setting saved. Here is the updated setup panel:",...render(),flags:MessageFlags.Ephemeral});
+ }
+}
 if(i.isButton()&&i.customId.startsWith("truthdare:")){const kind=i.customId.slice("truthdare:".length);if(!["truth","dare","random"].includes(kind))return i.reply({content:"That Truth or Dare button is invalid.",flags:MessageFlags.Ephemeral});return i.reply(truthDarePanel(i.guild.id,i.user,kind));}
 if(i.isButton()&&i.customId==="coinflip:again")return i.reply(coinflipPanel(i.guild.id,i.user));
 if(i.isButton()&&i.customId==="dice:again")return i.reply(dicePanel(i.guild.id,i.user));
