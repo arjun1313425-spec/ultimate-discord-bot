@@ -3,7 +3,7 @@ function createSetupInteractionHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,getCfg,setCfg,setupPanel,staff,welcomeEmbed,replyFlags}=deps;
  const hasPremium=guildId=>{const p=getCfg(guildId)?.premium;return Boolean(p?.active&&(p.expiresAt==null||p.expiresAt>Date.now()));};
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
- const ownerOnly=i=>i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /setup and change server settings.",flags:replyFlags(i.guild?.id)});
+ const ownerOnly=i=>i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /quicksetup and change server settings.",flags:replyFlags(i.guild?.id)});
  const premiumRequired=i=>i.reply({content:"💎 AI Assistant requires active NOTKING Premium for this server. Ask the NOTKING bot owner to activate it.",flags:replyFlags(i.guild?.id)});
  const refreshAiSetupPanel=async i=>{if(i.message?.edit)await i.message.edit(aiSetupPanel(i.guild.id));};
  const aiSetupPanel=guildId=>{
@@ -22,7 +22,7 @@ function createSetupInteractionHandler(deps){
  };
  return async function handleSetupInteraction(i){
   if(!i.guild)return false;
-  if(i.isChatInputCommand?.()&&i.commandName==="setup"){
+  if(i.isChatInputCommand?.()&&i.commandName==="quicksetup"){
    if(!canConfigure(i))return ownerOnly(i);
    return i.reply(setupPanel(i.guild.id,0,i.channelId));
   }
