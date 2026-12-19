@@ -17,20 +17,34 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
   }
   function buildEmbed(entry) {
     const count=entrantsOf(entry).length;
+    const endAt=Math.floor((entry.ended?(entry.endedAt||Date.now()):entry.ends)/1000);
+    const prize=String(entry.prize||"Mystery prize").slice(0,240);
+    const details=String(entry.description||"").trim().slice(0,1800);
     const embed=new EmbedBuilder()
-      .setColor(entry.ended?0x747F8D:0x8B5CF6)
-      .setTitle(entry.ended?"🎉 GIVEAWAY ENDED":"🎉 GIVEAWAY")
-      .setDescription("## "+entry.prize+"\n\n"+(entry.description?entry.description+"\n\n":"")+"Reacting is not required — press **Enter Giveaway** below to join.")
-      .addFields(
-        {name:"🏆 Winner(s)",value:String(entry.winners||1),inline:true},
-        {name:"👥 Entries",value:String(count),inline:true},
-        {name:"👑 Hosted by",value:"<@"+entry.hostId+">",inline:true},
-        {name:entry.ended?"Ended":"⏳ Ends",value:entry.ended?"<t:"+Math.floor((entry.endedAt||Date.now())/1000)+":R>":"<t:"+Math.floor(entry.ends/1000)+":R>\n<t:"+Math.floor(entry.ends/1000)+":F>",inline:true}
+      .setColor(entry.ended?0x58606B:0x7B2CFF)
+      .setAuthor({name:entry.ended?"GIVEAWAY • RESULTS":"COMMUNITY GIVEAWAY • LIVE"})
+      .setTitle((entry.ended?"🏁 ":"🎉 ")+prize)
+      .setDescription(
+        (entry.ended
+          ?"This giveaway has officially ended. Thanks to everyone who joined!"
+          :"A little excitement for the community — enter below for your chance to win!")+
+        (details?"\\n\\n"+details:"")+
+        (entry.ended?"":"\\n\\n**Enter:** Press the **Enter Giveaway** button below. You can leave any time before it ends.")
       )
-      .setFooter({text:"NOTKING Giveaways • Fair random winner selection"})
+      .addFields(
+        {name:"🏆 Winners",value:"**"+String(entry.winners||1)+"**",inline:true},
+        {name:"👥 Entries",value:"**"+String(count)+"**",inline:true},
+        {name:"⏰ "+(entry.ended?"Ended":"Time remaining"),value:"<t:"+endAt+":R>",inline:true},
+        {name:"👑 Hosted by",value:"<@"+entry.hostId+">",inline:true}
+      )
+      .setFooter({text:entry.ended?"NOTKING Giveaways • Results":"NOTKING Giveaways • Good luck to everyone!"})
       .setTimestamp(entry.createdAt?new Date(entry.createdAt):new Date());
     if(entry.image&&/^https:\/\//i.test(entry.image))embed.setImage(entry.image);
-    if(entry.ended)embed.addFields({name:"🎊 Winner(s)",value:entry.winnerIds?.length?entry.winnerIds.map(id=>"<@"+id+">").join(", "):"No valid entries."});
+    if(entry.ended)embed.addFields({
+      name:"🎊 Winner"+((entry.winnerIds?.length||0)===1?"":"s"),
+      value:entry.winnerIds?.length?entry.winnerIds.map(id=>"<@"+id+">").join(", "):"No valid entries this time.",
+      inline:false
+    });
     return embed;
   }
   async function refresh(entry,id,guild) {
