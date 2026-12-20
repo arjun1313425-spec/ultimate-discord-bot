@@ -31,24 +31,25 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
     session.panelMessages ||= [];
     session.panelMessages.push({message,track});
     if(session.panelMessages.length>30)session.panelMessages.shift();
-    session.panelMessage=message;
+    session.panelMessage=message;session.activePanelEntry=session.panelMessages[session.panelMessages.length-1];
    }
    return message;
   }
   async function refreshMusicPanel(session){
    if(!session?.textChannel?.isTextBased())return;
-   await Promise.all((session.panelMessages||[]).map(async entry=>{
+   const entry=session.activePanelEntry;if(!entry?.message?.edit)return;try{await entry.message.edit(musicPanelPayload(session,session.current));}catch(error){console.warn("[music] The active player panel could not be refreshed:",error.message);}
+  /*
     if(!entry?.message?.edit)return;
     try{await entry.message.edit(musicPanelPayload(session,session.current));}
     catch(error){console.warn("[music] A player panel could not be refreshed:",error.message);}
-   }));
+   })); */
   }
   async function startMusicTrack(session,seekSeconds=0){
    const track=session.current;if(!track?.encoded)throw new Error("This queued track has no Lavalink track data.");
    session.loading=true;
    await session.player.playTrack({track:{encoded:track.encoded},position:Math.max(0,Math.floor(seekSeconds*1000))});
-   session.seekOffset=seekSeconds;session.startedAt=Date.now();session.loading=false;
-   await refreshMusicPanel(session);
+   session.seekOffset=seekSeconds;session.startedAt=Date.now();session.loading=false;session.playbackState="playing";
+   await createMusicPanel(session,track);
   }
   async function musicPlayNext(guildId){
    const session=musicSessions.get(guildId);if(!session||session.loading||session.stopping)return;
