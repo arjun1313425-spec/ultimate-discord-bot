@@ -30,7 +30,7 @@ function createMusicInteractionHandler(deps){
    await i.deferUpdate();
    if(action==="pause"){if(session.current)await session.player.setPaused(!session.player.paused);}
    else if(action==="skip"){if(session.current){session.skipCurrent=true;await session.player.stopTrack();}}
-   else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;await session.player.stopTrack().catch(()=>{});if(!session.persistent){musicSessions.delete(i.guild.id);await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});}}
+   else if(action==="stop"){session.queue=[];session.current=null;session.loading=false;session.playbackState="stopped";await session.player.stopTrack().catch(()=>{});await refreshMusicPanel(session);if(!session.persistent){musicSessions.delete(i.guild.id);await shoukaku.leaveVoiceChannel(i.guild.id).catch(()=>{});}}
    else if(action==="loop"){session.loopMode=session.loopMode==="off"?"track":session.loopMode==="track"?"queue":"off";}
    else if(action==="replay"){if(session.current){try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Replay failed:",e);}}}
    else if(action==="previous"){if(session.history?.length){if(session.current)session.queue.unshift(session.current);session.current=session.history.pop();try{await startMusicTrack(session,0);}catch(e){session.loading=false;console.error("Previous track failed:",e);}}else return i.followUp({content:"There is no previous track in this session yet.",flags:MessageFlags.Ephemeral});}
