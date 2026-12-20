@@ -34,7 +34,6 @@ function createMusicCommandHandler(deps){
       let active=musicSessions.get(i.guild.id);if(!active)active=await createMusicSession(i.guild,targetChannel,Boolean(configuredChannelId));
       active.textChannel=i.channel;active.queue.push(track);
       const queuedPosition=active.queue.length;
-      await createMusicPanel(active,track);
       if(!active.current&&!active.loading)musicPlayNext(i.guild.id).catch(e=>console.error("Lavalink music start error:",e));
       return i.editReply("Added **"+track.title+"** to the music queue. "+(active.current||active.loading?"Queue position: **"+queuedPosition+"**.":"Starting playback now.")+" A new player panel has been created for this request.");
      }catch(error){console.error("Play command failed:",error);const message=error?.code==="LAVALINK_SESSION_NOT_FOUND"?"Lavalink lost its session. Wait 30 seconds for the music node to reconnect, then try /play again.":/Connect and Speak permissions/i.test(String(error?.message||""))?"NOTKING needs Connect and Speak permissions in that voice channel.":"Music could not start because the Lavalink voice connection failed. Check the FadeHost console and try again shortly.";return i.editReply(message);}
