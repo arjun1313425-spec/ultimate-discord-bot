@@ -39,7 +39,7 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    if(!session?.textChannel?.isTextBased())return;
    await Promise.all((session.panelMessages||[]).map(async entry=>{
     if(!entry?.message?.edit)return;
-    try{await entry.message.edit(musicPanelPayload(session,entry.track));}
+    try{await entry.message.edit(musicPanelPayload(session,session.current));}
     catch(error){console.warn("[music] A player panel could not be refreshed:",error.message);}
    }));
   }
@@ -54,12 +54,12 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    const session=musicSessions.get(guildId);if(!session||session.loading||session.stopping)return;
    const track=session.queue.shift();
    if(!track){
-    session.current=null;
+    session.current=null;session.loading=false;session.playbackState="stopped";
+    await refreshMusicPanel(session);
     if(!session.persistent){musicSessions.delete(guildId);await shoukaku.leaveVoiceChannel(guildId).catch(()=>{});}
-    else await refreshMusicPanel(session);
     return;
    }
-   session.current=track;session.loading=true;
+   session.current=track;session.playbackState="playing";session.loading=true;
    try{await startMusicTrack(session,0);}
    catch(error){console.error("Lavalink track start failed:",error);session.current=null;session.loading=false;if(session.textChannel?.isTextBased())await session.textChannel.send({content:"Unable to play **"+track.title+"** on the Lavalink node. Skipping to the next song."}).catch(()=>{});return musicPlayNext(guildId);}
   }
