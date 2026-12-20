@@ -1,6 +1,6 @@
 "use strict";
 function createCustomizationHandler(deps){
- const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,EmbedBuilder,MessageFlags,ModalBuilder,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,state,saveState,isBotOwner,HELP_CATEGORY_DEFS,HELP_MORE_CATEGORY_DEFS}=deps;
+ const {ActionRowBuilder,BOT_OWNER_ID,ButtonBuilder,ButtonStyle,EmbedBuilder,MessageFlags,ModalBuilder,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,state,saveState,isBotOwner,HELP_CATEGORY_DEFS,HELP_MORE_CATEGORY_DEFS,client,imageData}=deps;
  const owner=i=>Boolean(isBotOwner?.(i.user)||i.user?.id===BOT_OWNER_ID);
  const uniqueByKey=items=>[...new Map(items.map(x=>[x.key,x])).values()];
  const groups=uniqueByKey([...HELP_CATEGORY_DEFS,...HELP_MORE_CATEGORY_DEFS].filter(x=>x.key!=="owner"));
@@ -36,14 +36,15 @@ function createCustomizationHandler(deps){
    home:"Customize NOTKING globally from Discord. Changes are saved to persistent bot data and apply across all servers where supported.",
    emojis:"Choose a UI slot, then select any custom emoji uploaded to this server. Your choice is stored globally. Help Panel category icons update immediately; common UI slots are ready for use as the bot's shared emoji library.",
    appearance:"Set the global embed colour used by NOTKING's shared embed builder.",
-   branding:"Set the global brand mark used by shared NOTKING embeds. Bot username and avatar can still be changed with /botname and /botavatar.",
+   branding:"Set the global brand mark used by shared NOTKING embeds. Manage the actual bot username, application description and avatar from the Global Bot Profile page.",
+   profile:"Change NOTKING’s real Discord username, application description and avatar globally. These changes affect the bot profile across every server, not just the server where this dashboard is opened.",
    panels:"Choose a panel, edit its title, description and colour, preview the changes, then save globally. Reset an individual panel to its built-in design at any time. Changes affect newly generated or refreshed panels; existing messages are not bulk-edited.",
    studio:"Edit global titles, descriptions, colours and images. In Button/category overrides use key=label (for example music:pause=Play). Use emoji:general=🎫 for ticket category icons, field:✦ SUPPORT RESPONSE=Response|Your text for panel fields, layout=compact for music or layout=select for tickets. Use {content}, {message}, {details}, {user}, {level}, {server}, {channel} and {title} placeholders where relevant."
   };
   const embed=new EmbedBuilder().setColor(color()).setTitle("🛠️ NOTKING • OWNER CUSTOMIZATION").setDescription((desc[page]||desc.home)+(note?"\n\n"+note:""));
   if(page==="home"){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:emojis").setLabel("Emoji Library").setEmoji("😀").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("customize:page:appearance").setLabel("Appearance").setEmoji("🎨").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:branding").setLabel("Branding").setEmoji("👑").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("customize:page:panels").setLabel("Panel Designer").setEmoji("🧩").setStyle(ButtonStyle.Success)));
-   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:studio").setLabel("Global Customization Studio").setEmoji("🌐").setStyle(ButtonStyle.Success)));
+   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:studio").setLabel("Global Customization Studio").setEmoji("🌐").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("customize:page:profile").setLabel("Global Bot Profile").setEmoji("🤖").setStyle(ButtonStyle.Primary)));
    embed.addFields({name:"Global embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true},{name:"Brand mark",value:state.globalBrandEmoji||"✦",inline:true},{name:"Custom emoji slots",value:String(Object.keys(state.globalEmojis||{}).length),inline:true},{name:"Customized panels",value:String(Object.keys(cfg.panels||{}).filter(k=>cfg.panels[k]&&Object.values(cfg.panels[k]).some(v=>v!==null&&v!=="")).length)+" / "+panelChoices.length,inline:true},{name:"Dashboard access",value:"Owner-only • Changes saved persistently",inline:true});
   }else if(page==="emojis"){
    const mainSlotsAll=uniqueByKey(slots.filter(s=>HELP_CATEGORY_DEFS.some(g=>g.key===s.key&&g.key!=="owner")));
@@ -82,7 +83,11 @@ function createCustomizationHandler(deps){
    embed.addFields({name:"Embed colour",value:"#"+String(cfg.embedColor||"7B2CFF").replace(/^#/,"").toUpperCase(),inline:true});
   }else if(page==="branding"){
    rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:branding").setLabel("Edit global brand mark").setStyle(ButtonStyle.Primary)));
-   embed.addFields({name:"Global brand mark",value:state.globalBrandEmoji||"✦"},{name:"Bot username / avatar",value:"Use /botname and /botavatar. These change the actual global Discord bot profile."});
+   embed.addFields({name:"Global brand mark",value:state.globalBrandEmoji||"✦"},{name:"Bot profile",value:"Use the Global Bot Profile page to edit the actual Discord username, application description and avatar across all servers."});
+  }else if(page==="profile"){
+   const app=client.application,bot=client.user;
+   embed.addFields({name:"Current username",value:String(bot?.username||"Unavailable"),inline:true},{name:"Current application description",value:String(app?.description||"No description set").slice(0,1000)},{name:"Current avatar",value:bot?.displayAvatarURL?.({size:256})||"Unavailable"});
+   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:edit:profile").setLabel("Edit Global Bot Profile").setEmoji("✏️").setStyle(ButtonStyle.Primary)));
   }
   if(page==="emojis"&&slot){if(!rows.some(r=>r.components?.some(c=>c.data?.custom_id?.startsWith("customize:pageemoji:"))))rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));}else if(page!=="home")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("customize:page:home").setLabel("Dashboard Home").setStyle(ButtonStyle.Secondary)));
   const savedAsset=slot?state.globalEmojiAssets?.[slot]:null;const files=savedAsset?.imageData?[{attachment:Buffer.from(savedAsset.imageData,"base64"),name:"notking-emoji-"+slot+"."+(savedAsset.extension||"png")}]:[];
@@ -164,6 +169,23 @@ function createCustomizationHandler(deps){
   if(i.isModalSubmit()&&customId==="customize:modal:branding"){
    const emoji=i.fields.getTextInputValue("emoji").trim();if(!emoji)return i.reply({content:"Enter an emoji or use ✦.",flags:MessageFlags.Ephemeral});
    state.globalBrandEmoji=emoji;saveState();return i.reply({...panel("branding",null,0,"Global brand mark saved."),flags:MessageFlags.Ephemeral});
+  }
+  if(i.isButton()&&customId==="customize:edit:profile"){
+   const modal=new ModalBuilder().setCustomId("customize:modal:profile").setTitle("Global Bot Profile");
+   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("username").setLabel("Bot username (blank = unchanged)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(32).setValue(String(client.user?.username||""))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Application description (blank = unchanged)").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(400).setValue(String(client.application?.description||""))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("avatar_url").setLabel("New avatar HTTPS image URL (optional)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(500)));
+   return i.showModal(modal);
+  }
+  if(i.isModalSubmit()&&customId==="customize:modal:profile"){
+   const username=i.fields.getTextInputValue("username").trim(),description=i.fields.getTextInputValue("description").trim(),avatarUrl=i.fields.getTextInputValue("avatar_url").trim();
+   if(!username&&!description&&!avatarUrl)return i.reply({content:"Enter at least one profile change. Leave fields blank to keep their current values.",flags:MessageFlags.Ephemeral});
+   if(username&&(username.length<2||username.length>32))return i.reply({content:"The bot username must be 2–32 characters.",flags:MessageFlags.Ephemeral});
+   if(avatarUrl&&!avatarUrl.toLowerCase().startsWith("https://"))return i.reply({content:"The avatar URL must start with https://.",flags:MessageFlags.Ephemeral});
+   await i.deferReply({flags:MessageFlags.Ephemeral});const changed=[],failed=[];
+   if(username)try{await client.user.setUsername(username);changed.push("username");}catch(error){failed.push("username: "+String(error.message||error).slice(0,180));}
+   if(description)try{await client.application.edit({description});changed.push("application description");}catch(error){failed.push("description: "+String(error.message||error).slice(0,180));}
+   if(avatarUrl)try{const image=await imageData(avatarUrl);if(!image)throw new Error("Could not load the image URL.");await client.user.setAvatar(image);changed.push("avatar");}catch(error){failed.push("avatar: "+String(error.message||error).slice(0,180));}
+   const result=[changed.length?"Updated globally: "+changed.join(", ")+".":"No profile fields were updated.",failed.length?"\nCould not update: "+failed.join(" | "):"", "\nThese are global Discord bot profile changes and apply across all servers."].join("");
+   return i.editReply({...panel("profile",null,0,result)});
   }
   return false;
  };
