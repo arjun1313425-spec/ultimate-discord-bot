@@ -38,11 +38,6 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
   async function refreshMusicPanel(session){
    if(!session?.textChannel?.isTextBased())return;
    const entry=session.activePanelEntry;if(!entry?.message?.edit)return;try{await entry.message.edit(musicPanelPayload(session,session.current));}catch(error){console.warn("[music] The active player panel could not be refreshed:",error.message);}
-  /*
-    if(!entry?.message?.edit)return;
-    try{await entry.message.edit(musicPanelPayload(session,session.current));}
-    catch(error){console.warn("[music] A player panel could not be refreshed:",error.message);}
-   })); */
   }
   async function startMusicTrack(session,seekSeconds=0){
    const track=session.current;if(!track?.encoded)throw new Error("This queued track has no Lavalink track data.");
@@ -72,6 +67,7 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    session.history=(session.history||[]).slice(-20);
    if(session.loopMode==="queue"&&!session.skipCurrent)session.queue.push(session.current);
    session.skipCurrent=false;session.current=null;session.loading=false;
+   await refreshMusicPanel(session);
    await musicPlayNext(guildId);
   }
   async function musicHandleTrackError(session,error){
