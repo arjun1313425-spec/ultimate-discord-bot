@@ -3,7 +3,7 @@ function createOwnerCommandHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
  const commandNames=new Set(["commandchannel","create","delete","refresh","nickprotect","playlist","favorite"]);
  const pendingChannelDeletes=new Map();
- const respondOnce=(i,payload)=>i.deferred?i.editReply(payload):i.replied?i.followUp(payload):respondOnce(i,payload);
+ const respondOnce=(i,payload)=>i.deferred?i.editReply(payload):i.replied?i.followUp(payload):i.reply(payload);
  async function handleDeleteComponent(i){
   if(!i.customId?.startsWith("ownerdelete:"))return false;
   if(!isBotOwner(i.user))return respondOnce(i,{content:"Only the NOTKING bot owner can use this channel deletion panel.",flags:MessageFlags.Ephemeral});
