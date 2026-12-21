@@ -22,7 +22,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const details=String(entry.description||"").trim().slice(0,1800);
     const embed=new EmbedBuilder()
       .setColor(entry.ended?0x58606B:0x7B2CFF)
-      .setAuthor({name:entry.ended?"GIVEAWAY • RESULTS":"COMMUNITY GIVEAWAY • LIVE"})
+      
       .setTitle((entry.ended?"🏁 ":"🎉 ")+prize)
       .setDescription(
         (entry.ended
@@ -37,7 +37,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
         {name:"⏰ "+(entry.ended?"Ended":"Time remaining"),value:"<t:"+endAt+":R>",inline:true},
         {name:"👑 Hosted by",value:"<@"+entry.hostId+">",inline:true}
       )
-      .setFooter({text:entry.ended?"NOTKING • Giveaway results":"NOTKING • Good luck to everyone!"})
+      
       .setTimestamp(entry.createdAt?new Date(entry.createdAt):new Date());
     if(entry.image&&/^https:\/\//i.test(entry.image))embed.setImage(entry.image);
     if(entry.ended)embed.addFields({
@@ -144,7 +144,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const items=all.slice(page*4,page*4+4);
     const embed=new EmbedBuilder().setColor(0x8B5CF6).setTitle("🎉 NOTKING • GIVEAWAY DASHBOARD").setDescription("Manage every giveaway in this server from one place. Refresh the dashboard, end a giveaway early, or reroll a finished giveaway.")
       .addFields({name:"🟢 Active",value:String(active),inline:true},{name:"🏁 Ended",value:String(ended),inline:true},{name:"🎁 Total",value:String(all.length),inline:true})
-      .setFooter({text:"NOTKING Giveaways • Page "+(page+1)+"/"+totalPages}).setTimestamp();
+      .setTimestamp();
     const rows=[];
     if(!items.length)embed.addFields({name:"No giveaways yet",value:"Start one with **/giveaway**. It will appear here automatically."});
     for(const [id,g] of items){
