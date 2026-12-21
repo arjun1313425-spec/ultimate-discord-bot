@@ -12,7 +12,7 @@ function createModerationLogger({client,sendLog,EmbedBuilder,PURPLE,state,saveSt
     saveState?.();
     const d=state?.globalCustomization?.studio?.moderation||{},raw=String(d.color||"").replace(/^#/,""),title=String(d.title||"📋 "+action).replaceAll("{action}",action).slice(0,256),description=String(d.description||"{detail}").replaceAll("{action}",action).replaceAll("{detail}",String(detail||""));
     const logDescription=(d.description&&!d.description.includes("{detail}")?description+"\n\n"+String(detail||""):description).slice(0,3500);
-    const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE).setTitle(title).setDescription(logDescription).addFields({name:"Case ID",value:caseId,inline:true},{name:"Performed by",value:String(actor||"NOTKING").slice(0,256),inline:true}).setTimestamp();
+    const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE).setAuthor({name:"NOTKING • MODERATION"}).setTitle(title).setDescription(logDescription).addFields({name:"Case ID",value:caseId,inline:true},{name:"Performed by",value:String(actor||"NOTKING").slice(0,256),inline:true}).setTimestamp();
     const logo=state?.globalCustomization?.logoImage;
     if(d.image&&/^https:\/\//i.test(d.image))embed.setImage(d.image);else if(logo&&/^https:\/\//i.test(logo))embed.setThumbnail(logo);
     return sendLog(guild,"audit",embed);
