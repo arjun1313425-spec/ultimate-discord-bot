@@ -1,8 +1,42 @@
 "use strict";
 function createOwnerCommandHandler(deps){
  const {ActionRowBuilder,BOT_OWNER_ID,BRAND,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,MessageFlags,ModalBuilder,PermissionFlagsBits,REST,Routes,StringSelectMenuBuilder,TextInputBuilder,TextInputStyle,UserSelectMenuBuilder,PURPLE,akinatorPayload,akinatorSessions,akinatorStartRow,appPanel,client,closeTicket,coinflipPanel,commands,configPath,configs,createMusicPanel,createMusicSession,createTicket,dicePanel,fetchMcStatus,fetchYouTubeFeed,getCfg,helpPanel,imageData,isBotOwner,mcPanelPayload,mcStatusText,mentionPanel,musicDuration,musicEmbed,musicPlayNext,musicSessionFor,musicSessions,openTicket,premiumEmbed,recordMod,refreshMusicPanel,replyFlags,resetAkinatorTimeout,stopAkinatorTimeout,gameUser,awardGameXp,randomCreature,gameText,creatureRarity,rarityPower,resolveMusicTrack,resolveYouTubeChannelId,saveState,sendLog,setCfg,setupPanel,shoukaku,slugify,snipeCache,staff,startAkinatorGame,startMusicTrack,state,statePath,stealPanelPayload,stealPanels,syncNativeAutoMod,ticketOwner,token,truthDarePanel,updateMemberCounter,welcomeEmbed,xpKey,fs}=deps;
- const commandNames=new Set(["commandchannel","create","refresh","nickprotect","playlist","favorite"]);
+ const commandNames=new Set(["commandchannel","create","delete","refresh","nickprotect","playlist","favorite"]);
+ const pendingChannelDeletes=new Map();
+ async function handleDeleteComponent(i){
+  if(!i.customId?.startsWith("ownerdelete:"))return false;
+  if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can use this channel deletion panel.",flags:MessageFlags.Ephemeral});
+  const key=i.guild.id+":"+i.user.id,pending=pendingChannelDeletes.get(key);
+  if(!pending||Date.now()-pending.createdAt>300000){pendingChannelDeletes.delete(key);return i.reply({content:"This deletion session expired. Run /delete again.",flags:MessageFlags.Ephemeral});}
+  if(i.isChannelSelectMenu()&&i.customId==="ownerdelete:select"){
+   pending.channelIds=i.values.slice(0,25);
+   return i.update({embeds:[new EmbedBuilder().setColor(PURPLE).setTitle("🗑️ NOTKING • DELETE CHANNELS").setDescription("Selected **"+pending.channelIds.length+"** channel(s).\n\n"+pending.channelIds.map(id=>"<#"+id+">").join("\n")+"\n\nPress **Review deletion** to continue. Nothing has been deleted yet.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ownerdelete:review").setLabel("Review deletion").setStyle(ButtonStyle.Danger))]});
+  }
+  if(i.isButton()&&i.customId==="ownerdelete:review"){
+   if(!pending.channelIds?.length)return i.reply({content:"Select at least one channel first.",flags:MessageFlags.Ephemeral});
+   const modal=new ModalBuilder().setCustomId("ownerdelete:confirm").setTitle("Confirm channel deletion");
+   modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("confirm").setLabel("Type DELETE to permanently delete channels").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(10)));
+   return i.showModal(modal);
+  }
+  if(i.isModalSubmit()&&i.customId==="ownerdelete:confirm"){
+   if(i.fields.getTextInputValue("confirm").trim()!=="DELETE")return i.reply({content:"Confirmation did not match. Nothing was deleted. Run /delete to try again.",flags:MessageFlags.Ephemeral});
+   const me=i.guild.members.me||await i.guild.members.fetchMe().catch(()=>null);
+   if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"I need Manage Channels permission to delete channels.",flags:MessageFlags.Ephemeral});
+   await i.deferReply({flags:MessageFlags.Ephemeral});
+   const ids=[...pending.channelIds];let deleted=0;const failed=[];
+   for(const id of ids){
+    const channel=await i.guild.channels.fetch(id).catch(()=>null);
+    if(!channel||channel.guildId!==i.guild.id){failed.push(id+" (not found)");continue;}
+    try{await channel.delete("Channel deletion requested by NOTKING bot owner");deleted++;}
+    catch(error){failed.push((channel.name||id)+" ("+String(error.message||error).slice(0,120)+")");}
+   }
+   pendingChannelDeletes.delete(key);
+   return i.editReply({embeds:[new EmbedBuilder().setColor(failed.length?0xE6A23C:0x2ECC71).setTitle("🗑️ Channel deletion complete").setDescription("Deleted: **"+deleted+"**\nFailed or unavailable: **"+failed.length+"**"+(failed.length?"\n\n"+failed.slice(0,10).join("\n"):"")).setFooter({text:"NOTKING • Owner tools"}).setTimestamp()],components:[]});
+  }
+  return false;
+ }
  return async function handleOwnerCommand(i,n){
+  if(i.isButton?.()||i.isChannelSelectMenu?.()||i.isModalSubmit?.()){const handled=await handleDeleteComponent(i);if(handled)return true;}
   if(!commandNames.has(n))return false;
   await (async()=>{
    if(n==="commandchannel"){
@@ -31,6 +65,17 @@ function createOwnerCommandHandler(deps){
     return i.reply({content:"🔒 "+channel+" now allows only: "+names.map(x=>"`/"+x+"`").join(", ")+". Other commands are blocked there. Server owner, administrators and NOTKING bot owner can bypass this restriction.",flags:MessageFlags.Ephemeral});
    }
    
+   if(n==="delete"){
+    if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can delete channels with this command.",flags:MessageFlags.Ephemeral});
+    if(!i.guild)return i.reply({content:"Use /delete inside a server.",flags:MessageFlags.Ephemeral});
+    const me=i.guild.members.me||await i.guild.members.fetchMe().catch(()=>null);
+    if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"I need Manage Channels permission to delete channels.",flags:MessageFlags.Ephemeral});
+    const key=i.guild.id+":"+i.user.id;pendingChannelDeletes.set(key,{createdAt:Date.now(),channelIds:[]});
+    const menu=new ChannelSelectMenuBuilder().setCustomId("ownerdelete:select").setPlaceholder("Select up to 25 channels to delete").setMinValues(1).setMaxValues(25);
+    const embed=new EmbedBuilder().setColor(0xE6A23C).setTitle("🗑️ NOTKING • DELETE CHANNELS").setDescription("Select one or more channels below.\n\n**Safety:** Nothing is deleted until you review the selection and type `DELETE` in the confirmation box. This command is restricted to the NOTKING bot owner.");
+    return i.reply({embeds:[embed],components:[new ActionRowBuilder().addComponents(menu)],flags:MessageFlags.Ephemeral});
+   }
+
    if(n==="create"){
     if(!isBotOwner(i.user))return i.reply({content:"Only the NOTKING bot owner can create channels with this command.",flags:MessageFlags.Ephemeral});
     if(!i.guild)return i.reply({content:"Use /create inside a server.",flags:MessageFlags.Ephemeral});
