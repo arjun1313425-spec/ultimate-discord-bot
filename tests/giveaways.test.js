@@ -15,7 +15,7 @@ function makeFeature(state){
  return {feature,saved};
 }
 
-test("expired persisted giveaways are ended and announced during recovery",async()=>{
+test("expired persisted giveaways are ended on their original panel during recovery",async()=>{
  const messageId="giveaway-message";
  const state={giveaways:{[messageId]:{
   guildId:"guild-1",channelId:"channel-1",hostId:"host-1",prize:"Nitro",
@@ -36,8 +36,11 @@ test("expired persisted giveaways are ended and announced during recovery",async
  assert.equal(state.giveaways[messageId].ended,true);
  assert.equal(state.giveaways[messageId].winnerIds.length,1);
  assert.equal(edits.length,2);
- assert.equal(announcements.length,1);
- assert.match(announcements[0].content,/<@winner-1>|<@entrant-2>/);
+ assert.equal(announcements.length,0);
+ const finalEmbed=edits.at(-1).embeds[0].toJSON();
+ const winnerField=finalEmbed.fields.find(field=>field.name.startsWith("🎊 WINNER"));
+ assert.ok(winnerField);
+ assert.match(winnerField.value,/<@winner-1>|<@entrant-2>/);
  assert.ok(saved.count>=1);
 });
 
