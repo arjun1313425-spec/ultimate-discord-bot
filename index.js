@@ -247,7 +247,7 @@ for(let nodeNumber=2;nodeNumber<=3;nodeNumber++){
  const secure=String(process.env["LAVALINK_"+nodeNumber+"_SECURE"]??"true").toLowerCase()==="true";
  lavalinkNodes.push({name:process.env["LAVALINK_"+nodeNumber+"_NAME"]||"Lavalink-"+nodeNumber,url:host+":"+port,auth:password,secure});
 }
-const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:false,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:5,reconnectInterval:30,restTimeout:30,voiceConnectionTimeout:20});
+const shoukaku=new Shoukaku(new Connectors.DiscordJS(client),lavalinkNodes,{resume:true,resumeByLibrary:false,resumeTimeout:60,moveOnDisconnect:true,reconnectTries:10,reconnectInterval:30,restTimeout:30,voiceConnectionTimeout:30});
 shoukaku.on("ready",(name,resumed,resumedByLibrary)=>console.log("Lavalink node "+name+" connected. (resumed: "+Boolean(resumed)+", library-resumed: "+Boolean(resumedByLibrary)+")"));
 console.log("[music] Configured Lavalink nodes: "+lavalinkNodes.map(node=>node.name+" ("+node.url+")").join(", "));
 if(lavalinkNodes.length===1)console.warn("[music] Only one Lavalink node is configured. Add LAVALINK_2_HOST and LAVALINK_2_PASSWORD (and optionally LAVALINK_3_*) for automatic node failover.");
