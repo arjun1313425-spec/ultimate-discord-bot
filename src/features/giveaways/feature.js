@@ -28,8 +28,8 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
         (entry.ended
           ?"This giveaway has officially ended. Thanks to everyone who joined!"
           :"A little excitement for the community — enter below for your chance to win!")+
-        (details?"\\n\\n"+details:"")+
-        (entry.ended?"":"\\n\\n**Enter:** Press the **Enter Giveaway** button below. You can leave any time before it ends.")
+        (details?"\n\n"+details:"")+
+        (entry.ended?"":"\n\n**Enter:** Press the **Enter Giveaway** button below. You can leave any time before it ends.")
       )
       .addFields(
         {name:"🏆 Winners",value:"**"+String(entry.winners||1)+"**",inline:true},
@@ -113,13 +113,14 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const entry=state.giveaways[id];
     if(!entry||entry.guildId!==i.guildId)return i.reply({content:"This giveaway could not be found.",ephemeral:true});
     if(action==="enter"||action==="leave") {
-      if(entry.ended||entry.ends<=Date.now())return i.reply({content:"This giveaway has ended.",ephemeral:true});
+      if(entry.ended||entry.ends<=Date.now())return i.reply({content:"🏁 This giveaway has ended. Check the post for the winner(s).",ephemeral:true});
+      if(action==="enter"&&i.user.bot)return i.reply({content:"Bots cannot enter giveaways.",ephemeral:true});
       const list=entrantsOf(entry),at=list.indexOf(i.user.id);
       if(action==="enter"&&at<0)list.push(i.user.id);
       if(action==="leave"&&at>=0)list.splice(at,1);
       entry.entrants=list;saveState();
       const channel=await i.guild.channels.fetch(entry.channelId).catch(()=>null),message=channel?.isTextBased()?await channel.messages.fetch(id).catch(()=>null):null;
-      if(message)await message.edit({embeds:[buildEmbed(entry)]}).catch(()=>{});
+      if(message)await message.edit({embeds:[buildEmbed(entry)],components:components(id,false)}).catch(()=>{});
       return i.reply({content:action==="enter"?(at<0?"🎉 You're entered! Good luck.":"You're already entered."):(at>=0?"Your entry has been removed.":"You weren't entered."),ephemeral:true});
     }
     if(action==="end"||action==="reroll") {
