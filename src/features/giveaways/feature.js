@@ -78,8 +78,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
       if(!result)return false;
       entry.ended=true;entry.endedAt=Date.now();entry.winnerIds=await drawWinners(entry,entry.winners||1);saveState();
       await result.message.edit({embeds:[buildEmbed(entry)],components:components(messageId,true)});
-      if(entry.winnerIds.length)await result.channel.send({content:"🎉 Congratulations "+entry.winnerIds.map(id=>"<@"+id+">").join(", ")+"! You won **"+entry.prize+"**!",allowedMentions:{users:entry.winnerIds}});
-      else await result.channel.send("🎉 The giveaway for **"+entry.prize+"** ended with no valid entries.");
+      // Winners are displayed on the original giveaway message; do not post a second message.
       recordMod(entry.guildId,"Giveaway ended",entry.prize);
       return true;
     } finally {
