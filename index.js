@@ -199,7 +199,7 @@ return {embeds:[embed],components:[nav,...rows]};
 
 const token=process.env.DISCORD_TOKEN, guildId=process.env.GUILD_ID, BRAND=process.env.BOT_BRAND||"NOTKING__", PURPLE=0x7B2CFF;
 if(!token){console.error("Missing DISCORD_TOKEN in FadeHost environment variables.");process.exit(1);}
-const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel]});
+const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildInvites,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMessageReactions,GatewayIntentBits.MessageContent,GatewayIntentBits.GuildModeration,GatewayIntentBits.GuildVoiceStates,GatewayIntentBits.AutoModerationConfiguration,GatewayIntentBits.AutoModerationExecution],partials:[Partials.GuildMember,Partials.User,Partials.Message,Partials.Channel,Partials.Reaction]});
 aiVoiceClient=startVoiceAiBot(process.env.AI_VOICE_BOT_TOKEN);
 // Optional HTTP health endpoint for external uptime monitors (e.g. UptimeRobot).
 const healthPort=Number(process.env.PORT||process.env.SERVER_PORT||0);
