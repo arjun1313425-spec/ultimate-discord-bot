@@ -8,7 +8,7 @@ function registerGuildLifecycleEvents({client,ownerId,ChannelType,PermissionFlag
    if(!owner)return;
    const me=guild.members.me||await guild.members.fetchMe().catch(()=>null);
    if(!me){await owner.send("NOTKING joined "+guild.name+" but could not identify its bot member to create an invite.").catch(()=>{});return;}
-   const channels=[guild.systemChannel,...guild.channels.cache.filter(channel=>channel.type===ChannelType.GuildText||channel.type===ChannelType.GuildAnnouncement).sort((a,b)=>a.rawPosition-b.rawPosition).values()].filter((channel,index,array)=>channel&&array.findIndex(item=>item.id===channel.id)===index);
+   const channels=[...new Map([guild.systemChannel,...guild.channels.cache.filter(channel=>channel.type===ChannelType.GuildText||channel.type===ChannelType.GuildAnnouncement).sort((a,b)=>a.rawPosition-b.rawPosition).values()].filter(Boolean).map(channel=>[channel.id,channel])).values()];
    let invite=null,inviteChannel=null,lastError=null;
    for(const channel of channels) {
     const permissions=channel.permissionsFor(me);
