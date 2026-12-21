@@ -37,7 +37,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
         {name:"⏰ "+(entry.ended?"Ended":"Time remaining"),value:"<t:"+endAt+":R>",inline:true},
         {name:"👑 Hosted by",value:"<@"+entry.hostId+">",inline:true}
       )
-      .setFooter({text:entry.ended?"NOTKING Giveaways • Results":"NOTKING Giveaways • Good luck to everyone!"})
+      .setFooter({text:entry.ended?"NOTKING • Giveaway results":"NOTKING • Good luck to everyone!"})
       .setTimestamp(entry.createdAt?new Date(entry.createdAt):new Date());
     if(entry.image&&/^https:\/\//i.test(entry.image))embed.setImage(entry.image);
     if(entry.ended)embed.addFields({
