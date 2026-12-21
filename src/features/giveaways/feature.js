@@ -27,9 +27,9 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
       .setDescription(
         (entry.ended
           ?"**This giveaway has ended.** Thanks to everyone who took part!"
-          :"**A prize is up for grabs!** Join the community giveaway for your chance to win.")+
+          :"**A prize is up for grabs!** React with 🎉 below to enter the community giveaway.")+
         (details?"\n\n"+details:"")+
-        (entry.ended?"":"\n\n━━━━━━━━━━━━━━━━━━━━\n🎟️ **How to enter**\nPress **Enter Giveaway** below. You can withdraw your entry any time before the draw.")
+        (entry.ended?"":"\n\n━━━━━━━━━━━━━━━━━━━━\n🎟️ **How to enter**\nReact with **🎉** below to enter. Remove your reaction to withdraw before the draw.")
       )
       .addFields(
         {name:"🏆 WINNERS",value:"**"+String(entry.winners||1)+"**",inline:true},
@@ -59,6 +59,7 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     const message=await channel.send({embeds:[buildEmbed(entry)]});
     state.giveaways[message.id]=entry;
     saveState();
+    await message.react("🎉");
     await message.edit({components:components(message.id,false)});
     return message;
   }
@@ -105,6 +106,21 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     if(channel?.isTextBased())await channel.send({content:"🔄 New giveaway winner for **"+entry.prize+"**: <@"+winner+">!",allowedMentions:{users:[winner]}});
     await refresh(entry,messageId,guild);
     return {ok:true,winner};
+  }
+  async function handleReaction(reaction,user,added=true) {
+    if(user?.bot)return false;
+    try {
+      if(reaction.partial)reaction=await reaction.fetch();
+      if(reaction.emoji?.name!=="🎉"||!reaction.message?.guildId)return false;
+      const id=reaction.message.id,entry=state.giveaways[id];
+      if(!entry||entry.guildId!==reaction.message.guildId||entry.ended||Number(entry.ends)<=Date.now())return false;
+      const list=entrantsOf(entry),at=list.indexOf(user.id);
+      if(added&&at<0)list.push(user.id);
+      if(!added&&at>=0)list.splice(at,1);
+      entry.entrants=list;saveState();
+      await reaction.message.edit({embeds:[buildEmbed(entry)]}).catch(()=>{});
+      return true;
+    } catch(error) { console.error("[giveaway] Reaction entry update failed:",error);return false; }
   }
   async function handleButton(i) {
     if(!i.isButton()||!i.customId.startsWith("giveaway:"))return false;
@@ -172,6 +188,6 @@ function createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,Bu
     else if(action==="reroll"){const entry=state.giveaways[target];if(entry?.guildId===i.guildId&&entry.ended)await rerollGiveaway(target,i.guild);}
     return i.editReply(dashboardPayload(i.guildId,page));
   }
-  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton,dashboardPayload,handleDashboardButton,processDueGiveaways};
+  return {createGiveaway,endGiveaway,rerollGiveaway,handleButton,handleReaction,dashboardPayload,handleDashboardButton,processDueGiveaways};
 }
 module.exports = { createGiveawayFeature };
