@@ -228,6 +228,8 @@ registerGuildLifecycleEvents({client:eventClient,ownerId:BOT_OWNER_ID,ChannelTyp
 const {syncNativeAutoMod}=createNativeAutoMod({PermissionFlagsBits,AutoModerationActionType,AutoModerationRuleEventType,AutoModerationRuleTriggerType,AutoModerationRuleKeywordPresetType,getCfg,client});
 const giveawayFeature=createGiveawayFeature({state,saveState,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,recordMod});
 const {endGiveaway}=giveawayFeature;
+client.on("messageReactionAdd",(reaction,user)=>giveawayFeature.handleReaction(reaction,user,true));
+client.on("messageReactionRemove",(reaction,user)=>giveawayFeature.handleReaction(reaction,user,false));
 
 const {Shoukaku,Connectors}=require("shoukaku");
 const {truthDarePanel,coinflipPanel,dicePanel,gamePrompts}=createSimpleGames({premiumEmbed,state,ActionRowBuilder,ButtonBuilder,ButtonStyle});
