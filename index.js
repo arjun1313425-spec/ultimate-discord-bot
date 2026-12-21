@@ -161,9 +161,39 @@ show("Personality",c.aiPersonality||"Friendly, welcoming, and helpful.");
 show("Server FAQ",c.aiFaq?"Configured ("+c.aiFaq.length+" characters)":"Not configured");
 rows.push(new ActionRowBuilder().addComponents(edit("aiFaq","Edit server FAQ"),edit("aiPersonality","Edit personality")));
 }
-const nav=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("setup:navigate").setPlaceholder("Choose a feature configuration page").addOptions(pages.map((name,index)=>({label:name,value:String(index),default:index===page}))));
-const embed=premiumEmbed(guildId,"NOTKING • "+pages[page].toUpperCase(), (page===0?"Choose a dedicated setup panel from the menu.":"Configure "+pages[page].toLowerCase()+" settings below. Changes are saved for this server.")+"\n\n"+(summary.length?summary.join("\n"):"Select a setting below to configure this feature.")+"\n\n"+(page===3?"Blocked words are managed with /automod addword and /automod removeword.":page===4?"Use the publish button to post the ticket panel in this channel.":page===6?"Automation rules are managed with /autoresponse, /autoreact and /sticky.":page===8?"Use the publish button to post the application panel in this channel.":""));
-
+const pageDescriptions=[
+ "Your server setup hub. Pick a section below to configure roles, moderation, welcome messages and more.",
+ "Choose the roles NOTKING should use. Human auto-role is also applied to existing human members when selected.",
+ "Choose where server activity logs should be sent.",
+ "Control automatic moderation and new-account protection.",
+ "Configure ticket permissions and publish the support panel.",
+ "Set welcome and goodbye channels and customize the welcome message.",
+ "Review your automation tools and the commands used to manage them.",
+ "Manage the bot's server-specific appearance.",
+ "Choose where applications are received and which role approved applicants get.",
+ "Configure the AI assistant channel, personality and server FAQ."
+];
+const nav=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("setup:navigate").setPlaceholder("⚙️ Jump to a setup section").addOptions(pages.map((name,index)=>({label:name,value:String(index),description:pageDescriptions[index].slice(0,100),default:index===page}))));
+const embed=premiumEmbed(guildId,"⚙️ Server Setup • "+pages[page],pageDescriptions[page]);
+if(page===0){
+ const configured=[
+  ["Roles",Boolean(c.staffRole||c.autoRoleHuman||c.autoRoleBot||c.autoRole)],
+  ["Activity logs",Boolean(c.auditLogChannel)],
+  ["Moderation",Boolean(c.automod?.enabled)],
+  ["Welcome",Boolean(c.welcomeChannel)],
+  ["Tickets",Boolean(c.ticketCategory||c.ticketPanelChannel)],
+  ["Applications",Boolean(c.applicationChannel)]
+ ];
+ embed.addFields({name:"Setup checklist",value:configured.map(([name,done])=>(done?"✅ ":"⬜ ")+name).join("\n"),inline:true},{name:"Getting started",value:"1. Select a section from the menu.\n2. Choose a channel or role, or open an editor.\n3. Your changes save automatically.",inline:true});
+}else if(summary.length){
+ for(let index=0;index<summary.length;index+=5){
+  const chunk=summary.slice(index,index+5);
+  embed.addFields({name:index===0?"Current configuration":"More settings",value:chunk.join("\n").slice(0,1024)});
+ }
+}
+const notes={3:"Tip: blocked words are managed with /automod addword and /automod removeword.",4:"Tip: choose the ticket category and staff role, then publish the panel.",5:"Tip: use Preview to check the welcome embed before publishing or testing it.",6:"Manage rules with /autoresponse, /autoreact and /sticky.",8:"Choose the application inbox and accepted role, then publish the application panel."};
+if(notes[page])embed.addFields({name:"Helpful note",value:notes[page]});
+embed.setFooter({text:"NOTKING Quick Setup • "+(page+1)+" of "+pages.length+" • Changes save automatically"});
 return {embeds:[embed],components:[nav,...rows]};
 }
 
