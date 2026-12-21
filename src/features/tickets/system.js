@@ -73,14 +73,14 @@ function createTicketSystem(deps) {
       ...lines
      ].join("\n");
      const safeName=String(ch.name||"ticket").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"ticket";
-     const logEmbed=new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClaimed by: "+(state.tickets?.[ch.id]?.claimedBy?"<@"+state.tickets[ch.id].claimedBy+">":"Unclaimed")+"\nClosed by: "+i.user+"\nMessages exported: "+collected.length+(truncated?" (latest 500 maximum)":"")).setTimestamp();
+     const logEmbed=new EmbedBuilder().setColor(PURPLE).setAuthor({name:"NOTKING • TICKET SYSTEM"}).setTitle("🎟️ Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClaimed by: "+(state.tickets?.[ch.id]?.claimedBy?"<@"+state.tickets[ch.id].claimedBy+">":"Unclaimed")+"\nClosed by: "+i.user+"\nMessages exported: "+collected.length+(truncated?" (latest 500 maximum)":"")).setTimestamp();
      await auditChannel.send({embeds:[logEmbed],files:[{attachment:Buffer.from(transcript,"utf8"),name:safeName+"-transcript.txt"}]});
     } else {
-     await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nTranscript could not be attached: audit log channel unavailable.").setTimestamp());
+     await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setAuthor({name:"NOTKING • TICKET SYSTEM"}).setTitle("🎟️ Ticket Closed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nTranscript could not be attached: audit log channel unavailable.").setTimestamp());
     }
    } catch(error) {
     console.error("Ticket transcript export failed:",error);
-    await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setTitle("Ticket Closed — Transcript Export Failed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nError: "+String(error.message||error).slice(0,500)).setTimestamp());
+    await sendLog(i.guild,"audit",new EmbedBuilder().setColor(PURPLE).setAuthor({name:"NOTKING • TICKET SYSTEM"}).setTitle("⚠️ Ticket Transcript Export Failed").setDescription("Channel: #"+ch.name+"\nOwner: <@"+owner+">\nClosed by: "+i.user+"\nError: "+String(error.message||error).slice(0,500)).setTimestamp());
    }
   }
   setTimeout(async()=>{await ch.delete("Ticket closed").catch(()=>{});delete state.tickets[ch.id];saveState();},5000);
