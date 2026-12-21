@@ -177,7 +177,8 @@ if(i.isButton()){
 }
 if(i.isButton()&&i.customId.startsWith("giveawaydash:"))return giveawayFeature.handleDashboardButton(i);
 if(i.isButton()&&i.customId.startsWith("giveaway:"))return giveawayFeature.handleButton(i);
-if(!i.isChatInputCommand())return;const n=i.commandName;
+if(i.customId?.startsWith?.("ownerdelete:"))return commandHandlers[0](i,"delete");
+ if(!i.isChatInputCommand())return;const n=i.commandName;
 if(n==="mcactivity"){
  const sub=i.options.getSubcommand(),guildId=i.guild.id;
  if(sub==="setup"){
