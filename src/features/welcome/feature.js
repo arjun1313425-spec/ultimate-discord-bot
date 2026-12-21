@@ -13,7 +13,7 @@ function createWelcomeFeature({getCfg,EmbedBuilder,state}) {
       .replaceAll("{count}",String(guild.memberCount||0));
     const color=String(cfg.welcomeColor||welcome.color||"").replace(/^#/,"");
     const embed=new EmbedBuilder()
-      .setColor(/^[0-9a-fA-F]{6}$/.test(color)?parseInt(color,16):0x5865F2)
+      .setColor(/^[0-9a-fA-F]{6}$/.test(color)?parseInt(color,16):0x7B2CFF)
       .setAuthor({
         name:user?"A new member has arrived":"Welcome preview",
         ...(avatar?{iconURL:avatar}:{})
