@@ -105,10 +105,9 @@ async function pollYouTubeSubscriptions(){
 
 
 const DEFAULT_TICKETS=[{key:"general",label:"General Support",emoji:"🌿"},{key:"bug",label:"Bug Report",emoji:"🐝"},{key:"player",label:"Report a Player",emoji:"👮"}];
-const brandMark=guildId=>state.globalEmojis?.brand||state.globalBrandEmoji||getCfg(guildId).brandEmoji||"✦";
 const uiText=value=>{let out=String(value??"");const fallbacks={success:"✅",error:"❌",warning:"⚠️",info:"ℹ️",loading:"⏳",welcome:"👋",goodbye:"🚪",ticket:"🎫",moderation:"🛡️",music:"🎵",games:"🎮",premium:"💎",security:"🔐",settings:"⚙️"};for(const [key,emoji] of Object.entries(fallbacks)){const custom=state.globalEmojis?.[key];if(custom)out=out.split(emoji).join(custom);}return out;};
 const {updateMemberCounter}=createMemberCounter({getCfg});
-const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE,logo=state.globalCustomization?.logoImage,embed=new EmbedBuilder().setColor(color).setTitle(uiText(brandMark(guildId)+"  "+title)).setDescription(uiText(description)).setTimestamp();return embed;};
+const premiumEmbed=(guildId,title,description)=>{const raw=String(state.globalCustomization?.embedColor||"7B2CFF").replace(/^#/,""),color=/^[0-9a-f]{6}$/i.test(raw)?parseInt(raw,16):PURPLE,logo=state.globalCustomization?.logoImage,embed=new EmbedBuilder().setColor(color).setTitle(uiText(title)).setDescription(uiText(description)).setTimestamp();return embed;};
 function ticketTypes(guildId){const base=getCfg(guildId).ticketTypes||DEFAULT_TICKETS,overrides=state.globalCustomization?.studio?.tickets?.buttons||{};return base.map(t=>{const label=overrides[t.key],emoji=overrides["emoji:"+t.key];return {...t,...(label?{label:String(label).slice(0,80)}:{}),...(emoji?{emoji:String(emoji).slice(0,32)}:{})};});}
 function ticketOptionEmoji(value,guildId){if(typeof value!=="string"||!value.trim())return undefined;const raw=value.trim(),custom=raw.match(/^<(a?):([A-Za-z0-9_]{2,32}):(\d{17,20})>$/);if(custom){const emoji=client.guilds.cache.get(guildId)?.emojis.cache.get(custom[3]);if(!emoji||emoji.available===false)return undefined;return {id:emoji.id,name:emoji.name||custom[2],animated:Boolean(emoji.animated)};}if(/[<>]/.test(raw)||/^\d{15,}$/.test(raw))return undefined;return raw;}
 function ticketOwner(channel){return state.tickets?.[channel?.id]?.owner||channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];}
@@ -148,7 +147,7 @@ rows.push(new ActionRowBuilder().addComponents(edit("welcomeMessage","Edit messa
 
 show("Auto-responses",(c.autoResponses||[]).length+" configured • use /autoresponse");show("Auto-reactions",(c.autoReactions||[]).length+" configured • use /autoreact");show("Sticky messages",Object.keys(c.sticky||{}).length+" channels • use /sticky in a channel");show("Automod blocked words",(c.automod?.badWords||[]).length+" • configure on Moderation page");
 }else if(page===7){
-show("Server brand emoji",c.brandEmoji||"✦ (default)");show("Accepted input","Unicode emoji, custom emoji markup, this server’s emoji ID, or its Discord CDN link.");show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");rows.push(new ActionRowBuilder().addComponents(edit("brandEmoji","Edit server brand emoji")));
+show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");
 }else if(page===8){
 channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
 show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
@@ -393,7 +392,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","roleinfo","lock","unlock","afk","steal","dm","ping","help"]},
  {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcome-setup"]},
  {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
- {key:"premium",label:"Premium & No-Prefix",emoji:"💎",description:"View plans, manage Premium access, use No-Prefix and customize server branding.",names:["premium","noprefix","botcustomize","botprofile","redeem","247","brandemoji"]},
+ {key:"premium",label:"Premium & No-Prefix",emoji:"💎",description:"View plans, manage Premium access and use No-Prefix.",names:["premium","noprefix","botcustomize","botprofile","redeem","247"]},
  {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","case","cases","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
  {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
