@@ -28,7 +28,7 @@ function createApplicationDashboard(deps){
   const row=t.style==="dropdown"?new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("appform:open:"+t.id).setPlaceholder("Select to apply").addOptions({label:"Submit application",value:t.id})):new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("appform:open:"+t.id).setLabel("Apply Now").setEmoji("📝").setStyle(ButtonStyle.Primary));
   const msg=await ch.send({embeds:[embed],components:[row]});t.panelMessageId=msg.id;persist();return ch;
  };
- const submitForm=async i,t=>{
+ const submitForm=async (i,t)=>{
   if(!t?.enabled)return i.reply({content:"This application type is currently closed.",flags:MessageFlags.Ephemeral});
   if(!t.questions.length||t.questions.length>5)return i.reply({content:"This application form is not configured correctly. Please contact a server administrator.",flags:MessageFlags.Ephemeral});
   const m=new ModalBuilder().setCustomId("appform:submit:"+t.id).setTitle(("Apply • "+t.name).slice(0,45));
