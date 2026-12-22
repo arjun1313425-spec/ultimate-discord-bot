@@ -10,6 +10,7 @@ const unavailableFactory=()=>async interaction=>{
  return true;
 };
 const {createTicketApplicationHandler}=loadFeatureModule("interactions/ticketsApplications",()=>require("../features/interactions/ticketsApplications"),{createTicketApplicationHandler:unavailableFactory});
+const {createApplicationDashboard}=loadFeatureModule("interactions/applicationDashboard",()=>require("../features/interactions/applicationDashboard"),{createApplicationDashboard:()=>async()=>false});
 const {createMinecraftInteractionHandler}=loadFeatureModule("interactions/minecraft",()=>require("../features/interactions/minecraft"),{createMinecraftInteractionHandler:unavailableFactory});
 const {createSetupInteractionHandler}=loadFeatureModule("interactions/setup",()=>require("../features/interactions/setup"),{createSetupInteractionHandler:unavailableFactory});
 const {createSetupSelectorHandler}=loadFeatureModule("interactions/setupSelectors",()=>require("../features/interactions/setupSelectors"),{createSetupSelectorHandler:unavailableFactory});
@@ -62,6 +63,7 @@ if(!i.inGuild()){
  catch(e){console.error("Minecraft DM status check failed:",e);return i.editReply({content:"Could not check that server. Verify the address and try again."});}
  return;
 }
+if(await runIsolated("application dashboard",createApplicationDashboard(deps),i))return;
 if(await runIsolated("tickets/applications",handleTicketApplicationInteraction,i))return;
 if(await runIsolated("minecraft",handleMinecraftInteraction,i))return;
 if(await runIsolated("setup",handleSetupInteraction,i))return;
