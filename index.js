@@ -316,7 +316,7 @@ new SlashCommandBuilder().setName("ticketadd").setDescription("Give a member acc
 new SlashCommandBuilder().setName("ticketremove").setDescription("Remove a member from this ticket.").addUserOption(o=>o.setName("member").setDescription("Member to remove").setRequired(true)),
  new SlashCommandBuilder().setName("lock").setDescription("Lock this ticket so non-staff members can only view it."),
  new SlashCommandBuilder().setName("unlock").setDescription("Unlock this ticket so its members can chat."),
-new SlashCommandBuilder().setName("application").setDescription("Open the configurable application setup dashboard.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+new SlashCommandBuilder().setName("application").setDescription("Open the configurable application setup dashboard."),
 new SlashCommandBuilder().setName("changelog").setDescription("Post a changelog.").addStringOption(o=>o.setName("title").setDescription("Title").setRequired(true).setMaxLength(200)).addStringOption(o=>o.setName("details").setDescription("Details").setRequired(true).setMaxLength(3500)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 new SlashCommandBuilder().setName("rules").setDescription("Post the server community rules in this channel."),
 new SlashCommandBuilder().setName("goodbye").setDescription("Set or disable the goodbye message channel.").addStringOption(o=>o.setName("action").setDescription("Set this channel or disable goodbye messages").setRequired(true).addChoices({name:"Set current channel",value:"set"},{name:"Disable",value:"disable"},{name:"Status",value:"status"})).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
