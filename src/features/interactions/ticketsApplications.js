@@ -1,6 +1,6 @@
 "use strict";
 async function finishApplicationReview(i,accepted,reason,client,getCfg,PermissionFlagsBits,EmbedBuilder,BRAND){
-const original=i.message.embeds[0],id=original?.footer?.text?.match(/Applicant ID: (\\d+)/)?.[1];
+const original=i.message.embeds[0],id=original?.footer?.text?.match(/Applicant ID: (\d+)/)?.[1];
 let roleStatus="Not applicable";
 if(accepted){
 const roleId=getCfg(i.guild.id).applicationAcceptedRole;
@@ -33,7 +33,7 @@ if(i.customId==="ticket:add_member"||i.customId==="ticket:remove_member"){if(!ti
 if(i.customId==="application:open"){const modal=new ModalBuilder().setCustomId("application:submit").setTitle((i.guild?.name||"Server")+" Staff Application");const qs=[["age","Your age","Short answer",TextInputStyle.Short],["activity","How active are you daily?","Include your timezone",TextInputStyle.Short],["experience","Previous staff experience","Explain your experience, or say none",TextInputStyle.Paragraph],["motivation","Why do you want to join staff?","Give a detailed answer",TextInputStyle.Paragraph],["scenario","How would you handle a rule-breaker?","Describe your approach",TextInputStyle.Paragraph]];modal.addComponents(...qs.map(q=>new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId(q[0]).setLabel(q[1]).setPlaceholder(q[2]).setStyle(q[3]).setRequired(true).setMaxLength(1000))));return i.showModal(modal);}
 if(i.customId==="application:create-ticket"){
 if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only staff can open an application discussion ticket.",flags:replyFlags(i.guild?.id)});
-const original=i.message.embeds?.[0],id=original?.footer?.text?.match(/(\\d+)/)?.[1];
+const original=i.message.embeds?.[0],id=original?.footer?.text?.match(/(\d+)/)?.[1];
 if(!id)return i.reply({content:"I couldn't identify the applicant from this application.",flags:replyFlags(i.guild?.id)});
 const existing=Object.entries(state.tickets||{}).find(([channelId,ticket])=>ticket?.applicationMessageId===i.message.id&&ticket?.owner===id&&i.guild.channels.cache.has(channelId));
 if(existing)return i.reply({content:"A discussion ticket already exists for this application: <#"+existing[0]+">",flags:replyFlags(i.guild?.id),allowedMentions:{parse:[]}});
