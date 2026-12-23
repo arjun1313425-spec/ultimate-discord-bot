@@ -29,6 +29,8 @@ function pcm24MonoTo48Stereo(input){
 function createVoiceAi({client,isPremium=()=>false}){
  const sessions=new Map(),queues=new Map(),busy=new Set(),desiredChannels=new Map(),reconnectTimers=new Map();
  const keyFor=guildId=>guildId;
+ const entitlementTimer=setInterval(()=>{for(const guildId of sessions.keys())if(!isPremium(guildId))leave(guildId).catch(error=>console.error("[voiceai] Premium expiry cleanup failed:",error.message));},30000);
+ entitlementTimer.unref?.();
  const apiKey=()=>process.env.GEMINI_API_KEY;
  const endpoint=model=>"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(apiKey());
  async function gemini(contents,config={}){
