@@ -12,7 +12,7 @@ function registerMessageLogEvents({client,snipeCache,sendLog,EmbedBuilder}) {
    if(list.length>5)list.length=5;
    snipeCache.set(message.channelId,list);
    const body=message.content||"[Message content unavailable]";
-   await sendLog(message.guild,"deleted",new EmbedBuilder().setColor(0xE74C3C).setTitle("🗑️ Message deleted").addFields({name:"Author",value:message.author?message.author.tag+" ("+message.author.id+")":"Unknown"},{name:"Channel",value:"<#"+message.channelId+">"},{name:"Content",value:body.slice(0,1000)||"[Empty]"}).setTimestamp());
+   await sendLog(message.guild,"deleted",new EmbedBuilder().setColor(0xE74C3C).setTitle("🗑️ Message deleted").addFields({name:"Author",value:message.author?"<@"+message.author.id+">":"Unknown"},{name:"Channel",value:"<#"+message.channelId+">"},{name:"Content",value:body.slice(0,1000)||"[Empty]"}).setTimestamp());
   } catch(error) { console.error("Delete log error:",error); }
  });
  client.on("messageUpdate",async(oldPartial,newPartial)=>{
