@@ -46,7 +46,7 @@ function createTicketSystem(deps) {
      collected.reverse();
      const lines=collected.map(message=>{
       const stamp=message.createdAt?.toISOString?.()||"Unknown time";
-      const author=(message.author?.tag||message.author?.username||"Unknown user")+" ("+(message.author?.id||"unknown")+")";
+      const author=message.author?"<@"+message.author.id+">":"Unknown user";
       const parts=["["+stamp+"] "+author];
       if(message.content)parts.push(message.content);
       for(const attachment of message.attachments?.values?.()||[])parts.push("[Attachment: "+attachment.name+"] "+attachment.url);
@@ -63,9 +63,9 @@ function createTicketSystem(deps) {
       "Ticket transcript",
       "Server: "+i.guild.name+" ("+i.guild.id+")",
       "Channel: #"+ch.name+" ("+ch.id+")",
-      "Ticket owner: "+owner,
-      "Claimed by: "+(state.tickets?.[ch.id]?.claimedBy||"Unclaimed"),
-      "Closed by: "+i.user.tag+" ("+i.user.id+")",
+      "Ticket owner: <@"+owner+">",
+      "Claimed by: "+(state.tickets?.[ch.id]?.claimedBy?"<@"+state.tickets[ch.id].claimedBy+">":"Unclaimed"),
+      "Closed by: <@"+i.user.id+">",
       "Created: "+(state.tickets?.[ch.id]?.createdAt?new Date(state.tickets[ch.id].createdAt).toISOString():"Unknown"),
       "Exported: "+new Date().toISOString(),
       "Messages included: "+collected.length+(truncated?" (limit reached; older messages may be omitted)":""),
