@@ -9,10 +9,10 @@ function createSetupInteractionHandler(deps){
  const aiSetupPanel=guildId=>{
   const cfg=getCfg(guildId);
   const entries=Array.isArray(cfg.aiFaqEntries)?cfg.aiFaqEntries:[];
-  const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI Assistant Setup").setDescription("Select the reply channel and build a server FAQ. Each saved question is matched against member messages and its answer is supplied to the AI.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**FAQ entries:** "+entries.length+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n\nOnly the server owner or NOTKING bot owner can edit these settings.");
+  const embed=new EmbedBuilder().setColor(0x7B2CFF).setTitle("🤖 AI Assistant Setup").setDescription("Select the reply channel and build a server FAQ. Each saved question is matched against member messages and its answer is supplied to the AI.\n\n**AI channel:** "+(cfg.aiChannel?"<#"+cfg.aiChannel+">":"Not set")+"\n**FAQ entries:** "+entries.length+"\n**Personality:** "+(cfg.aiPersonality||"Friendly, welcoming, and helpful.")+"\n**Status:** "+(cfg.aiEnabled===false?"🔴 Disabled":"🟢 Enabled")+"\n\nOnly the server owner or NOTKING bot owner can edit these settings.");
   for(const [index,entry] of entries.entries())embed.addFields({name:(index+1)+". Q: "+entry.question.slice(0,180),value:"A: "+entry.answer.slice(0,500)});
   const channelMenu=new ChannelSelectMenuBuilder().setCustomId("ai-setup:channel").setPlaceholder("Select the AI assistant channel").setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1);
-  const components=[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary))];
+  const components=[new ActionRowBuilder().addComponents(channelMenu),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ai-setup:faq:add").setLabel("Add Question & Answer").setEmoji("➕").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ai-setup:edit:personality").setLabel("Edit Personality").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("ai-setup:toggle").setLabel(cfg.aiEnabled===false?"Enable AI":"Disable AI").setStyle(cfg.aiEnabled===false?ButtonStyle.Success:ButtonStyle.Danger))];
   if(entries.length){
    const choices=entries.map((entry,index)=>({label:(index+1)+". "+entry.question.slice(0,85),value:String(index),description:entry.answer.slice(0,90)}));
    components.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("ai-setup:faq:edit").setPlaceholder("Choose a question to edit").addOptions(choices)));
@@ -81,12 +81,19 @@ function createSetupInteractionHandler(deps){
   if(i.isModalSubmit?.()&&i.customId.startsWith("ticket-setup:")){if(!ticketSetupAllowed(i))return ticketSetupDenied(i);const types=deps.ticketTypes(i.guild.id);if(i.customId==="ticket-setup:add-save"||i.customId.startsWith("ticket-setup:edit-save:")){const name=i.fields.getTextInputValue("name").trim(),emoji=i.fields.getTextInputValue("emoji").trim()||"🎟️",key=deps.slugify(name);if(!name||!key)return i.reply({content:"Enter a valid category name.",flags:MessageFlags.Ephemeral});const old=i.customId.startsWith("ticket-setup:edit-save:")?i.customId.split(":").pop():null;if(types.some(t=>t.key===key&&t.key!==old))return i.reply({content:"A category with that name already exists.",flags:MessageFlags.Ephemeral});const next=old?types.map(t=>t.key===old?{key,label:name,emoji}:t):[...types,{key,label:name,emoji}];setCfg(i.guild.id,"ticketTypes",next);return i.reply({...ticketSetupPanel(i.guild.id),content:"✅ Ticket category saved.",flags:MessageFlags.Ephemeral});}if(i.customId==="ticket-setup:customize-save"){const title=i.fields.getTextInputValue("title").trim(),description=i.fields.getTextInputValue("description").trim();setCfg(i.guild.id,"ticketPanelTitle",title);setCfg(i.guild.id,"ticketPanelDescription",description);return i.reply({...ticketSetupPanel(i.guild.id),content:"✅ Ticket panel customized.",flags:MessageFlags.Ephemeral});}}
 
   const customId=String(i.customId||"");
-  const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||customId.startsWith("ai-setup:")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
+  const isAiSetup=(i.isChatInputCommand?.()&&i.commandName==="ai-setup")||(customId.startsWith("ai-setup:")&&customId!=="ai-setup:toggle")||(customId.startsWith("setup:edit:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:edit:".length)))||(customId.startsWith("setup:modal:")&&["aiFaq","aiPersonality"].includes(customId.slice("setup:modal:".length)));
   if(isAiSetup&&!hasPremium(i.guild.id))return premiumRequired(i);
   if(isAiSetup&&!canConfigure(i))return ownerOnly(i);
   if(i.isChatInputCommand()&&i.commandName==="ai-setup"){
    if(!canConfigure(i))return ownerOnly(i);
    return i.reply({...aiSetupPanel(i.guild.id),flags:MessageFlags.Ephemeral});
+  }
+  if(i.isButton()&&i.customId==="ai-setup:toggle"){
+   if(!canConfigure(i))return ownerOnly(i);
+   const cfg=getCfg(i.guild.id);
+   if(cfg.aiEnabled===false){if(!hasPremium(i.guild.id))return premiumRequired(i);setCfg(i.guild.id,"aiEnabled",true);}
+   else setCfg(i.guild.id,"aiEnabled",false);
+   return i.update(aiSetupPanel(i.guild.id));
   }
   if(i.isChannelSelectMenu()&&i.customId==="ai-setup:channel"){
    if(!canConfigure(i))return ownerOnly(i);
