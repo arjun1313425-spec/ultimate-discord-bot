@@ -39,6 +39,7 @@ function registerAiAssistantEvents({client,getCfg}){
  client.on("messageCreate",async message=>{
   if(!message.guild||message.author.bot||!message.channel?.isTextBased())return;
   const cfg=getCfg(message.guild.id);
+  if(cfg.aiEnabled===false)return;
   if(!cfg.aiChannel||message.channel.id!==cfg.aiChannel)return;
   const premium=cfg.premium;
   if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now()))){
@@ -115,6 +116,7 @@ function registerAiAssistantEvents({client,getCfg}){
     answer+=sourceText;
    }
    if(answer){
+    if(getCfg(message.guild.id).aiEnabled===false)return;
     const historyAnswer=String(data.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("\n")||"").trim();
     const updated=[...contents,{role:"model",parts:[{text:historyAnswer.slice(0,1900)}]}].slice(-HISTORY_LIMIT);
     while(updated.reduce((sum,item)=>sum+(item.parts?.[0]?.text?.length||0),0)>MAX_HISTORY_CHARS&&updated.length>2)updated.shift();
