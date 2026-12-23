@@ -26,7 +26,7 @@ function pcm24MonoTo48Stereo(input){
  }
  return out;
 }
-function createVoiceAi({client}){
+function createVoiceAi({client,isPremium=()=>false}){
  const sessions=new Map(),queues=new Map(),busy=new Set(),desiredChannels=new Map(),reconnectTimers=new Map();
  const keyFor=guildId=>guildId;
  const apiKey=()=>process.env.GEMINI_API_KEY;
@@ -135,6 +135,7 @@ function createVoiceAi({client}){
   setTimeout(()=>{if(!finished){opus.destroy();decoder.destroy();finish();}},11000).unref?.();
  }
  async function join(guild,channel){
+  if(!isPremium(guild.id))throw new Error("NOTKING Premium is required to use the AI Voice Assistant. Ask your server owner to activate Premium.");
   if(!apiKey())throw new Error("GEMINI_API_KEY is missing from FadeHost environment variables.");
   if(!channel?.isVoiceBased?.())throw new Error("Choose a regular Discord voice channel.");
   const me=guild.members.me;
