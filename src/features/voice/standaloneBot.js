@@ -14,7 +14,7 @@ const { createVoiceAi } = require("./assistant");
 
 const INVITE_URL = "https://discord.com/oauth2/authorize?client_id=1581679038567686268&permissions=36701184&integration_type=0&scope=bot+applications.commands";
 
-function startVoiceAiBot(token) {
+function startVoiceAiBot(token, getCfg=()=>({})) {
   if (!token) {
     console.warn("[voice-ai] AI_VOICE_BOT_TOKEN is not set; the AI Voice Assistant bot is disabled.");
     return null;
@@ -27,7 +27,7 @@ function startVoiceAiBot(token) {
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates]
   });
-  const voiceAi = createVoiceAi({ client });
+  const voiceAi = createVoiceAi({ client, isPremium: guildId => { const premium=getCfg(guildId)?.premium; return Boolean(premium?.active && (premium.expiresAt==null || premium.expiresAt>Date.now())); } });
 
   const command = new SlashCommandBuilder()
     .setName("voiceai")
@@ -80,6 +80,10 @@ function startVoiceAiBot(token) {
     }
 
     const subcommand = interaction.options.getSubcommand();
+    if(subcommand==="join"){
+      const premium=getCfg(interaction.guildId)?.premium;
+      if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now())))return interaction.reply({content:"💎 The AI Voice Assistant is a NOTKING Premium feature. Ask your server owner to activate Premium.",flags:MessageFlags.Ephemeral});
+    }
     if (subcommand === "status") {
       const status = voiceAi.status(interaction.guildId);
       return interaction.reply({
