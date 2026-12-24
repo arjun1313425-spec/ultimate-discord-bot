@@ -19,15 +19,17 @@ function createStorage({fs,path,rootDir=process.cwd()}) {
   state.afkNotices ||= {};
   let configs={};
   try { const loaded=JSON.parse(fs.readFileSync(configPath,"utf8")); if(loaded&&typeof loaded==="object"&&!Array.isArray(loaded))configs=loaded; } catch {}
-  function saveState() {
-    fs.mkdirSync(path.dirname(statePath),{recursive:true});
-    fs.writeFileSync(statePath,JSON.stringify(state,null,2));
+  function writeJsonAtomically(file,value) {
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    const temporaryPath=file+".tmp";
+    fs.writeFileSync(temporaryPath,JSON.stringify(value,null,2));
+    fs.renameSync(temporaryPath,file);
   }
+  function saveState() { writeJsonAtomically(statePath,state); }
   function getCfg(guildId) { return configs[guildId]||{}; }
   function setCfg(guildId,key,value) {
     configs[guildId]={...getCfg(guildId),[key]:value};
-    fs.mkdirSync(path.dirname(configPath),{recursive:true});
-    fs.writeFileSync(configPath,JSON.stringify(configs,null,2));
+    writeJsonAtomically(configPath,configs);
   }
   return {state,configs,saveState,getCfg,setCfg};
 }
