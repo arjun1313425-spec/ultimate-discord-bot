@@ -96,9 +96,7 @@ async function pollYouTubeSubscriptions(){
    }
   }
   if(changed){
-   configs[guildId]={...cfg,youtubeSubscriptions:subs};
-   fs.mkdirSync(path.dirname(configPath),{recursive:true});
-   fs.writeFileSync(configPath,JSON.stringify(configs,null,2));
+   setCfg(guildId,"youtubeSubscriptions",subs);
   }
  }
 }
