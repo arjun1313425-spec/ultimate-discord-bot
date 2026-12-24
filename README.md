@@ -11,13 +11,12 @@ After a GitHub update, press **Redeploy (pull latest)** on FadeHost. On the free
 Run `/setup` as a member with Manage Server permission. Use the dropdowns to choose:
 - Welcome channel
 - Goodbye channel
-- Staff application inbox
 - Ticket transcript log channel
 - Ticket category
 - Staff role
 - Auto-role for new members
 
-Selections are saved in `data/config.json` on the host. The bot needs access to the selected channels/category/roles. Give it Manage Channels, View Channels, Send Messages, Embed Links, Read Message History, and Manage Roles if using auto-role. Place the bot's role above the auto-role target.
+Selections are saved in `data/config.json` on the host. Configure staff application forms separately with `/application`; each application type stores its own panel channel, log channel, questions and ticket-access roles. The bot needs access to the selected channels/category/roles. Give it Manage Channels, View Channels, Send Messages, Embed Links, Read Message History, and Manage Roles if using auto-role. Place the bot's role above the auto-role target.
 
 ## Owner/staff text shortcuts\nEnable the **Message Content Intent** in the Discord Developer Portal (Bot → Privileged Gateway Intents). Then the server owner, administrators, or configured Staff role can use `!setup`, `!help`, `!ping`, `!ticketpanel`, `!announce <message>`, and `!clear <1-100>` without slash commands. The `!` prefix prevents normal chat from accidentally triggering commands.\n\n## Commands
 - `/setup` — public interactive server settings dashboard; only the server owner, administrators, or configured staff can change its selections.
