@@ -65,3 +65,20 @@ test("application panel and log channel selectors save their respective settings
  }
  assert.equal(ctx.saves,2);
 });
+
+
+test("application ticket access role selection is persisted and shown in the dashboard",async()=>{
+ const ctx=setup();
+ let updated;
+ const select={guild:ctx.guild,user:ctx.user,customId:"appdash:roles:staff",values:["role-a","role-b"],
+  isButton:()=>false,isChannelSelectMenu:()=>false,isRoleSelectMenu:()=>true,
+  isStringSelectMenu:()=>false,isModalSubmit:()=>false,
+  update:async payload=>{updated=payload;return undefined;},
+  reply:async()=>{throw new Error("unexpected reply");}
+ };
+ await ctx.handler(select);
+ assert.deepEqual(ctx.state.applicationTypes.guild[0].accessRoles,["role-a","role-b"]);
+ assert.match(updated.embeds[0].description,/Ticket access roles/);
+ assert.match(updated.embeds[0].description,/<@&role-a>/);
+ assert.equal(ctx.saves,1);
+});
