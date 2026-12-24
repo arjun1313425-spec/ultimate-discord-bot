@@ -69,6 +69,7 @@ function createExtraCommandHandler(d){
   }
   if(n==="voicerole"){
    const action=i.options.getString("action"),role=i.options.getRole("role");
+   if(action!=="status"&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 Only the server owner or members with Manage Server can change the voice role.");
    if(action==="disable"){setCfg(i.guild.id,"voiceRole",null);return reply("Voice role disabled.");}
    if(action==="status")return reply(cfg.voiceRole?"Voice role: <@&"+cfg.voiceRole+">":"No voice role configured.");
    if(!role||role.managed||role.position>=i.guild.members.me.roles.highest.position)return reply("Choose a normal role below my highest role.");
@@ -116,11 +117,13 @@ function createExtraCommandHandler(d){
    setCfg(i.guild.id,"prefix",value);return reply("Prefix changed to "+value+".");
   }
   if(n==="clone"){
+   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 You need Manage Channels permission to clone a channel.");
    const source=i.options.getChannel("channel")||i.channel;if(!source?.guild||source.type===ChannelType.GuildCategory)return reply("Choose a channel, not a category.");
    const clone=await source.clone({name:(source.name+"-copy").slice(0,100),reason:"Cloned by "+i.user.tag});if(source.parent)await clone.setParent(source.parent,{lockPermissions:true}).catch(()=>{});return reply("Cloned channel: "+clone);
   }
   if(n==="goodbye"){
-   const action=i.options.getString("action");if(action==="status")return reply(cfg.goodbyeChannel?"Goodbye channel: <#"+cfg.goodbyeChannel+">":"Goodbye messages are disabled.");
+   const action=i.options.getString("action");
+   if(action!=="status"&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 Only the server owner or members with Manage Server can change goodbye settings.");if(action==="status")return reply(cfg.goodbyeChannel?"Goodbye channel: <#"+cfg.goodbyeChannel+">":"Goodbye messages are disabled.");
    if(action==="disable"){setCfg(i.guild.id,"goodbyeChannel",null);return reply("Goodbye messages disabled.");}
    if(!i.channel?.isTextBased())return reply("Run this in a text channel.");setCfg(i.guild.id,"goodbyeChannel",i.channel.id);return reply("Goodbye messages will be sent here.");
   }
