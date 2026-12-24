@@ -63,3 +63,11 @@ test("missing required exports use the fallback module",()=>{
  assert.equal(loaded.createFeature, fallback.createFeature);
  assert.equal(errors.length,1);
 });
+
+
+test("feature runner treats an acknowledged interaction as handled when Discord returns undefined",async()=>{
+ const run=createFeatureRunner({logger:{error:()=>{}}});
+ const interaction={replied:false,deferred:false};
+ const handled=await run("component",async()=>{interaction.replied=true;},interaction);
+ assert.equal(handled,true);
+});
