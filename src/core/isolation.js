@@ -14,7 +14,13 @@ function loadFeatureModule(name,loader,fallback={},logger=console){
 }
 function createFeatureRunner({replyFlags=()=>0,logger=console}={}){
  return async function runFeature(name,handler,...args){
-  try{return await handler(...args);}
+  try{
+   const result=await handler(...args);
+   const interaction=args[0];
+   // Discord reply/update/showModal methods resolve to undefined. Treat an acknowledged interaction as handled.
+   if(result===undefined&&(interaction?.replied||interaction?.deferred))return true;
+   return result;
+  }
   catch(error){
    logger.error("Isolated feature failed ("+name+"):",error);
    const interaction=args[0];
