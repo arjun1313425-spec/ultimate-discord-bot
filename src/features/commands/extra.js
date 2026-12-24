@@ -75,41 +75,6 @@ function createExtraCommandHandler(d){
    if(!role||role.managed||role.position>=i.guild.members.me.roles.highest.position)return reply("Choose a normal role below my highest role.");
    setCfg(i.guild.id,"voiceRole",role.id);return reply("Voice role set to <@&"+role.id+">. It will be assigned on voice join and removed on leave.");
   }
-  if(n==="counter"){
-   const action=i.options.getSubcommand();
-   if(action!=="status"&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 Only the server owner or members with Manage Server can create or disable live counters.");
-   if(action==="status")return reply((cfg.serverCounters||[]).length?"Live counters:\n"+cfg.serverCounters.map((id,index)=>["Total members","Human members","Bot members"][index]+": <#"+id+">").join("\n"):"No counters configured.");
-   if(action==="disable"){for(const id of cfg.serverCounters||[]){const ch=await i.guild.channels.fetch(id).catch(()=>null);if(ch)await ch.delete().catch(()=>{});}setCfg(i.guild.id,"serverCounters",[]);return reply("Counters disabled.");}
-   const existing=(cfg.serverCounters||[]).filter(Boolean);
-   if(existing.length===3){
-    const channels=await Promise.all(existing.map(id=>i.guild.channels.fetch(id).catch(()=>null)));
-    if(channels.every(Boolean))return reply("Live counters are already configured: "+channels.map(channel=>channel.toString()).join(", ")+". Use /counter status to view them or /counter disable to remove them.");
-   }
-   const me=i.guild.members.me;
-   if(!me?.permissions.has(PermissionFlagsBits.ManageChannels))return reply("I need the Manage Channels permission to create live counter channels. Grant it and try setup again.");
-   await i.deferReply({flags:replyFlags(i.guild.id)});
-   const created=[];
-   try{
-    const memberCache=await i.guild.members.fetch().catch(()=>i.guild.members.cache);
-    const initialValues=[
-     "Members: "+i.guild.memberCount.toLocaleString(),
-     "Humans: "+memberCache.filter(member=>!member.user.bot).size.toLocaleString(),
-     "Bots: "+memberCache.filter(member=>member.user.bot).size.toLocaleString()
-    ];
-    for(const name of initialValues){
-     const ch=await i.guild.channels.create({name,type:ChannelType.GuildVoice,permissionOverwrites:[{id:i.guild.id,deny:[PermissionFlagsBits.Connect]}],reason:"NOTKING live server counters"});
-     created.push(ch.id);
-    }
-    setCfg(i.guild.id,"serverCounters",created);
-    await d.updateMemberCounter(i.guild);
-    return i.editReply("Created live counters:\n• Total members: <#"+created[0]+">\n• Human members: <#"+created[1]+">\n• Bot members: <#"+created[2]+">");
-   }catch(error){
-    console.error("[counter] Setup failed in guild "+i.guild.id+":",error);
-    await Promise.all(created.map(async id=>{const channel=await i.guild.channels.fetch(id).catch(()=>null);if(channel)await channel.delete("Rollback incomplete NOTKING counter setup").catch(()=>{});}));
-    const reason=String(error?.message||"Unknown Discord API error").slice(0,240).split(String.fromCharCode(96)).join("");
-    return i.editReply("Could not create the counter channels. Check that NOTKING has Manage Channels permission and that the server has room for three more channels. Discord reported: "+reason);
-   }
-  }
   if(n==="prefix"){
    if(!hasPremium(cfg))return reply("💎 Changing the server prefix requires active NOTKING Premium. Ask the NOTKING team to activate it.");
    if(!canConfigure(i))return reply("🔒 Only the server owner or NOTKING bot owner can change this server prefix.");
