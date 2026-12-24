@@ -26,7 +26,7 @@ function createTicketSystem(deps) {
   }
   async function closeTicket(i){
   const ch=i.channel, owner=ticketOwner(ch);if(!owner)return i.reply({content:"This is not a ticket channel. Open tickets using the ticket panel.",flags:replyFlags(i.guild?.id)});
-  if(!staff(i.member,i.guild?.id,i.guild?.ownerId))return i.reply({content:"Only members with the configured Staff role can close tickets.",flags:replyFlags(i.guild?.id)});
+  if(!staff(i.member,i.guild?.id,i.guild?.ownerId)&&!(state.tickets?.[ch.id]?.accessRoles||[]).some(roleId=>i.member?.roles?.cache?.has?.(roleId)))return i.reply({content:"Only staff with access to this ticket can close it.",flags:replyFlags(i.guild?.id)});
   await i.reply("🔒 Ticket closing in 5 seconds.");
   const auditId=getCfg(i.guild.id).auditLogChannel;
   if(auditId){
