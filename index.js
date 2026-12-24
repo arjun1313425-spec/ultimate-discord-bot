@@ -149,9 +149,7 @@ show("Auto-responses",(c.autoResponses||[]).length+" configured • use /autores
 }else if(page===7){
 show("Server bot nickname","Use /botprofile");show("Server bot avatar/banner","Use /botprofile with an HTTPS image URL");
 }else if(page===8){
-channel("applicationChannel","Application inbox");role("applicationAcceptedRole","Accepted application role");
-show("Application inbox",c.applicationChannel?"<#"+c.applicationChannel+">":"Not set");show("Accepted role",c.applicationAcceptedRole?"<@&"+c.applicationAcceptedRole+">":"Not set");show("Application form","Members use the button on the published panel to submit their answers.");
-rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("setup:publishApplication").setLabel("Publish Application Panel Here").setEmoji("📝").setStyle(ButtonStyle.Success)));
+show("Application system","Use /application to configure application types, questions, panel/log channels and ticket access roles.");
 }else if(page===9){
 channel("aiChannel","AI assistant channel");
 show("AI channel",c.aiChannel?"<#"+c.aiChannel+">":"Not set");
@@ -182,7 +180,7 @@ if(page===0){
   ["Moderation",Boolean(c.automod?.enabled)],
   ["Welcome",Boolean(c.welcomeChannel)],
   ["Tickets",Boolean(c.ticketCategory||c.ticketPanelChannel)],
-  ["Applications",Boolean(c.applicationChannel)]
+  ["Applications",Boolean((state.applicationTypes?.[guildId]||[]).some(type=>type.enabled))]
  ];
  embed.addFields({name:"Setup checklist",value:configured.map(([name,done])=>(done?"✅ ":"⬜ ")+name).join("\n"),inline:true},{name:"Getting started",value:"1. Select a section from the menu.\n2. Choose a channel or role, or open an editor.\n3. Your changes save automatically.",inline:true});
 }else if(summary.length){
@@ -430,7 +428,7 @@ const HELP_CATEGORY_DEFS=[
  {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
  {key:"security",label:"Security commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
  {key:"tickets",label:"Ticket commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticket-setup","ticketadd","ticketremove","lock","unlock"]},
- {key:"applications",label:"Application commands",emoji:"📝",description:"Publish the staff application panel.",names:["applicationpanel"]},
+ {key:"applications",label:"Application commands",emoji:"📝",description:"Configure and publish application forms.",names:["application"]},
  {key:"youtube",label:"Youtube commands",emoji:"▶️",description:"Configure YouTube upload and livestream notifications.",names:["ytnotify"]},
  {key:"polls",label:"Poll commands",emoji:"📊",description:"Create interactive community polls.",names:["poll"]},
  {key:"giveaways",label:"Giveaway commands",emoji:"🎉",description:"Start and manage giveaways.",names:["giveaway","giveawaylist","giveaway-dashboard"]},
@@ -454,7 +452,7 @@ const HELP_MORE_CATEGORY_DEFS=[
 const HELP_COMMAND_LABELS={
  welcome:["/welcome-setup"],
  goodbye:["/goodbye"],
- applicationpanel:["/application"],
+ application:["/application"],
  setauditlog:["/setauditlog"],
  ytnotify:["/ytnotify"],
  temprole:["/temprole"],
