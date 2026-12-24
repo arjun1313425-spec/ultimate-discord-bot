@@ -43,7 +43,7 @@ test("selected application access role can manage members in an application disc
 
 test("configured staff can still manage ordinary support tickets",async()=>{
  const ctx=setup({application:false});
- const result=await ctx.handler(ctx.i,"ticketadd");
- assert.match(result.payload.content,/Added/);
+ await ctx.handler(ctx.i,"ticketadd");
+ assert.match(ctx.replyPayload.content,/Added/);
  assert.equal(ctx.edits.length,1);
 });
