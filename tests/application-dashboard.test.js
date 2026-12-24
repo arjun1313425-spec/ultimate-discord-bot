@@ -5,7 +5,7 @@ const {createApplicationDashboard}=require("../src/features/interactions/applica
 
 class Builder{
  constructor(){this.components=[];this.options=[];}
- setColor(){return this;} setTitle(){return this;} setDescription(){return this;}
+ setColor(){return this;} setTitle(value){this.title=value;return this;} setDescription(value){this.description=value;return this;}
  setCustomId(value){this.customId=value;return this;} setLabel(){return this;}
  setStyle(){return this;} setEmoji(){return this;} setPlaceholder(){return this;}
  setChannelTypes(){return this;} setMinValues(){return this;} setMaxValues(){return this;}
