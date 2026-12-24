@@ -168,7 +168,7 @@ if(i.customId?.startsWith?.("counter:")){
 }
 if(await runIsolated("setup selectors",handleSetupSelectorInteraction,i))return;
 if(i.isButton()){
-  if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(i.user.id!==i.guild?.ownerId&&i.user.id!==BOT_OWNER_ID)return i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can use /setup and publish setup panels.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishTicket")await i.channel.send(panel(i.guild.id));else await i.channel.send(appPanel(i.guild.id));return i.reply({content:i.customId==="setup:publishTicket"?"Ticket panel published in this channel.":"Application panel published in this channel.",flags:MessageFlags.Ephemeral});}
+  if(i.customId==="setup:publishTicket"||i.customId==="setup:publishApplication"){if(i.user.id!==i.guild?.ownerId&&i.user.id!==BOT_OWNER_ID)return i.reply({content:"🔒 Only this server’s owner or the NOTKING bot owner can publish setup panels from /setup.",flags:MessageFlags.Ephemeral});if(i.customId==="setup:publishApplication")return i.reply({content:"The legacy application publisher has been replaced. Use /application to configure application types and publish their panels.",flags:MessageFlags.Ephemeral});await i.channel.send(panel(i.guild.id));return i.reply({content:"Ticket panel published in this channel.",flags:MessageFlags.Ephemeral});}
 
  if(await runIsolated("polls/suggestions",handlePollSuggestionInteraction,i))return;
 
