@@ -64,7 +64,7 @@ test("server configuration actions reject members without the required permissio
    guild:{id:"guild",ownerId:"server-owner"},
    user:{id:"ordinary-member"},
    memberPermissions:{has:()=>false},
-   options:{getString:()=>item.action},
+   options:{getString:()=>item.action,getRole:()=>null},
    channel:{clone:async()=>{sideEffects++;return {};}}
    ,reply:async payload=>{reply=payload;}
   };
