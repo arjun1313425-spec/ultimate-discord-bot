@@ -2,7 +2,7 @@ function createStorage({fs,path,rootDir=process.cwd()}) {
   const configPath=path.join(rootDir,"data","config.json");
   const statePath=path.join(rootDir,"data","state.json");
   let state={xp:{},invites:{},tickets:{},warnings:{},giveaways:{},afk:{}};
-  try { state=JSON.parse(fs.readFileSync(statePath,"utf8")); } catch {}
+  try { const loaded=JSON.parse(fs.readFileSync(statePath,"utf8")); if(loaded&&typeof loaded==="object"&&!Array.isArray(loaded))state=loaded; } catch {}
   state.tickets ||= {};
   state.warnings ||= {};
   state.mcPanels ||= {};
@@ -18,7 +18,7 @@ function createStorage({fs,path,rootDir=process.cwd()}) {
   state.raidLocks ||= {};
   state.afkNotices ||= {};
   let configs={};
-  try { configs=JSON.parse(fs.readFileSync(configPath,"utf8")); } catch {}
+  try { const loaded=JSON.parse(fs.readFileSync(configPath,"utf8")); if(loaded&&typeof loaded==="object"&&!Array.isArray(loaded))configs=loaded; } catch {}
   function saveState() {
     fs.mkdirSync(path.dirname(statePath),{recursive:true});
     fs.writeFileSync(statePath,JSON.stringify(state,null,2));
