@@ -5,6 +5,7 @@ const {createTicketsCommandHandler}=require("../src/features/commands/tickets");
 
 function setup({application=true,selected=false,admin=false}={}){
  const edits=[];
+ let replyPayload=null;
  const state={tickets:application?{"ticket-channel":{type:"application-discussion",owner:"applicant",accessRoles:["selected-role"]}}:{"ticket-channel":{type:"support",owner:"applicant"}}};
  const handler=createTicketsCommandHandler({
   state,
@@ -20,22 +21,22 @@ function setup({application=true,selected=false,admin=false}={}){
   member:{roles:{cache:{has:id=>selected&&id==="selected-role"}}},
   memberPermissions:{has:flag=>admin&&flag===8},
   options:{getUser:()=>({id:"new-member",toString:()=>"@new-member"})},
-  reply:async payload=>({payload})
+  reply:async payload=>{replyPayload=payload;return undefined;}
  };
- return {handler,i,edits,state};
+ return {handler,i,edits,state,get replyPayload(){return replyPayload;}};
 }
 
 test("global staff cannot add members to an application discussion without a selected access role",async()=>{
  const ctx=setup({application:true,selected:false,admin:false});
- const result=await ctx.handler(ctx.i,"ticketadd");
- assert.match(result.payload.content,/selected access roles/);
+ await ctx.handler(ctx.i,"ticketadd");
+ assert.match(ctx.replyPayload.content,/selected access roles/);
  assert.equal(ctx.edits.length,0);
 });
 
 test("selected application access role can manage members in an application discussion",async()=>{
  const ctx=setup({application:true,selected:true});
- const result=await ctx.handler(ctx.i,"ticketadd");
- assert.match(result.payload.content,/Added/);
+ await ctx.handler(ctx.i,"ticketadd");
+ assert.match(ctx.replyPayload.content,/Added/);
  assert.equal(ctx.edits.length,1);
  assert.equal(ctx.edits[0][0],"new-member");
 });
