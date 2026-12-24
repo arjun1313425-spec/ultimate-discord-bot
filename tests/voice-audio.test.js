@@ -8,14 +8,10 @@ test("24 kHz mono PCM becomes 48 kHz stereo PCM at exactly double the frame coun
  input.writeInt16LE(1200,0);
  input.writeInt16LE(-2400,2);
  const output=pcm24MonoTo48Stereo(input);
- assert.equal(output.length,8);
+ assert.equal(output.length,16);
  assert.deepEqual(
-  Array.from({length:4},(_,index)=>output.readInt16LE(index*2)),
-  [1200,1200,1200,1200]
- );
- assert.deepEqual(
-  Array.from({length:4},(_,index)=>output.readInt16LE(8+index*2)),
-  []
+  Array.from({length:8},(_,index)=>output.readInt16LE(index*2)),
+  [1200,1200,1200,1200,-2400,-2400,-2400,-2400]
  );
 });
 
