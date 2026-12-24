@@ -76,6 +76,7 @@ function createExtraCommandHandler(d){
   }
   if(n==="counter"){
    const action=i.options.getSubcommand();
+   if(action!=="status"&&!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)&&i.user.id!==i.guild.ownerId&&!d.isBotOwner?.(i.user))return reply("🔒 Only the server owner or members with Manage Server can create or disable live counters.");
    if(action==="status")return reply((cfg.serverCounters||[]).length?"Live counters:\n"+cfg.serverCounters.map((id,index)=>["Total members","Human members","Bot members"][index]+": <#"+id+">").join("\n"):"No counters configured.");
    if(action==="disable"){for(const id of cfg.serverCounters||[]){const ch=await i.guild.channels.fetch(id).catch(()=>null);if(ch)await ch.delete().catch(()=>{});}setCfg(i.guild.id,"serverCounters",[]);return reply("Counters disabled.");}
    const existing=(cfg.serverCounters||[]).filter(Boolean);
