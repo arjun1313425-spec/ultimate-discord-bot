@@ -7,7 +7,7 @@ test("counter setup and disable require configured staff permissions",async()=>{
  for(const subcommand of ["setup","disable"]){
   let reply=null,writes=0;
   const handler=createCommunityAdminCommandHandler({
-   state:{},staff:()=>false,getCfg:()=>({serverCounters:[]}),
+   state:{},staff:()=>false,getCfg:()=>({serverCounters:[]}),MessageFlags:{Ephemeral:64},
    setCfg:()=>{writes++;},saveState:()=>{writes++;},replyFlags:()=>64
   });
   const interaction={
