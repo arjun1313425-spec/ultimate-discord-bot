@@ -29,16 +29,15 @@ function setup({application=true,selected=false,admin=false}={}){
 test("global staff cannot add members to an application discussion without a selected access role",async()=>{
  const ctx=setup({application:true,selected:false,admin:false});
  await ctx.handler(ctx.i,"ticketadd");
- assert.match(ctx.replyPayload.content,/selected access roles/);
+ assert.match(ctx.replyPayload.content,/controlled by the selected application roles/);
  assert.equal(ctx.edits.length,0);
 });
 
-test("selected application access role can manage members in an application discussion",async()=>{
+test("selected application access roles cannot add outside members to an application discussion",async()=>{
  const ctx=setup({application:true,selected:true});
  await ctx.handler(ctx.i,"ticketadd");
- assert.match(ctx.replyPayload.content,/Added/);
- assert.equal(ctx.edits.length,1);
- assert.equal(ctx.edits[0][0],"new-member");
+ assert.match(ctx.replyPayload.content,/controlled by the selected application roles/);
+ assert.equal(ctx.edits.length,0);
 });
 
 test("configured staff can still manage ordinary support tickets",async()=>{
