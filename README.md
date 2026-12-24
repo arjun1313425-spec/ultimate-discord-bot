@@ -3,7 +3,7 @@
 Node.js + discord.js v14 bot with purple/black embeds and an interactive Discord setup dashboard.
 
 ## FadeHost deployment
-Keep `DISCORD_TOKEN` in FadeHost environment variables. Optional: `GUILD_ID` for fast command updates, `BOT_BRAND` (defaults to `NOTKING__`), and `WELCOME_BANNER_URL`. Never put your real bot token in GitHub or chat.
+Keep `DISCORD_TOKEN` in FadeHost environment variables. The project requires Node.js 22.12 or newer. Optional integrations and service settings are listed in `.env.example`; configure only the services you actually use. Never put real tokens, passwords, or API keys in GitHub or chat.
 
 After a GitHub update, press **Redeploy (pull latest)** on FadeHost. On the free plan a push does not automatically deploy. Keep start command as `npm start`.
 
@@ -19,20 +19,20 @@ Run `/setup` as a member with Manage Server permission. Use the dropdowns to cho
 
 Selections are saved in `data/config.json` on the host. The bot needs access to the selected channels/category/roles. Give it Manage Channels, View Channels, Send Messages, Embed Links, Read Message History, and Manage Roles if using auto-role. Place the bot's role above the auto-role target.
 
-## Owner/staff text shortcuts\nEnable the **Message Content Intent** in the Discord Developer Portal (Bot → Privileged Gateway Intents). Then the server owner, administrators, or configured Staff role can use `!setup`, `!help`, `!ping`, `!ticketpanel`, `!applicationpanel`, `!announce <message>`, and `!clear <1-100>` without slash commands. The `!` prefix prevents normal chat from accidentally triggering commands.\n\n## Commands
+## Owner/staff text shortcuts\nEnable the **Message Content Intent** in the Discord Developer Portal (Bot → Privileged Gateway Intents). Then the server owner, administrators, or configured Staff role can use `!setup`, `!help`, `!ping`, `!ticketpanel`, `!announce <message>`, and `!clear <1-100>` without slash commands. The `!` prefix prevents normal chat from accidentally triggering commands.\n\n## Commands
 - `/setup` — public interactive server settings dashboard; only the server owner, administrators, or configured staff can change its selections.
 - `/botprofile name value:<name>`, `/botprofile avatar url:<https-url>`, `/botprofile banner url:<https-url>` — update the bot account profile. Only the server owner can run these. Images must be HTTPS PNG/JPG/WEBP/GIF files under 8 MB. Discord may apply its own username/profile restrictions.
 - `/replymode mode:public|private` — choose the default visibility of command replies for this server (defaults to private).
 - `/ticketpanel` — post the current ticket category buttons (default: General Support, Bug Report, Report a Player).
 - `/ticketcategory action:add name:<name> emoji:<optional>` — add a category; `/ticketcategory action:remove name:<name>` removes one. Up to five categories can appear on the panel; run `/ticketpanel` again to publish changes.
 - `/ticketadd member:<user>` and `/ticketremove member:<user>` — staff-only commands used inside a ticket to grant/revoke access.
-- `/applicationpanel` — post the five-question staff application form.
+- `/application` — open the private application setup dashboard. Create multiple application types, configure titles/descriptions/questions, choose button or dropdown panels, set panel/log channels, configure ticket access roles, view stats, enable/disable types, and publish panels.
 - `/changelog title details` — post a purple update embed.
 - `/ping`, `/help`, `/serverinfo`, `/userinfo`, `/avatar`, `/embed`, `/announce`, `/dm`, `/kick`, `/ban`, `/timeout`, `/clear`.
 
-Ticket channels are private to the opener, bot and configured staff role. Only the configured Staff role (or a server Administrator) can claim or close tickets. Claim/close actions identify the staff member with a real Discord mention. The opening greeting also mentions the ticket owner. Staff can use `/ticketadd` and `/ticketremove` inside a ticket to manage additional participants. If a transcript channel is selected, the latest 100 messages are copied before deletion. Applications are sent to the selected application channel with staff-only Accept/Reject buttons.
+Ticket channels are private to the opener, bot and configured staff role. Only the configured Staff role (or a server Administrator) can claim or close tickets. Claim/close actions identify the staff member with a real Discord mention. The opening greeting also mentions the ticket owner. Staff can use `/ticketadd` and `/ticketremove` inside a ticket to manage additional participants. If an audit-log channel is selected, up to the latest 500 messages are exported to a transcript before a ticket is deleted. The configurable `/application` system supports up to 25 types per server and up to 20 questions per type (submitted in pages of five). Each type has its own panel and log channel, review actions (accept/decline with or without a reason), optional accepted-role assignment, statistics, and application discussion tickets. Application-ticket visibility and staff mentions are limited to the roles selected for that application type, plus the applicant and bot. Clear the role selection to make the ticket visible only to the applicant and bot.
 
-This is a feature release, not the complete original wishlist. Leveling, giveaways, invite tracking, YouTube alerts, sticky messages, auto-replies, Minecraft status and music remain future modules. Free hosting has limits; uninterrupted 24/7 uptime and resource-heavy music cannot be guaranteed.
+The bot also includes leveling, giveaways, invite tracking, YouTube upload/live notifications, sticky messages, auto-responses, auto-reactions, Minecraft server status and monitoring, music, games, moderation, audit logs, AutoMod, and optional AI chat/voice integrations. Some integrations require their own external service credentials; see `.env.example`. Free hosting has resource and uptime limits, so uninterrupted 24/7 availability and resource-heavy music cannot be guaranteed.
 
 
 ## Community, security and utility features
