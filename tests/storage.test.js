@@ -10,7 +10,8 @@ function fakeFs(initial={}){
   files,
   readFileSync(file){if(!files.has(file))throw new Error("ENOENT");return files.get(file);},
   mkdirSync(){},
-  writeFileSync(file,value){files.set(file,String(value));}
+  writeFileSync(file,value){files.set(file,String(value));},
+  renameSync(from,to){if(!files.has(from))throw new Error("ENOENT");files.set(to,files.get(from));files.delete(from);}
  };
 }
 
