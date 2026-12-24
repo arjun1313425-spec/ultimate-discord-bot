@@ -19,10 +19,10 @@ function pcm48StereoTo16kMono(input){
  return buffer;
 }
 function pcm24MonoTo48Stereo(input){
- const count=input.length>>1,out=Buffer.alloc(count*12);
+ const count=input.length>>1,out=Buffer.alloc(count*8);
  for(let i=0;i<count;i++){
-  const sample=input.readInt16LE(i*2),offset=i*12;
-  for(let repeat=0;repeat<3;repeat++){out.writeInt16LE(sample,offset+repeat*4);out.writeInt16LE(sample,offset+repeat*4+2);}
+  const sample=input.readInt16LE(i*2),offset=i*8;
+  for(let repeat=0;repeat<2;repeat++){out.writeInt16LE(sample,offset+repeat*4);out.writeInt16LE(sample,offset+repeat*4+2);}
  }
  return out;
 }
