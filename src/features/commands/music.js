@@ -5,6 +5,7 @@ function createMusicCommandHandler(deps){
  const canConfigure=i=>Boolean(i?.user?.id&&(i.user.id===i.guild?.ownerId||i.user.id===BOT_OWNER_ID));
  return async function handleMusicCommand(i,n){
   if(!commandNames.has(n))return false;
+  if(!i.guild)return i.reply({content:"This command is only available inside a Discord server.",flags:MessageFlags.Ephemeral});
   await (async()=>{
    if(n==="247"){
     const premium=getCfg(i.guild.id).premium;if(!(premium?.active&&(premium.expiresAt==null||premium.expiresAt>Date.now())))return i.reply({content:"💎 24/7 Music requires active NOTKING Premium for this server. Ask the bot owner to activate it with /redeem.",flags:MessageFlags.Ephemeral});
