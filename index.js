@@ -263,6 +263,22 @@ function akinatorPayload(session){
 }
 async function startAkinatorGame(userId){const {AkinatorClient,Themes:AkinatorThemes}=await import("akinator-client");const options={language:"en",theme:AkinatorThemes.Character,childMode:false,retries:3};if(process.env.SCRAPERAPI_KEY)options.scraperApiKey=process.env.SCRAPERAPI_KEY;const aki=new AkinatorClient(options);await aki.start();return {userId,aki,phase:"questions",guess:null,notice:null};}
 const musicSessions=new Map();
+// Shoukaku can emit a late voice-state update after a public Lavalink node has
+// discarded its session. Ignore only that known stale-session rejection so it
+// cannot take the entire bot process down; unexpected rejections keep Node's
+// normal fail-fast behavior.
+process.on("unhandledRejection",(reason)=>{
+ const message=String(reason?.message||reason||"");
+ const requestPath=String(reason?.path||"");
+ if(/session not found/i.test(message)&&/\/sessions\/null\/players\//i.test(requestPath)){
+  const guildId=requestPath.match(/\/players\/(\d+)/i)?.[1];
+  if(guildId)musicSessions.delete(guildId);
+  console.warn("[music] Ignored a stale Lavalink session update"+(guildId?" for guild "+guildId:"")+". The node can reconnect without stopping NOTKING.");
+  return;
+ }
+ console.error("Unhandled promise rejection:",reason);
+ process.nextTick(()=>{throw reason;});
+});
 const LAVALINK_HOST=process.env.LAVALINK_HOST||"lavalink-v4.triniumhost.com";
 const LAVALINK_PORT=process.env.LAVALINK_PORT||"443";
 const LAVALINK_PASSWORD=process.env.LAVALINK_PASSWORD||"free";
