@@ -89,7 +89,7 @@ if(i.customId?.startsWith?.("welcome:")){
   if(!labels[field])return i.reply({content:"Unknown welcome setting.",flags:MessageFlags.Ephemeral});
   const modal=new ModalBuilder().setCustomId("welcome:modal:"+field).setTitle("Edit "+labels[field]);
   const current=field==="channel"?(cfg.welcomeChannel||""):field==="image"?(cfg.welcomeImage||""):field==="color"?(cfg.welcomeColor||""):cfg["welcome"+field.charAt(0).toUpperCase()+field.slice(1)]||"";
-  const input=new TextInputBuilder().setCustomId("value").setLabel(labels[field]).setStyle(field==="message"||field==="footer"?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(field!=="channel"&&field!=="image"&&field!=="color").setMaxLength(limits[field]).setPlaceholder(field==="channel"?"Paste a channel mention or channel ID":field==="image"?"HTTPS image URL, or none to remove":field==="color"?"#7B2CFF, or none for default":"Type none to reset to default");
+  const input=new TextInputBuilder().setCustomId("value").setLabel(labels[field]).setStyle(field==="message"||field==="footer"?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(field!=="channel"&&field!=="image"&&field!=="color").setMaxLength(limits[field]).setPlaceholder(field==="channel"?"Paste a channel mention or channel ID":field==="image"?"HTTPS image URL, or none to remove":field==="color"?"#2E86FF, or none for default":"Type none to reset to default");
   if(current)input.setValue(String(current).slice(0,limits[field]));
   modal.addComponents(new ActionRowBuilder().addComponents(input));
   return i.showModal(modal);
@@ -103,7 +103,7 @@ if(i.customId?.startsWith?.("welcome:")){
   }else if(field==="title")setCfg(i.guild.id,"welcomeTitle",value.toLowerCase()==="none"?"":value);
   else if(field==="message")setCfg(i.guild.id,"welcomeMessage",value.toLowerCase()==="none"?"":value);
   else if(field==="image"){if(value.toLowerCase()!=="none"&&value&&!/^https:\/\//i.test(value))return i.reply({content:"Image must be an HTTPS URL, or none to remove it.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeImage",value.toLowerCase()==="none"?"":value);}
-  else if(field==="color"){if(value.toLowerCase()!=="none"&&value&&!/^#?[0-9a-fA-F]{6}$/.test(value))return i.reply({content:"Colour must be a 6-digit hex value such as #7B2CFF, or none for default.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeColor",value.toLowerCase()==="none"?"":value?(value.startsWith("#")?value:"#"+value):"");}
+  else if(field==="color"){if(value.toLowerCase()!=="none"&&value&&!/^#?[0-9a-fA-F]{6}$/.test(value))return i.reply({content:"Colour must be a 6-digit hex value such as #2E86FF, or none for default.",flags:MessageFlags.Ephemeral});setCfg(i.guild.id,"welcomeColor",value.toLowerCase()==="none"?"":value?(value.startsWith("#")?value:"#"+value):"");}
   else if(field==="footer")setCfg(i.guild.id,"welcomeFooter",value.toLowerCase()==="none"?"":value);
   return i.reply({content:"✅ Welcome setting saved. Here is the updated setup panel:",...render(),flags:MessageFlags.Ephemeral});
  }
