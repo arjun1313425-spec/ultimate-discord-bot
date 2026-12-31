@@ -1,7 +1,8 @@
 function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPayload,EmbedBuilder,PURPLE,client,getCfg,setCfg,PermissionFlagsBits}) {
   const reconnectState=new Map();
   let maintenanceBusy=false;
-  const reconnectDelay=(attempt)=>Math.min(600000,30000*Math.pow(2,Math.min(4,Math.max(0,attempt-1))));
+  // Public Lavalink hosts can rate-limit repeated voice reconnects; use a slower backoff.
+  const reconnectDelay=(attempt)=>Math.min(900000,120000*Math.pow(2,Math.min(3,Math.max(0,attempt-1))));
   function musicEmbed(title,description){return new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({text:"NOTKING Music"}).setTimestamp();}
   async function resolveMusicTrack(query,requesterId){
    if(!isLavalinkReady())throw new Error("The Lavalink node is not connected yet.");
