@@ -414,19 +414,19 @@ const globalPanelDesign=(key,embed)=>{const d={...(state.globalCustomization?.st
 
 const panel=(guildId)=>{const cfg=getCfg(guildId),types=ticketTypes(guildId),title=String(cfg.ticketPanelTitle||"SURVIVAL SMP SUPPORT"),description=String(cfg.ticketPanelDescription||"Need assistance from the Staff team?\nChoose a category below to open a private support ticket."),embed=globalPanelDesign("tickets",new EmbedBuilder().setColor(0x2E86FF).setTitle("🎟️ "+title).setDescription(description));const components=[],ticketLayout=state.globalCustomization?.studio?.tickets?.buttons?.layout;if(state.globalCustomization?.logoImage)embed.setThumbnail(state.globalCustomization.logoImage);if(cfg.ticketOpeningType==="select"||ticketLayout==="select"){const menu=new StringSelectMenuBuilder().setCustomId("ticket:open-select").setPlaceholder("Choose a ticket category").addOptions(types.slice(0,25).map(t=>({label:t.label.slice(0,100),value:t.key,emoji:ticketOptionEmoji(t.emoji,guildId)})));components.push(new ActionRowBuilder().addComponents(menu));}else{for(let start=0;start<types.length;start+=5)components.push(new ActionRowBuilder().addComponents(...types.slice(start,start+5).map(t=>{const button=new ButtonBuilder().setCustomId("ticket:open:"+t.key).setLabel(String(state.globalCustomization?.studio?.tickets?.buttons?.["ticket:open:"+t.key]||t.label).slice(0,80)).setStyle(ButtonStyle.Primary);const emoji=ticketOptionEmoji(t.emoji,guildId)||"🎟️";button.setEmoji(emoji);return button;})));}return {embeds:[embed],components};};
 const HELP_CATEGORY_DEFS=[
- {key:"quicksetup",label:"Quicksetup commands",emoji:"⚡",description:"Open the interactive server setup panel.",names:["quicksetup"]},
- {key:"aiassistance",label:"AI-Assistance",emoji:"🤖",description:"Configure the AI assistant channel, server FAQ and personality.",names:["ai-setup"]},
- {key:"general",label:"General commands",emoji:"🏠",description:"Server information, member tools and general utilities.",names:["serverinfo","avatar","userinfo","channelinfo","roleinfo","lock","unlock","afk","steal","dm","ping","help"]},
- {key:"welcome",label:"Welcome commands",emoji:"👋",description:"Configure welcome messages for new members.",names:["welcome-setup"]},
- {key:"goodbye",label:"Goodbye commands",emoji:"🚪",description:"Configure member departure messages.",names:["goodbye"]},
+ {key:"quicksetup",label:"Quick setup",emoji:"⚡",description:"Get the main server settings in one place.",names:["quicksetup"]},
+ {key:"aiassistance",label:"AI assistant",emoji:"🤖",description:"Set up the assistant and the information it can use.",names:["ai-setup"]},
+ {key:"general",label:"General",emoji:"🏠",description:"Look up server details, members and everyday tools.",names:["serverinfo","avatar","userinfo","channelinfo","roleinfo","lock","unlock","afk","steal","dm","ping","help"]},
+ {key:"welcome",label:"Welcome messages",emoji:"👋",description:"Choose what new members see when they join.",names:["welcome-setup"]},
+ {key:"goodbye",label:"Goodbye messages",emoji:"🚪",description:"Set up messages for when members leave.",names:["goodbye"]},
  {key:"premium",label:"Premium & No-Prefix",emoji:"💎",description:"View plans, manage Premium access and use No-Prefix.",names:["premium","noprefix","botcustomize","botprofile","redeem","247"]},
- {key:"moderation",label:"Moderation commands",emoji:"🛡️",description:"Moderate members, manage messages and configure command access.",names:["kick","ban","timeout","warn","warnings","unwarn","case","cases","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
- {key:"automod",label:"Automod commands",emoji:"🤖",description:"Configure Discord native AutoMod protections.",names:["automod"]},
- {key:"autolog",label:"Autolog commands",emoji:"📜",description:"Configure server audit and activity logs.",names:["setauditlog"]},
- {key:"security",label:"Security commands",emoji:"🔐",description:"Protect the server and manage trusted owners.",names:["security","guard","antiraid","nickprotect","extraowner"]},
- {key:"tickets",label:"Ticket commands",emoji:"🎫",description:"Create and manage private support tickets.",names:["ticket-setup","ticketadd","ticketremove","lock","unlock"]},
- {key:"applications",label:"Application commands",emoji:"📝",description:"Configure and publish application forms.",names:["application"]},
- {key:"youtube",label:"Youtube commands",emoji:"▶️",description:"Configure YouTube upload and livestream notifications.",names:["ytnotify"]},
+ {key:"moderation",label:"Moderation",emoji:"🛡️",description:"Handle member issues, messages and command access.",names:["kick","ban","timeout","warn","warnings","unwarn","case","cases","purge","snipe","slowmode","nick","prefix","clone","changelog","announce","embed","commandchannel"]},
+ {key:"automod",label:"AutoMod",emoji:"🤖",description:"Set the server's automatic message protections.",names:["automod"]},
+ {key:"autolog",label:"Activity logs",emoji:"📜",description:"Choose where server activity should be recorded.",names:["setauditlog"]},
+ {key:"security",label:"Security",emoji:"🔐",description:"Review server protection and trusted staff access.",names:["security","guard","antiraid","nickprotect","extraowner"]},
+ {key:"tickets",label:"Support tickets",emoji:"🎫",description:"Set up private channels for member support.",names:["ticket-setup","ticketadd","ticketremove","lock","unlock"]},
+ {key:"applications",label:"Applications",emoji:"📝",description:"Build forms and decide who can review submissions.",names:["application"]},
+ {key:"youtube",label:"YouTube alerts",emoji:"▶️",description:"Post updates when a channel uploads or goes live.",names:["ytnotify"]},
  {key:"polls",label:"Poll commands",emoji:"📊",description:"Create interactive community polls.",names:["poll"]},
  {key:"giveaways",label:"Giveaway commands",emoji:"🎉",description:"Start and manage giveaways.",names:["giveaway","giveawaylist","giveaway-dashboard"]},
  {key:"invites",label:"Invite commands",emoji:"📨",description:"Track invitations and invite leaderboards.",names:["invites","invitesleaderboard"]},
@@ -439,7 +439,7 @@ const HELP_MORE_CATEGORY_DEFS=[
  {key:"serverstats",label:"Server stats commands",emoji:"📈",description:"Live member, human and bot counters.",names:["counter"]},
  {key:"voice",label:"Voice commands",emoji:"🔊",description:"Manage voice channel limits and voice roles.",names:["vclimit","voicerole"]},
  {key:"temprole",label:"Temprole commands",emoji:"⏳",description:"Assign temporary roles that expire automatically.",names:["temprole"]},
- {key:"autoresponder",label:"Autoresponser commands",emoji:"💬",description:"Configure automatic replies and custom text commands.",names:["autoresponse","customcommand"]},
+ {key:"autoresponder",label:"Auto replies",emoji:"💬",description:"Set up automatic replies and custom text shortcuts.",names:["autoresponse","customcommand"]},
  {key:"autoreact",label:"Auto-react commands",emoji:"😀",description:"Configure automatic reactions to messages.",names:["autoreact"]},
  {key:"sticky",label:"Sticky commands",emoji:"📌",description:"Configure sticky messages in channels.",names:["sticky"]},
  {key:"leveling",label:"Leveling commands",emoji:"⭐",description:"Configure chat XP level-up announcements.",names:["autolevel"]},
@@ -494,8 +494,8 @@ const mainGroups=HELP_CATEGORY_DEFS.filter(group=>group.key!=="owner"||isOwner);
 const moreGroups=HELP_MORE_CATEGORY_DEFS;
 const emojiMarkup=key=>state.globalEmojis?.[key]||state.helpEmojis?.[key]||null;
 const menuEmoji=(value,fallback)=>{const raw=String(value||"").trim();if(!raw)return fallback;const match=raw.match(/^<(a?):([A-Za-z0-9_]+):(\d{17,20})>$/);if(match){const id=match[3];if(!client.guilds.cache.some(g=>g.emojis.cache.has(id)))return fallback;return {id,name:match[2],animated:match[1]==="a"};}if(/^\d{15,20}$/.test(raw))return fallback;if(/[<>]/.test(raw))return fallback;return raw;};
-const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Browse command categories").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
-const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("Explore more categories").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
+const mainMenu=new StringSelectMenuBuilder().setCustomId("help:category").setPlaceholder("Choose a section").addOptions(mainGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
+const moreMenu=new StringSelectMenuBuilder().setCustomId("help:more").setPlaceholder("More tools").addOptions(moreGroups.map(group=>({label:group.label,value:group.key,description:group.description,emoji:menuEmoji(emojiMarkup(group.key),group.emoji),default:group.key===selected})));
 const countCommand=command=>1+(command.options||[]).reduce((sum,option)=>sum+(option.type===1||option.type===2?countCommand(option):0),0);
 const totalCommands=commands.filter(command=>isOwner||!HELP_CATEGORY_DEFS.find(group=>group.key==="owner")?.names.includes(command.name)).reduce((sum,command)=>sum+countCommand(command),0);
 const categoryCount=mainGroups.length+moreGroups.length;
@@ -505,13 +505,13 @@ const panelButtons=state.globalCustomization?.studio?.panels?.buttons||{},links=
 let embed,savedEmojiAsset=null;
 if(!item){
  const greeting=requesterId?"Hey <@"+requesterId+">! ":"";
- const description=greeting+"Welcome to **"+BRAND+"** — your all-in-one server companion.\n\n"+
+ const description=greeting+"Here’s what NOTKING can do in this server. Pick a section below to see the commands and what they’re for.\n\n"+
  "➤ **Default Prefix**  `"+prefix+"`\n"+
  "➤ **Total Commands**  `"+totalCommands+"`\n"+
  "➤ **Categories**  `"+categoryCount+"`\n\n"+
- "Choose a category below to explore commands, or run `"+prefix+"help <command>` to find a specific command."; 
- embed=premiumEmbed(guildId,"👑 HELP CENTER",description);
- embed.addFields({name:"✦ BROWSE COMMANDS",value:"Use the first menu for main command categories and the second menu for additional features. Select a category to view its commands and descriptions."});
+ "Choose a section below to see its commands and a short explanation of each one."; 
+ embed=premiumEmbed(guildId,"NOTKING • COMMAND GUIDE",description);
+ embed.addFields({name:"GETTING AROUND",value:"The first menu has the main sections. The second has extra tools and server features. Choose any section to see what is available."});
 }else{
  const itemCommands=item.commands.filter(label=>isOwner||label!=="/redeem <key>");
  const commandLines=itemCommands.map(label=>"`"+label+"`  "+(descriptions[label]||"Run this NOTKING command."));
@@ -524,7 +524,7 @@ if(!item){
  }
  savedEmojiAsset=state.globalEmojiAssets?.[selected]||null;
  const categoryIcon=savedEmojiAsset?item.emoji:(emojiMarkup(selected)||item.emoji);
- embed=premiumEmbed(guildId,categoryIcon+" "+item.label.toUpperCase(),categoryDescription);
+ embed=premiumEmbed(guildId,categoryIcon+" "+item.label,categoryDescription);
  if(savedEmojiAsset?.imageData)embed.setThumbnail("attachment://notking-emoji-"+selected+"."+(savedEmojiAsset.extension||"png"));
  else if(savedEmojiAsset?.url)embed.setThumbnail(savedEmojiAsset.url);
 }
