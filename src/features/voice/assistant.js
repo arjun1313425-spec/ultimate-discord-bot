@@ -95,7 +95,7 @@ function createVoiceAi({client,isPremium=()=>false}){
    if(!text||session.closed)return;
    const member=await session.guild.members.fetch(userId).catch(()=>null);
    const label=member?.displayName||"Someone";
-   console.log("[voiceai] "+label+": "+text.slice(0,240));
+   console.log("[voiceai] Speech received from "+label+"; transcript omitted from logs.");
    const history=session.history.slice(-8);
    const reply=await gemini([{role:"user",parts:[{text:
     "You are NOTKING, a friendly AI participant in a live Discord voice chat. Speak naturally, warmly and concisely. You may respond to anyone. Do not constantly greet people. Do not interrupt; the previous person has finished speaking. Keep replies under 2 sentences. Never claim to be human. Recent conversation:\n"+
