@@ -40,6 +40,8 @@ The bot needs access to the channels it uses. For role assignment, place the NOT
 
 Some integrations depend on third-party services and hosting resources. Their availability can vary; 24/7 uptime and uninterrupted music playback cannot be guaranteed on a free host.
 
+**Voice AI privacy:** When the optional voice assistant is connected, it processes speech through Google Gemini to transcribe and generate spoken replies. Tell members before enabling it and obtain their consent. Recognized speech is kept in the active in-memory conversation context and is not written into host logs.
+
 ## Useful commands
 
 - `/help` — browse the command list.
