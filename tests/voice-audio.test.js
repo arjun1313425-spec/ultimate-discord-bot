@@ -29,3 +29,11 @@ test("48 kHz stereo PCM is downmixed and reduced to 16 kHz mono",()=>{
   [200,1200]
  );
 });
+
+test("voice assistant does not write recognized speech into host logs",()=>{
+ const fs=require("node:fs");
+ const path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"..","src","features","voice","assistant.js"),"utf8");
+ assert.match(source,/transcript omitted from logs/);
+ assert.doesNotMatch(source,/console\.log\(["']\[voiceai\].*text\.slice/);
+});
