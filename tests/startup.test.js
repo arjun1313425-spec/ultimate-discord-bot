@@ -9,3 +9,9 @@ test("entrypoint fails fast with a clear message when the Discord token is missi
  assert.equal(result.status,1);
  assert.match((result.stderr||"")+(result.stdout||""),/Missing DISCORD_TOKEN/);
 });
+
+test("main Discord client uses the current clientReady event",()=>{
+ const source=require("node:fs").readFileSync(path.join(__dirname,"..","index.js"),"utf8");
+ assert.match(source,/eventClient\.once\(["']clientReady["']/);
+ assert.doesNotMatch(source,/eventClient\.once\(["']ready["']/);
+});
