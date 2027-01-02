@@ -84,3 +84,33 @@ test("application ticket access role selection is persisted and shown in the das
  assert.match(updated.embeds[0].description,/<@&role-b>/);
  assert.equal(ctx.saves,1);
 });
+
+const {getApplicationEligibility}=require("../src/features/interactions/applicationDashboard");
+
+test("application cooldown blocks another submission until configured days pass",()=>{
+ const submittedAt=1_000_000;
+ const entries=[{userId:"applicant",status:"declined",submittedAt,messageId:"one"}];
+ assert.deepEqual(getApplicationEligibility(entries,"applicant",3,submittedAt+2*86400000),{
+  blocked:true,reason:"cooldown",remainingMs:86400000
+ });
+ assert.equal(getApplicationEligibility(entries,"applicant",3,submittedAt+3*86400000).blocked,false);
+});
+
+test("accepted applicants are blocked permanently, even after cooldown",()=>{
+ const entries=[{userId:"applicant",status:"accepted",submittedAt:1,messageId:"one"}];
+ assert.deepEqual(getApplicationEligibility(entries,"applicant",3,1+400*86400000),{
+  blocked:true,reason:"accepted",remainingMs:0
+ });
+});
+
+test("pending applications cannot be duplicated while awaiting review",()=>{
+ const entries=[{userId:"applicant",status:"pending",submittedAt:1,messageId:"one"}];
+ assert.equal(getApplicationEligibility(entries,"applicant",0,999999999).reason,"pending");
+});
+
+test("cooldown is per applicant and can be disabled with zero days",()=>{
+ const entries=[{userId:"someone-else",status:"declined",submittedAt:1,messageId:"one"}];
+ assert.equal(getApplicationEligibility(entries,"applicant",3,2).blocked,false);
+ const own=[{userId:"applicant",status:"declined",submittedAt:1,messageId:"two"}];
+ assert.equal(getApplicationEligibility(own,"applicant",0,2).blocked,false);
+});
