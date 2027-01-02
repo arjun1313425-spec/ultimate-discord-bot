@@ -93,7 +93,7 @@ function createMusicEngine({musicSessions,shoukaku,isLavalinkReady,musicPanelPay
    player.on("end",event=>musicHandleTrackEnd(guild.id,event).catch(e=>console.error("Lavalink queue advance failed:",e)));
    player.on("exception",event=>musicHandleTrackError(session,event).catch(e=>console.error("Lavalink exception handler failed:",e)));
    player.on("stuck",event=>musicHandleTrackError(session,event).catch(e=>console.error("Lavalink stuck-track handler failed:",e)));
-   player.on("closed",event=>{console.warn("Lavalink voice connection closed in "+guild.name+":",event);if(musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);if(session.persistent)console.warn("24/7 connection will be restored by the maintenance check.");}});
+   player.on("closed",event=>{console.warn("Lavalink voice connection closed in "+guild.name+":",event);if(musicSessions.get(guild.id)===session){musicSessions.delete(guild.id);if(session.persistent&&!session.closeRecoveryScheduled){session.closeRecoveryScheduled=true;const retry=reconnectState.get(guild.id)||{attempt:0,nextAt:0};retry.attempt=Math.max(1,retry.attempt||0);retry.nextAt=Math.max(retry.nextAt||0,Date.now()+reconnectDelay(retry.attempt));reconnectState.set(guild.id,retry);console.warn("24/7 reconnect for "+guild.name+" is being delayed to let the invalid voice session expire; retry in "+Math.ceil((retry.nextAt-Date.now())/1000)+"s.");}}});
    return session;
   }
   async function maintain247Connections(){
